@@ -14,7 +14,12 @@ Canonical 5-role triage vocabulary. See `docs/agents/triage-labels.md`.
 
 Single-context (`GLOSSARY.md` + `docs/adr/`). See `docs/agents/domain.md`.
 
+### Coding standards
+
+Reviewed per `docs/CODING_STANDARDS.md`.
+
 ## Verification commands
 
-- **Backend tests:** `& "backend\.venv\Scripts\pytest.exe"` (runs 23 tests via `pytest.ini`).
+- **Backend tests:** `& "backend\.venv\Scripts\pytest.exe"` (runs full test suite via `pytest.ini`).
 - **Frontend build:** `cd frontend; npm run build` (Next.js 16 + Turbopack).
+- **Git binary (Windows):** `& "C:\Program Files\Git\bin\git.exe"`
