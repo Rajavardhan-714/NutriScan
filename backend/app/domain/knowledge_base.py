@@ -263,6 +263,25 @@ class KnowledgeBase:
 
         return None
 
+    def curate_ingredient(
+        self,
+        ingredient_id: str,
+        new_tier: SeverityTier,
+        curator_id: str,
+        citation_url: str,
+        notes: Optional[str] = None,
+    ) -> bool:
+        """In-place hot update of canonical ingredient tier in memory."""
+        if ingredient_id in self._ingredients:
+            self._ingredients[ingredient_id].tier = new_tier
+            return True
+        return False
+
+    def increment_scan_frequency(self, ingredient_id: str, count: int = 1) -> None:
+        """Increment scan_frequency counter in memory."""
+        if ingredient_id in self._ingredients:
+            self._ingredients[ingredient_id].scan_frequency += count
+
     # Backward-compatible alias
     lookup = find_ingredient
 

@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.scans import router as scans_router
 from backend.app.api.profile import router as profile_router
+from backend.app.api.curation import router as curation_router
 from backend.app.domain.knowledge_base import default_knowledge_base
 
 
@@ -31,6 +32,7 @@ app.add_middleware(
 
 app.include_router(scans_router)
 app.include_router(profile_router)
+app.include_router(curation_router)
 
 
 @app.get("/health")

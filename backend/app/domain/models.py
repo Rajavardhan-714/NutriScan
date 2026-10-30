@@ -33,7 +33,19 @@ class CanonicalIngredient(BaseModel):
     allergen_tag: Optional[str] = None
     animal_derived: bool = False
     sugar_related: bool = False
+    scan_frequency: int = 0
     aliases: List[str] = Field(default_factory=list)
+
+
+class CurationAuditRecord(BaseModel):
+    id: Optional[str] = None
+    ingredient_id: str
+    curator_id: str
+    old_tier: Optional[SeverityTier] = None
+    new_tier: SeverityTier
+    citation_url: str
+    notes: Optional[str] = None
+    created_at: Optional[str] = None
 
 
 class ParsedItem(BaseModel):

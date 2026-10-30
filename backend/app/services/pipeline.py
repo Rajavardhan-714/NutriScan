@@ -32,6 +32,7 @@ class ScanPipeline:
         knowledge_base: Optional[KnowledgeBase] = None,
     ):
         kb = knowledge_base or default_knowledge_base
+        self.kb = kb
         self.scan_store = scan_store or default_scan_store
         self.gemini_client = gemini_client or GeminiVisionClient()
         self.parser = parser or IngredientParser(kb)
@@ -99,6 +100,12 @@ class ScanPipeline:
                 event_type="score_computed",
                 data=scan_result.model_dump(),
             )
+
+            # Trigger background scan frequency tracking (0 shopper latency overhead)
+            for item in scan_result.items:
+                matched_ing = self.kb.find_ingredient(item.canonical_name)
+                if matched_ing:
+                    self.kb.increment_scan_frequency(matched_ing.id)
 
             # Stage 5: Explain flagged ingredients (Moderate or High)
             explanations: Dict[str, str] = {}
