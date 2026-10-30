@@ -70,3 +70,16 @@ The ingredient matching strategy that resolves extracted text against the knowle
 
 ### OCR Recall Benchmark
 The accuracy evaluation measuring Gemini Vision's ingredient extraction rate against ground-truth items parsed from `data/test_set.csv`. Evaluated with a target threshold of $\ge 90\%$ recall.
+
+### Curator
+A certified nutritionist or authorized administrator permitted to review uncurated ingredient records (`tier == NULL`), assign canonical severity tiers, and provide regulatory citations.
+
+### Curation Audit Record
+An append-only log of changes made to an ingredient's severity tier, recording the curator ID, timestamp, prior tier, newly assigned tier, and evidence citation URL.
+
+### Curation Queue
+A prioritized list of uncurated ingredients ordered by scan frequency and additive category (preservatives, colorants, emulsifiers first), enabling curators to resolve the highest-impact items.
+
+### Curator Token
+A pre-shared administrative secret (`X-Admin-Key`) required to authenticate requests to the curation API and access the `/curator` portal interface.
+

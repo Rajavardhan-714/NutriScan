@@ -12,6 +12,7 @@ How the engineering skills should consume this repo's domain documentation when 
   - **ADR 0003:** Vision Extraction Seam & Immediate In-Memory Image Discard.
   - **ADR 0004:** Startup In-Memory Knowledge Base Cache & Uncurated Tier Policy.
   - **ADR 0005:** Two-Stage Matcher (Exact Hash + Word-Boundary RegEx) & Offline OCR Benchmark.
+  - **ADR 0006:** Nutritionist Curation Portal & Frequency-Prioritized Audit Pipeline.
 
 If any of these files don't exist, **proceed silently**. Don't flag their absence; don't suggest creating them upfront. The `/domain-modeling` skill (reached via `/grill-with-docs` and `/improve-codebase-architecture`) creates them lazily when terms or decisions actually get resolved.
 
