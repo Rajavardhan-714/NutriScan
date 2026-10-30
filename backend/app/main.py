@@ -1,13 +1,24 @@
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.app.api.scans import router as scans_router
 from backend.app.api.profile import router as profile_router
+from backend.app.domain.knowledge_base import default_knowledge_base
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Preload knowledge base from Supabase on startup
+    await default_knowledge_base.reload()
+    yield
+
 
 app = FastAPI(
     title="NutriScan API",
     description="Deterministic ingredient label analysis and safety scoring engine",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -25,3 +36,14 @@ app.include_router(profile_router)
 @app.get("/health")
 def health():
     return {"status": "ok", "app": "NutriScan API"}
+
+
+@app.post("/api/admin/reload-knowledge-base")
+async def reload_knowledge_base():
+    """Administrative endpoint to refresh in-memory knowledge base from Supabase."""
+    count = await default_knowledge_base.reload()
+    return {
+        "status": "ok",
+        "ingredients_count": count,
+        "aliases_count": len(default_knowledge_base._alias_map),
+    }

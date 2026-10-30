@@ -3,7 +3,7 @@ from typing import AsyncGenerator
 from fastapi import APIRouter, File, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
 
-from backend.app.domain.knowledge_base import KnowledgeBase
+from backend.app.domain.knowledge_base import default_knowledge_base
 from backend.app.domain.models import ParsedItem, SeverityTier
 from backend.app.domain.parser import IngredientParser
 from backend.app.domain.scoring import ScoringEngine
@@ -14,8 +14,8 @@ from backend.app.services.pipeline import ScanPipeline
 
 router = APIRouter(prefix="/api/scans", tags=["scans"])
 
-# Shared service instances
-kb = KnowledgeBase()
+# Use the Supabase-preloaded singleton — NOT a fresh KnowledgeBase()
+kb = default_knowledge_base
 parser = IngredientParser(kb)
 scoring_engine = ScoringEngine(kb)
 gemini_client = GeminiVisionClient()

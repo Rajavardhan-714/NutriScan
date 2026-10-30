@@ -61,6 +61,47 @@ class GeminiVisionClient:
             text_response = data["candidates"][0]["content"]["parts"][0]["text"]
             return json.loads(text_response)
 
+    async def extract_from_text(self, raw_text: str) -> Dict[str, Any]:
+        """Extracts structured JSON ingredients from verbatim label text using Gemini or deterministic fallback."""
+        if not self.api_key:
+            from backend.app.domain.parser import parse_ingredient_hierarchy
+            tree = parse_ingredient_hierarchy(raw_text)
+            extracted = []
+            for item in tree:
+                extracted.append({
+                    "raw_name": item["raw_name"],
+                    "sub_ingredients": [sub["raw_name"] for sub in item.get("sub_ingredients", [])],
+                })
+            return {"raw_text": raw_text, "extracted_ingredients": extracted}
+
+        prompt = (
+            "You are an expert OCR vision model. Parse the ingredient list from the text below into structured JSON. "
+            "Return valid JSON matching this schema exactly:\n"
+            "{\n"
+            '  "raw_text": "verbatim text provided",\n'
+            '  "extracted_ingredients": [\n'
+            '     {"raw_name": "Ingredient Name", "sub_ingredients": ["sub1", "sub2"]}\n'
+            "  ]\n"
+            "}\n"
+            "Unpack nested parenthetical ingredients into sub_ingredients. Do not include markdown code fences.\n\n"
+            f"Ingredient text: {raw_text}"
+        )
+
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"response_mime_type": "application/json"},
+        }
+
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(
+                f"{self.base_url}/models/gemini-1.5-flash:generateContent?key={self.api_key}",
+                json=payload,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            text_response = data["candidates"][0]["content"]["parts"][0]["text"]
+            return json.loads(text_response)
+
     async def explain_ingredient(self, ingredient_name: str, tier: str) -> str:
         """Generates a plain-language explanation of 40 words or fewer for flagged ingredients."""
         if not self.api_key:

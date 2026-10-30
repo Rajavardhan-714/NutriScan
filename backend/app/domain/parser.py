@@ -104,3 +104,33 @@ class IngredientParser:
             tokens.append(last_token)
 
         return tokens
+
+
+from backend.app.domain.knowledge_base import KnowledgeBase, default_knowledge_base
+
+
+def parse_ingredient_hierarchy(label_text: str, kb: Optional[KnowledgeBase] = None) -> List[dict]:
+    """Parses a raw ingredient label string into a structured list of parent and sub-ingredients."""
+    parser = IngredientParser(kb or default_knowledge_base)
+    tokens = parser._split_top_level(label_text)
+    hierarchy = []
+    for token in tokens:
+        token = token.strip()
+        if not token:
+            continue
+        match = re.match(r"^([^(]+)\((.+)\)$", token)
+        if match:
+            parent_name = match.group(1).strip()
+            sub_text = match.group(2).strip()
+            sub_tokens = parser._split_top_level(sub_text)
+            sub_items = [{"raw_name": s.strip()} for s in sub_tokens if s.strip()]
+            hierarchy.append({
+                "raw_name": parent_name,
+                "sub_ingredients": sub_items,
+            })
+        else:
+            hierarchy.append({
+                "raw_name": token,
+                "sub_ingredients": [],
+            })
+    return hierarchy

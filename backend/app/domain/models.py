@@ -7,6 +7,7 @@ class SeverityTier(str, Enum):
     LOW = "Low"
     MODERATE = "Moderate"
     HIGH = "High"
+    UNCURATED = "Unreviewed"
     UNKNOWN = "Not in database"
 
 
@@ -14,6 +15,7 @@ TIER_PENALTIES = {
     SeverityTier.LOW: 2,
     SeverityTier.MODERATE: 8,
     SeverityTier.HIGH: 20,
+    SeverityTier.UNCURATED: 0,
     SeverityTier.UNKNOWN: 0,
 }
 
@@ -27,7 +29,7 @@ class DietaryProfile(BaseModel):
 class CanonicalIngredient(BaseModel):
     id: str
     canonical_name: str
-    tier: SeverityTier
+    tier: Optional[SeverityTier] = SeverityTier.UNCURATED
     allergen_tag: Optional[str] = None
     animal_derived: bool = False
     sugar_related: bool = False

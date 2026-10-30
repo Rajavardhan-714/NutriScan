@@ -15,6 +15,7 @@ The classification of an ingredient in the knowledge base representing its gener
 - **Low**: Minor additives / common ingredients (penalty: 2).
 - **Moderate**: Ingredients with known moderate concerns or excessive processing markers (penalty: 8).
 - **High**: Ingredients with significant health cautions or high chemical risk (penalty: 20).
+- **Uncurated**: Ingested ingredients whose tier has not yet undergone manual team review (`tier == NULL`). Carries penalty 0, flagged with an "Unreviewed" badge, and counts toward Incomplete Analysis.
 - **Not in database**: Unrecognized ingredients (penalty: 0, flagged as unknown).
 
 ### Safety Score
@@ -44,7 +45,7 @@ A label advisory indicating potential cross-contamination (e.g., "May contain tr
 _Avoid_: May-contain warning, trace alert.
 
 ### Incomplete Analysis
-An advisory state displayed on the Result screen when 30% or more of extracted ingredients are unrecognized in the knowledge base, signalling that a high score reflects lack of data rather than certified safety.
+An advisory state displayed on the Result screen when 30% or more of extracted ingredients are unrecognized or uncurated in the knowledge base, signalling that a high score reflects lack of data rather than certified safety.
 
 ### Pipeline Stage Event
 A discrete typed Server-Sent Event (`ocr_extracted`, `ingredients_parsed`, `score_computed`, `explanation_generated`, `completed`, `retake_prompt`, `error`) emitted sequentially as the scan is analyzed, driving progressive UI disclosure.
@@ -61,3 +62,11 @@ An ingredient tagged as containing simple sugars, syrups, or high-glycemic sweet
 
 ### Scan Patch
 A user-initiated modification to a scan's ingredients list (editing a typo, removing, or adding an item). Evaluated instantly in FastAPI via deterministic rules without re-triggering OCR.
+
+### Two-Stage Matcher
+The ingredient matching strategy that resolves extracted text against the knowledge base:
+1. **Stage 1 (Exact Lookup)**: Sub-millisecond $O(1)$ dictionary lookup on lowercase trimmed text.
+2. **Stage 2 (Word-Boundary Fallback)**: RegEx whole-word boundary scan (`\b<alias>\b`) prioritizing the longest matching alias, preventing false substring captures (e.g., preventing "nuts" from matching inside "peanuts").
+
+### OCR Recall Benchmark
+The accuracy evaluation measuring Gemini Vision's ingredient extraction rate against ground-truth items parsed from `data/test_set.csv`. Evaluated with a target threshold of $\ge 90\%$ recall.

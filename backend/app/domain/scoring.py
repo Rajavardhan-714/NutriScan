@@ -32,8 +32,11 @@ class ScoringEngine:
             item = original_item.model_copy(deep=True)
             applied_tier = item.tier
 
-            if item.tier == SeverityTier.UNKNOWN and "Precautionary / Traces" not in item.flags:
+            if (item.tier in (SeverityTier.UNKNOWN, SeverityTier.UNCURATED)) and "Precautionary / Traces" not in item.flags:
                 unknown_count += 1
+
+            if item.tier == SeverityTier.UNCURATED and "Unreviewed" not in item.flags:
+                item.flags.append("Unreviewed")
 
             # 1. Diabetic adjustment: Sugar-related ingredients move up one tier
             if profile.is_diabetic and item.sugar_related:

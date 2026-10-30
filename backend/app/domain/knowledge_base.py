@@ -1,4 +1,6 @@
-from typing import Dict, Optional
+import os
+import re
+from typing import Dict, List, Optional
 from backend.app.domain.models import CanonicalIngredient, SeverityTier
 
 
@@ -6,7 +8,142 @@ class KnowledgeBase:
     def __init__(self):
         self._ingredients: Dict[str, CanonicalIngredient] = {}
         self._alias_map: Dict[str, str] = {}  # alias_lower -> canonical_id
+        self._sorted_aliases: List[tuple] = []  # List of (alias, ing_id) sorted by len desc
         self._load_seed_data()
+
+    def _rebuild_sorted_aliases(self):
+        self._sorted_aliases = sorted(self._alias_map.items(), key=lambda x: len(x[0]), reverse=True)
+
+    async def reload(self) -> int:
+        """Asynchronously loads ingredients and aliases from Supabase into memory with fallback."""
+        url = os.environ.get("SUPABASE_URL")
+        key = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
+        if not url or not key:
+            for env_candidate in [".env", os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(__file__)))), ".env")]:
+                if os.path.exists(env_candidate):
+                    with open(env_candidate, "r", encoding="utf-8") as f:
+                        for line in f:
+                            line = line.strip()
+                            if line and not line.startswith("#") and "=" in line:
+                                k, v = line.split("=", 1)
+                                os.environ.setdefault(k.strip(), v.strip().strip("'\""))
+                    url = os.environ.get("SUPABASE_URL")
+                    key = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
+                    break
+
+        if not url or not key:
+            return len(self._ingredients)
+
+        try:
+            from supabase import create_client
+            client = create_client(url, key)
+
+            ingredients_rows = []
+            start = 0
+            chunk = 1000
+            while True:
+                resp = client.table("ingredients").select("id,canonical_name,tier,allergen_tag,animal_derived,sugar_related").range(start, start + chunk - 1).execute()
+                if not resp.data:
+                    break
+                ingredients_rows.extend(resp.data)
+                if len(resp.data) < chunk:
+                    break
+                start += chunk
+
+            if not ingredients_rows:
+                return len(self._ingredients)
+
+            aliases_rows = []
+            start = 0
+            while True:
+                resp = client.table("ingredient_aliases").select("alias,ingredient_id").range(start, start + chunk - 1).execute()
+                if not resp.data:
+                    break
+                aliases_rows.extend(resp.data)
+                if len(resp.data) < chunk:
+                    break
+                start += chunk
+
+            # Preserve baseline curated seed ingredients
+            seed_curated_by_name = {
+                ing.canonical_name.strip().lower(): ing
+                for ing in self._ingredients.values()
+                if ing.tier in (SeverityTier.LOW, SeverityTier.MODERATE, SeverityTier.HIGH)
+            }
+            seed_curated_by_alias = {
+                alias: self._ingredients[ing_id]
+                for alias, ing_id in self._alias_map.items()
+                if ing_id in self._ingredients and self._ingredients[ing_id].tier in (SeverityTier.LOW, SeverityTier.MODERATE, SeverityTier.HIGH)
+            }
+
+            new_ingredients: Dict[str, CanonicalIngredient] = {}
+            new_alias_map: Dict[str, str] = {}
+
+            # Start by populating with existing seed data
+            for seed_id, seed_ing in self._ingredients.items():
+                new_ingredients[seed_id] = seed_ing.model_copy(deep=True)
+            for alias, ing_id in self._alias_map.items():
+                new_alias_map[alias] = ing_id
+
+            for r in ingredients_rows:
+                raw_tier = r.get("tier")
+                tier_enum = SeverityTier.UNCURATED
+                canonical_lower = r["canonical_name"].strip().lower()
+
+                seed_match = seed_curated_by_name.get(canonical_lower) or seed_curated_by_alias.get(canonical_lower)
+                # If Supabase has explicit tier, use it; otherwise check if curated in seed data
+                if raw_tier:
+                    try:
+                        tier_enum = SeverityTier(raw_tier)
+                    except ValueError:
+                        tier_enum = SeverityTier.UNCURATED
+                elif seed_match:
+                    tier_enum = seed_match.tier
+
+                allergen_tag = r.get("allergen_tag") or (seed_match.allergen_tag if seed_match else None)
+                animal_derived = bool(r.get("animal_derived")) or (seed_match.animal_derived if seed_match else False)
+                sugar_related = bool(r.get("sugar_related")) or (seed_match.sugar_related if seed_match else False)
+
+                ing = CanonicalIngredient(
+                    id=r["id"],
+                    canonical_name=r["canonical_name"],
+                    tier=tier_enum,
+                    allergen_tag=allergen_tag,
+                    animal_derived=animal_derived,
+                    sugar_related=sugar_related,
+                    aliases=[],
+                )
+                new_ingredients[ing.id] = ing
+                new_alias_map[canonical_lower] = ing.id
+
+            for al in aliases_rows:
+                alias_clean = al["alias"].strip().lower()
+                ing_id = al["ingredient_id"]
+                if ing_id in new_ingredients:
+                    seed_match = seed_curated_by_name.get(alias_clean) or seed_curated_by_alias.get(alias_clean)
+                    if new_ingredients[ing_id].tier == SeverityTier.UNCURATED and seed_match:
+                        new_ingredients[ing_id].tier = seed_match.tier
+                        if not new_ingredients[ing_id].allergen_tag and seed_match.allergen_tag:
+                            new_ingredients[ing_id].allergen_tag = seed_match.allergen_tag
+                        if seed_match.animal_derived:
+                            new_ingredients[ing_id].animal_derived = True
+                        if seed_match.sugar_related:
+                            new_ingredients[ing_id].sugar_related = True
+
+                    if alias_clean in seed_curated_by_alias and new_ingredients[ing_id].tier == SeverityTier.UNCURATED:
+                        pass
+                    else:
+                        new_alias_map[alias_clean] = ing_id
+                    if al["alias"] not in new_ingredients[ing_id].aliases:
+                        new_ingredients[ing_id].aliases.append(al["alias"])
+
+            self._ingredients = new_ingredients
+            self._alias_map = new_alias_map
+            self._rebuild_sorted_aliases()
+            return len(self._ingredients)
+        except Exception:
+            self._rebuild_sorted_aliases()
+            return len(self._ingredients)
 
     def _load_seed_data(self):
         seed_ingredients = [
@@ -87,24 +224,51 @@ class KnowledgeBase:
 
         for ing in seed_ingredients:
             self.register(ing)
+        self._rebuild_sorted_aliases()
 
     def register(self, ingredient: CanonicalIngredient):
         self._ingredients[ingredient.id] = ingredient
         self._alias_map[ingredient.canonical_name.strip().lower()] = ingredient.id
         for alias in ingredient.aliases:
             self._alias_map[alias.strip().lower()] = ingredient.id
+        self._rebuild_sorted_aliases()
 
-    def lookup(self, query: str) -> Optional[CanonicalIngredient]:
+    def find_ingredient(self, query: str) -> Optional[CanonicalIngredient]:
+        """Two-Stage Matcher per ADR 0005:
+        Stage 1: O(1) Exact lowercase hash lookup.
+        Stage 2: Whole-word boundary lookup (\b<alias>\b) longest-first.
+        """
+        if not query or not query.strip():
+            return None
+
         cleaned = query.strip().lower()
-        # Direct match in alias map
+
+        # Stage 1: Exact O(1) hash lookup
         if cleaned in self._alias_map:
             ing_id = self._alias_map[cleaned]
-            return self._ingredients[ing_id]
+            return self._ingredients.get(ing_id)
 
         # Check punctuation-stripped or normalized E-number (e.g. E-621 -> e621)
         normalized = cleaned.replace("-", "").replace(" ", "")
         for alias, ing_id in self._alias_map.items():
-            if alias.replace("-", "").replace(" ", "") == normalized:
-                return self._ingredients[ing_id]
+            if len(alias) >= 4 and alias.replace("-", "").replace(" ", "") == normalized:
+                return self._ingredients.get(ing_id)
+
+        # Stage 2: Whole-word boundary lookup (\b<alias>\b) sorted longest-first
+        for alias, ing_id in self._sorted_aliases:
+            if len(alias) < 3:
+                continue
+            if re.search(r"\b" + re.escape(alias) + r"\b", cleaned):
+                return self._ingredients.get(ing_id)
 
         return None
+
+    # Backward-compatible alias
+    lookup = find_ingredient
+
+
+default_knowledge_base = KnowledgeBase()
+
+
+def get_knowledge_base() -> KnowledgeBase:
+    return default_knowledge_base

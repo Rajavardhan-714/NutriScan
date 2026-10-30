@@ -1,7 +1,7 @@
 from typing import AsyncGenerator, Dict, List, Optional
 from pydantic import BaseModel
 
-from backend.app.domain.knowledge_base import KnowledgeBase
+from backend.app.domain.knowledge_base import KnowledgeBase, default_knowledge_base
 from backend.app.domain.models import DietaryProfile, ParsedItem, SeverityTier
 from backend.app.domain.parser import IngredientParser
 from backend.app.domain.scoring import ScoringEngine
@@ -29,8 +29,9 @@ class ScanPipeline:
         parser: Optional[IngredientParser] = None,
         scoring_engine: Optional[ScoringEngine] = None,
         profile_store: Optional[ProfileStore] = None,
+        knowledge_base: Optional[KnowledgeBase] = None,
     ):
-        kb = KnowledgeBase()
+        kb = knowledge_base or default_knowledge_base
         self.scan_store = scan_store or default_scan_store
         self.gemini_client = gemini_client or GeminiVisionClient()
         self.parser = parser or IngredientParser(kb)
