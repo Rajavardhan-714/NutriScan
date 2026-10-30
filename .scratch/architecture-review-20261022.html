@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Architecture Review: NutriScan</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module">
+      import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+      mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+    </script>
+    <style>
+      .seam { stroke-dasharray: 4 4; }
+      .leak { stroke: #dc2626; stroke-width: 2px; }
+      .deep-card { background: linear-gradient(135deg, #0f172a, #1e293b); }
+    </style>
+  </head>
+  <body class="bg-stone-50 text-slate-900 font-sans antialiased">
+    <main class="max-w-5xl mx-auto px-6 py-12 space-y-12">
+      <!-- Header -->
+      <header class="border-b border-stone-200 pb-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-3xl font-serif font-bold text-slate-900">NutriScan Architecture Review</h1>
+            <p class="text-stone-500 text-sm mt-1">Deepening opportunities evaluated via <code class="text-stone-700 font-mono">/codebase-design</code> vocabulary</p>
+          </div>
+          <div class="text-right">
+            <span class="inline-block px-3 py-1 bg-stone-200 text-stone-700 text-xs font-semibold rounded-full uppercase tracking-wider">MVP Phase</span>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="mt-6 flex flex-wrap items-center gap-6 text-xs text-stone-600 bg-white p-3 rounded-lg border border-stone-200 shadow-sm">
+          <span class="font-semibold text-stone-800 uppercase tracking-wider">Legend:</span>
+          <div class="flex items-center gap-2"><div class="w-3.5 h-3.5 rounded border border-slate-700 bg-slate-100"></div><span>Module</span></div>
+          <div class="flex items-center gap-2"><div class="w-4 h-0 border-t-2 border-dashed border-stone-400"></div><span>Seam</span></div>
+          <div class="flex items-center gap-2"><div class="w-4 h-0 border-t-2 border-red-500"></div><span>Leakage</span></div>
+          <div class="flex items-center gap-2"><div class="w-3.5 h-3.5 rounded bg-slate-900"></div><span class="font-medium text-slate-900">Deep Module</span></div>
+        </div>
+      </header>
+
+      <!-- Candidates Section -->
+      <section id="candidates" class="space-y-12">
+        <!-- Candidate 1 -->
+        <article class="bg-white border border-stone-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-xl font-bold font-serif text-slate-900">1. Deepen the Scan Execution Module</h2>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Strong</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono text-stone-600 bg-stone-100">ports & adapters</span>
+            </div>
+          </div>
+
+          <div class="text-xs font-mono text-stone-500 bg-stone-50 p-2 rounded border border-stone-100">
+            backend/app/api/scans.py &nbsp;&rarr;&nbsp; backend/app/domain/pipeline.py
+          </div>
+
+          <!-- Side-by-side Before / After -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 space-y-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Before: Shallow Router Coordination</span>
+              <pre class="mermaid">
+                flowchart TD
+                  Route[scans.py Route Handler]
+                  Route -.leak.-> OCR[GeminiVisionClient]
+                  Route -.leak.-> Parser[IngredientParser]
+                  Route -.leak.-> Engine[ScoringEngine]
+                  Route -.leak.-> Expl[Gemini Explain]
+                  Route -.leak.-> Store[ScanStore Update]
+                  classDef leak stroke:#dc2626,stroke-width:2px;
+                  class Route,OCR,Parser,Engine,Expl,Store leak
+              </pre>
+            </div>
+
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 space-y-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">After: Deep Pipeline Module</span>
+              <pre class="mermaid">
+                flowchart TD
+                  Route[scans.py SSE Adapter] -->|execute| DeepModule["ScanPipeline (Deep Module)"]
+                  subgraph DeepModule ["Hidden Implementation behind single seam"]
+                    OCR[Gemini OCR]
+                    Parser[IngredientParser]
+                    Engine[ScoringEngine]
+                    Expl[Explanation Generator]
+                    Store[Scan Lifecycle]
+                  end
+                  classDef deep stroke:#0f172a,stroke-width:3px;
+                  class DeepModule deep
+              </pre>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <p class="text-sm text-stone-700"><strong>Problem:</strong> The HTTP router in <code class="font-mono text-xs">scans.py</code> acts as a shallow orchestration script coordinating 5 disparate modules directly inside an async generator.</p>
+            <p class="text-sm text-stone-700"><strong>Solution:</strong> Collapse OCR extraction, image discard, parenthetical parsing, scoring, and explanation generation behind a single deep <code class="font-mono text-xs">ScanPipeline</code> interface yielding typed stream events.</p>
+          </div>
+
+          <div>
+            <h4 class="text-xs uppercase font-semibold tracking-wider text-stone-500 mb-2">Wins</h4>
+            <ul class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-stone-700">
+              <li class="bg-stone-50 p-2 rounded border border-stone-200">&bull; <strong>Locality:</strong> scan sequence lives in one module</li>
+              <li class="bg-stone-50 p-2 rounded border border-stone-200">&bull; <strong>Leverage:</strong> one interface runs HTTP and tests</li>
+              <li class="bg-stone-50 p-2 rounded border border-stone-200">&bull; <strong>Seam:</strong> HTTP adapter strictly serializes SSE</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Candidate 2 -->
+        <article class="bg-white border border-stone-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-xl font-bold font-serif text-slate-900">2. Purge Vestigial KnowledgeBase Parameter from ScoringEngine</h2>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Strong</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono text-stone-600 bg-stone-100">in-process</span>
+            </div>
+          </div>
+
+          <div class="text-xs font-mono text-stone-500 bg-stone-50 p-2 rounded border border-stone-100">
+            backend/app/domain/scoring.py
+          </div>
+
+          <!-- Side-by-side Before / After (Editorial Mass Diagram) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 space-y-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Before: Bloated Interface Parameter</span>
+              <div class="space-y-2">
+                <div class="border border-red-300 bg-red-50 p-3 rounded text-xs font-mono text-red-800">
+                  ScoringEngine(knowledge_base: KnowledgeBase) &larr; Unused!
+                </div>
+                <div class="border border-stone-300 bg-white p-3 rounded text-xs font-mono text-stone-600">
+                  calculate_score(items, profile) &rarr; ScanResult
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 space-y-3">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">After: Lean Pure Scoring Interface</span>
+              <div class="space-y-2">
+                <div class="border border-emerald-300 bg-emerald-50 p-3 rounded text-xs font-mono text-emerald-800 font-semibold">
+                  ScoringEngine() &larr; Zero state dependencies
+                </div>
+                <div class="border border-stone-300 bg-white p-3 rounded text-xs font-mono text-stone-600">
+                  calculate_score(items, profile) &rarr; ScanResult
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <p class="text-sm text-stone-700"><strong>Problem:</strong> <code class="font-mono text-xs">ScoringEngine.__init__</code> accepts a <code class="font-mono text-xs">knowledge_base</code> instance that is never read or used inside <code class="font-mono text-xs">calculate_score()</code>.</p>
+            <p class="text-sm text-stone-700"><strong>Solution:</strong> Delete the vestigial <code class="font-mono text-xs">knowledge_base</code> parameter from the interface, cementing <code class="font-mono text-xs">ScoringEngine</code> as a pure mathematical module over parsed items.</p>
+          </div>
+
+          <div>
+            <h4 class="text-xs uppercase font-semibold tracking-wider text-stone-500 mb-2">Wins</h4>
+            <ul class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-stone-700">
+              <li class="bg-stone-50 p-2 rounded border border-stone-200">&bull; <strong>Interface shrinks:</strong> one less parameter to pass</li>
+              <li class="bg-stone-50 p-2 rounded border border-stone-200">&bull; <strong>Test surface:</strong> tests test pure scoring math</li>
+              <li class="bg-stone-50 p-2 rounded border border-stone-200">&bull; <strong>Deletion test:</strong> removes dead state</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Candidate 3 -->
+        <article class="bg-white border border-stone-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h2 class="text-xl font-bold font-serif text-slate-900">3. Consolidate In-Memory Stores Behind Unified Persistence Seam</h2>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">Worth exploring</span>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono text-stone-600 bg-stone-100">ports & adapters</span>
+            </div>
+          </div>
+
+          <div class="text-xs font-mono text-stone-500 bg-stone-50 p-2 rounded border border-stone-100">
+            backend/app/services/scan_store.py & backend/app/services/profile_store.py
+          </div>
+
+          <!-- Side-by-side Before / After -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 space-y-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-stone-500">Before: Disparate Singletons</span>
+              <pre class="mermaid">
+                flowchart TD
+                  Route[API Routers] --> ScanStore[ScanStore Singleton]
+                  Route --> ProfileStore[ProfileStore Singleton]
+                  Test[conftest.py] -->|resets| ScanStore
+                  Test -->|resets| ProfileStore
+              </pre>
+            </div>
+
+            <div class="rounded-lg border border-stone-200 bg-stone-50 p-4 space-y-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">After: Single Repository Seam</span>
+              <pre class="mermaid">
+                flowchart TD
+                  Route[API Routers] --> Seam["NutriScanRepository (Seam)"]
+                  Seam --> MemAdapter[In-Memory Adapter]
+                  Seam -.future.-> PostgresAdapter[Supabase Postgres Adapter]
+              </pre>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <p class="text-sm text-stone-700"><strong>Problem:</strong> <code class="font-mono text-xs">ScanStore</code> and <code class="font-mono text-xs">ProfileStore</code> live as separate singletons, requiring callers and test fixtures to reset two disparate stores.</p>
+            <p class="text-sm text-stone-700"><strong>Solution:</strong> Unify scan history, undo snapshots, and user dietary preferences behind a single persistence interface with an in-memory test adapter and future Supabase adapter.</p>
+          </div>
+
+          <div>
+            <h4 class="text-xs uppercase font-semibold tracking-wider text-stone-500 mb-2">Wins</h4>
+            <ul class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-stone-700">
+              <li class="bg-stone-50 p-2 rounded border border-stone-200">&bull; <strong>Seam:</strong> two adapters justify the interface</li>
+              <li class="bg-stone-50 p-2 rounded border border-stone-200">&bull; <strong>Locality:</strong> persistence reset in one fixture</li>
+              <li class="bg-stone-50 p-2 rounded border border-stone-200">&bull; <strong>Leverage:</strong> ready for Supabase cutover</li>
+            </ul>
+          </div>
+        </article>
+      </section>
+
+      <!-- Top Recommendation Section -->
+      <section id="top-recommendation" class="bg-slate-900 text-white rounded-xl p-8 border border-slate-800 shadow-lg space-y-4">
+        <div class="flex items-center gap-3">
+          <span class="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-400 font-semibold text-xs uppercase tracking-wider">Top Recommendation</span>
+        </div>
+        <h3 class="text-2xl font-serif font-bold">1. Deepen the Scan Execution Module</h3>
+        <p class="text-slate-300 text-sm max-w-2xl leading-relaxed">
+          Tackle Candidate 1 first because it eliminates the biggest source of architectural friction: the leaky orchestration loop in <code class="font-mono text-xs text-emerald-300">scans.py</code>. By wrapping OCR, parsing, scoring, and explanations behind a single <code class="font-mono text-xs text-emerald-300">ScanPipeline</code> interface, both our streaming API router and test suites gain massive leverage.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

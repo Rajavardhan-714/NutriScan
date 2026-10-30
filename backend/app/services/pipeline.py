@@ -1,0 +1,130 @@
+from typing import AsyncGenerator, Dict, List, Optional
+from pydantic import BaseModel
+
+from backend.app.domain.knowledge_base import KnowledgeBase
+from backend.app.domain.models import DietaryProfile, ParsedItem, SeverityTier
+from backend.app.domain.parser import IngredientParser
+from backend.app.domain.scoring import ScoringEngine
+from backend.app.services.gemini import GeminiVisionClient
+from backend.app.services.profile_store import ProfileStore, profile_store as default_profile_store
+from backend.app.services.scan_store import ScanStore, scan_store as default_scan_store
+
+
+class PipelineEvent(BaseModel):
+    event_type: str
+    data: dict
+
+
+class ScanPipeline:
+    """Deep module orchestrating the 5-stage scan analysis pipeline.
+    
+    Encapsulates Gemini vision OCR, zero-storage image discard, parenthetical
+    ingredient parsing, deterministic rule-based scoring, and flagged explanations.
+    """
+
+    def __init__(
+        self,
+        scan_store: Optional[ScanStore] = None,
+        gemini_client: Optional[GeminiVisionClient] = None,
+        parser: Optional[IngredientParser] = None,
+        scoring_engine: Optional[ScoringEngine] = None,
+        profile_store: Optional[ProfileStore] = None,
+    ):
+        kb = KnowledgeBase()
+        self.scan_store = scan_store or default_scan_store
+        self.gemini_client = gemini_client or GeminiVisionClient()
+        self.parser = parser or IngredientParser(kb)
+        self.scoring_engine = scoring_engine or ScoringEngine(kb)
+        self.profile_store = profile_store or default_profile_store
+
+    async def stream_scan(
+        self,
+        scan_id: str,
+        profile: Optional[DietaryProfile] = None,
+    ) -> AsyncGenerator[PipelineEvent, None]:
+        scan = self.scan_store.get_scan(scan_id)
+        if not scan:
+            yield PipelineEvent(event_type="error", data={"detail": "Scan not found"})
+            return
+
+        active_profile = profile if profile is not None else self.profile_store.get_profile()
+
+        try:
+            # Stage 1: Zero-storage privacy invariant - discard raw image bytes immediately
+            image_bytes = scan.image_bytes
+            mime_type = scan.mime_type
+            self.scan_store.discard_image(scan.id)
+
+            # Stage 2: Vision OCR extraction
+            ocr_data = await self.gemini_client.extract_ingredients(image_bytes, mime_type)
+            raw_text = ocr_data.get("raw_text", "")
+            extracted = ocr_data.get("extracted_ingredients", [])
+
+            yield PipelineEvent(
+                event_type="ocr_extracted",
+                data={"raw_text": raw_text, "extracted_count": len(extracted)},
+            )
+
+            # Validation: Retake prompt if fewer than 2 ingredients detected
+            if len(extracted) < 2:
+                yield PipelineEvent(
+                    event_type="retake_prompt",
+                    data={
+                        "message": "Fewer than 2 ingredients were detected. Please retake a clearer photo of the ingredient list.",
+                        "raw_text": raw_text,
+                    },
+                )
+                return
+
+            # Stage 3: Parse parentheticals and normalize ingredients
+            parsed_items: List[ParsedItem] = []
+            for item_data in extracted:
+                raw_name = item_data.get("raw_name", "")
+                sub_ings = item_data.get("sub_ingredients", [])
+                if sub_ings:
+                    for sub in sub_ings:
+                        parsed_items.append(self.parser.parse_item(sub, parent=raw_name))
+                else:
+                    parsed_items.append(self.parser.parse_item(raw_name))
+
+            yield PipelineEvent(
+                event_type="ingredients_parsed",
+                data={"items": [item.model_dump() for item in parsed_items]},
+            )
+
+            # Stage 4: Deterministic scoring
+            scan_result = self.scoring_engine.calculate_score(parsed_items, profile=active_profile)
+            yield PipelineEvent(
+                event_type="score_computed",
+                data=scan_result.model_dump(),
+            )
+
+            # Stage 5: Explain flagged ingredients (Moderate or High)
+            explanations: Dict[str, str] = {}
+            for item in scan_result.items:
+                if item.tier in (SeverityTier.MODERATE, SeverityTier.HIGH):
+                    if item.canonical_name not in explanations:
+                        expl = await self.gemini_client.explain_ingredient(item.canonical_name, item.tier.value)
+                        explanations[item.canonical_name] = expl
+                        yield PipelineEvent(
+                            event_type="explanation_generated",
+                            data={
+                                "ingredient": item.canonical_name,
+                                "tier": item.tier.value,
+                                "explanation": expl,
+                            },
+                        )
+
+            # Stage 6: Update scan record & complete
+            scan.status = "completed"
+            scan.raw_text = raw_text
+            scan.result = scan_result
+            scan.explanations = explanations
+
+            yield PipelineEvent(
+                event_type="completed",
+                data={"scan_id": scan.id, "score": scan_result.score},
+            )
+
+        except Exception as e:
+            yield PipelineEvent(event_type="error", data={"detail": str(e)})

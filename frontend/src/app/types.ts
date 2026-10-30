@@ -1,0 +1,44 @@
+export type SeverityTier = 'Low' | 'Moderate' | 'High' | 'Not in database';
+
+export interface ParsedItem {
+  raw_name: string;
+  canonical_name: string;
+  tier: SeverityTier;
+  parent?: string | null;
+  allergen_tag?: string | null;
+  animal_derived: boolean;
+  sugar_related: boolean;
+  flags: string[];
+  tier_applied?: SeverityTier | null;
+  penalty: number;
+}
+
+export interface ScanResult {
+  score: number;
+  items: ParsedItem[];
+  allergen_alerts: string[];
+  incomplete_analysis: boolean;
+}
+
+export type PipelineStage = 
+  | 'idle' 
+  | 'uploading' 
+  | 'ocr_extracted' 
+  | 'ingredients_parsed' 
+  | 'score_computed' 
+  | 'explanation_generated' 
+  | 'completed' 
+  | 'retake_prompt'
+  | 'error';
+
+export interface ExplanationItem {
+  ingredient: string;
+  tier: string;
+  explanation: string;
+}
+
+export interface DietaryProfile {
+  allergies: string[];
+  is_diabetic: boolean;
+  is_vegan: boolean;
+}

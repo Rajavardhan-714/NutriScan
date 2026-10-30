@@ -1,0 +1,228 @@
+'use client';
+
+import { useState, useCallback, useRef } from 'react';
+import { ParsedItem, PipelineStage, ScanResult } from './types';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
+export function useScanStream() {
+  const [stage, setStage] = useState<PipelineStage>('idle');
+  const [scanId, setScanId] = useState<string | null>(null);
+  const [rawText, setRawText] = useState<string>('');
+  const [parsedItems, setParsedItems] = useState<ParsedItem[]>([]);
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
+  const [explanations, setExplanations] = useState<Record<string, string>>({});
+  const [retakeMessage, setRetakeMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState<boolean>(false);
+
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const reset = useCallback(() => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    setStage('idle');
+    setScanId(null);
+    setRawText('');
+    setParsedItems([]);
+    setScanResult(null);
+    setExplanations({});
+    setRetakeMessage(null);
+    setErrorMessage(null);
+    setIsProcessing(false);
+  }, []);
+
+  const startScan = useCallback(async (file: File) => {
+    reset();
+    setIsProcessing(true);
+    setStage('uploading');
+
+    // 1. Client-side validation: 10MB limit and image format
+    if (file.size > 10 * 1024 * 1024) {
+      setErrorMessage('File size exceeds 10 MB limit.');
+      setStage('error');
+      setIsProcessing(false);
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/jpg'].includes(file.type)) {
+      setErrorMessage('Unsupported file format. Please upload a JPG or PNG image.');
+      setStage('error');
+      setIsProcessing(false);
+      return;
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      // Upload to API
+      const uploadRes = await fetch(`${API_BASE}/api/scans`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!uploadRes.ok) {
+        const errorData = await uploadRes.json().catch(() => ({}));
+        throw new Error(errorData.detail || `Upload failed: ${uploadRes.status}`);
+      }
+
+      const { scan_id } = await uploadRes.json();
+      setScanId(scan_id);
+
+      // 2. Consume SSE Stream
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
+      const response = await fetch(`${API_BASE}/api/scans/${scan_id}/stream`, {
+        signal: controller.signal,
+      });
+
+      if (!response.ok || !response.body) {
+        throw new Error(`Streaming failed with status: ${response.status}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split('\n\n');
+        buffer = events.pop() || '';
+
+        for (const rawEvent of events) {
+          if (!rawEvent.trim()) continue;
+
+          let eventName = '';
+          let dataStr = '';
+
+          for (const line of rawEvent.split('\n')) {
+            if (line.startsWith('event: ')) {
+              eventName = line.slice(7).trim();
+            } else if (line.startsWith('data: ')) {
+              dataStr = line.slice(6).trim();
+            }
+          }
+
+          if (!eventName || !dataStr) continue;
+
+          try {
+            const data = JSON.parse(dataStr);
+
+            if (eventName === 'ocr_extracted') {
+              setRawText(data.raw_text || '');
+              setStage('ocr_extracted');
+            } else if (eventName === 'retake_prompt') {
+              setRetakeMessage(data.message);
+              setStage('retake_prompt');
+              setIsProcessing(false);
+              return;
+            } else if (eventName === 'ingredients_parsed') {
+              setParsedItems(data.items || []);
+              setStage('ingredients_parsed');
+            } else if (eventName === 'score_computed') {
+              setScanResult(data);
+              setStage('score_computed');
+            } else if (eventName === 'explanation_generated') {
+              setExplanations((prev) => ({
+                ...prev,
+                [data.ingredient]: data.explanation,
+              }));
+              setStage('explanation_generated');
+            } else if (eventName === 'completed') {
+              setStage('completed');
+              setIsProcessing(false);
+            } else if (eventName === 'error') {
+              setErrorMessage(data.detail || 'An error occurred during scanning');
+              setStage('error');
+              setIsProcessing(false);
+            }
+          } catch {
+            // Ignore malformed JSON chunks
+          }
+        }
+      }
+    } catch (err: unknown) {
+      if ((err as Error).name !== 'AbortError') {
+        setErrorMessage((err as Error).message || 'Failed to analyze label.');
+        setStage('error');
+        setIsProcessing(false);
+      }
+    }
+  }, [reset]);
+
+  const patchIngredients = useCallback(async (newIngredients: string[]) => {
+    if (!scanId) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/scans/${scanId}/ingredients`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ingredients: newIngredients }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setScanResult(data.result);
+        setExplanations(data.explanations || {});
+      }
+    } catch (err) {
+      console.error('Patch failed:', err);
+    }
+  }, [scanId]);
+
+  const undoPatch = useCallback(async () => {
+    if (!scanId) return;
+    try {
+      const res = await fetch(`${API_BASE}/api/scans/${scanId}/undo`, {
+        method: 'POST',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setScanResult(data.result);
+        setExplanations(data.explanations || {});
+      }
+    } catch (err) {
+      console.error('Undo failed:', err);
+    }
+  }, [scanId]);
+
+  const loadScanDetails = useCallback(async (id: string) => {
+    reset();
+    setIsProcessing(true);
+    try {
+      const res = await fetch(`${API_BASE}/api/scans/${id}/details`);
+      if (res.ok) {
+        const data = await res.json();
+        setScanId(data.scan_id);
+        setRawText(data.raw_text || '');
+        setScanResult(data.result);
+        setExplanations(data.explanations || {});
+        setStage('completed');
+      }
+    } catch (err) {
+      console.error('Failed to load scan details:', err);
+    } finally {
+      setIsProcessing(false);
+    }
+  }, [reset]);
+
+  return {
+    stage,
+    scanId,
+    rawText,
+    parsedItems,
+    scanResult,
+    explanations,
+    retakeMessage,
+    errorMessage,
+    isProcessing,
+    startScan,
+    patchIngredients,
+    undoPatch,
+    loadScanDetails,
+    reset,
+  };
+}

@@ -1,0 +1,54 @@
+from enum import Enum
+from typing import List, Optional
+from pydantic import BaseModel, Field
+
+
+class SeverityTier(str, Enum):
+    LOW = "Low"
+    MODERATE = "Moderate"
+    HIGH = "High"
+    UNKNOWN = "Not in database"
+
+
+TIER_PENALTIES = {
+    SeverityTier.LOW: 2,
+    SeverityTier.MODERATE: 8,
+    SeverityTier.HIGH: 20,
+    SeverityTier.UNKNOWN: 0,
+}
+
+
+class DietaryProfile(BaseModel):
+    allergies: List[str] = Field(default_factory=list)
+    is_diabetic: bool = False
+    is_vegan: bool = False
+
+
+class CanonicalIngredient(BaseModel):
+    id: str
+    canonical_name: str
+    tier: SeverityTier
+    allergen_tag: Optional[str] = None
+    animal_derived: bool = False
+    sugar_related: bool = False
+    aliases: List[str] = Field(default_factory=list)
+
+
+class ParsedItem(BaseModel):
+    raw_name: str
+    canonical_name: str
+    tier: SeverityTier
+    parent: Optional[str] = None
+    allergen_tag: Optional[str] = None
+    animal_derived: bool = False
+    sugar_related: bool = False
+    flags: List[str] = Field(default_factory=list)
+    tier_applied: Optional[SeverityTier] = None
+    penalty: int = 0
+
+
+class ScanResult(BaseModel):
+    score: int
+    items: List[ParsedItem]
+    allergen_alerts: List[str] = Field(default_factory=list)
+    incomplete_analysis: bool = False
