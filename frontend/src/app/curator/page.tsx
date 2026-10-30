@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { API_BASE_URL } from '../config';
 
 interface UncuratedIngredient {
   id: string;
@@ -42,7 +43,7 @@ export default function CuratorPortal() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('http://localhost:8000/api/admin/curation/queue?limit=50', {
+      const res = await fetch(`${API_BASE_URL}/api/admin/curation/queue?limit=50`, {
         headers: {
           'X-Admin-Key': key,
         },
@@ -108,7 +109,7 @@ export default function CuratorPortal() {
     setError(null);
 
     try {
-      const res = await fetch(`http://localhost:8000/api/admin/curation/${currentItem.id}`, {
+      const res = await fetch(`${API_BASE_URL}/api/admin/curation/${currentItem.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

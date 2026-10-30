@@ -2,8 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react';
 import { ParsedItem, PipelineStage, ScanResult } from './types';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+import { API_BASE_URL as API_BASE } from './config';
 
 export function useScanStream() {
   const [stage, setStage] = useState<PipelineStage>('idle');

@@ -18,6 +18,10 @@ Single-context (`GLOSSARY.md` + `docs/adr/`). See `docs/agents/domain.md`.
 
 Reviewed per `docs/CODING_STANDARDS.md`.
 
+### Database migrations
+
+PostgreSQL schemas and migrations live in `supabase/migrations/` and must match domain Pydantic models.
+
 ## Verification commands
 
 - **Backend tests:** `& "backend\.venv\Scripts\pytest.exe"` (runs full test suite via `pytest.ini`).
