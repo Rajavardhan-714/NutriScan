@@ -17,3 +17,4 @@
 **Status**: Accepted
 **Decision**: Keep `ScanStore` in-memory for the image byte transience stage; only completed scan data goes to Supabase.
 **Rationale**: Zero-storage privacy invariant (A6) — images are never persisted anywhere, only held in RAM during OCR and discarded immediately.
+

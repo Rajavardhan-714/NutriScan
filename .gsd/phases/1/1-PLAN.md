@@ -151,3 +151,4 @@ This is a **write-only** plan. No code changes — only the SQL file.
     - Follows same IF NOT EXISTS pattern as migrations 001 and 002
   </done>
 </task>
+

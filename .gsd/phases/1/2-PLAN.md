@@ -163,3 +163,4 @@ commit Phase 1.
 - [ ] `.env.example` documents `SUPABASE_JWT_SECRET`
 - [ ] `STATE.md` updated — Phase 1 complete, Phase 2 up next
 - [ ] Git commit includes all Phase 1 artifacts
+

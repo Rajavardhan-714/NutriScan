@@ -24,3 +24,7 @@ data/temp/
 Thumbs.db
 .vscode/
 .idea/
+
+# GSD session files
+.gsd/JOURNAL.md
+.gsd/TODO.md

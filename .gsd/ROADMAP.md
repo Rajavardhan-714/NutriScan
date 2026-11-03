@@ -1,6 +1,6 @@
 # ROADMAP.md — NutriScan MVP Completion
 
-> **Current Phase**: Not Started
+> **Current Phase**: Phase 2 — Backend Auth + Supabase Repositories
 > **Milestone**: v1.0 MVP
 
 ---
@@ -8,7 +8,7 @@
 ## Must-Haves (from SPEC)
 
 - [ ] Supabase email auth with JWT — backend verification
-- [ ] `scans` + `scan_items` + `profiles` tables with RLS migrations
+- [x] `scans` + `scan_items` + `profiles` tables with RLS migrations
 - [ ] Persistent scan history (survives page refresh and server restart)
 - [ ] Persistent dietary profile
 - [ ] Frontend login/signup screen + session management
@@ -19,19 +19,19 @@
 ## Phases
 
 ### Phase 1: Database Schema + RLS
-**Status**: ⬜ Not Started
+**Status**: ✅ Complete
 **Objective**: Add the three missing Supabase tables (`profiles`, `scans`, `scan_items`) with Row-Level Security policies so every user can only touch their own rows.
 **Deliverable**: Migration file `003_auth_and_history.sql` applied and verified.
 **Requirements**: SPEC Goals 4, 6
 
 Tasks:
-- [ ] Write migration `003_auth_and_history.sql`:
+- [x] Write migration `003_auth_and_history.sql`:
   - `profiles` table (`id`, `user_id` UNIQUE, `allergies[]`, `is_diabetic`, `is_vegan`, `updated_at`)
   - `scans` table (`id`, `user_id`, `created_at`, `raw_text`, `score`, `status`)
   - `scan_items` table (`id`, `scan_id`, `position`, `raw_name`, `canonical_name`, `tier_applied`, `flags[]`, `penalty`, `allergen_tag`, `animal_derived`, `sugar_related`)
   - RLS: `ENABLE ROW LEVEL SECURITY` + `USING (auth.uid() = user_id)` policies on all three tables
   - Indexes: `user_id` on `scans`, `scan_id` on `scan_items`
-- [ ] Verify migration applies cleanly against Supabase
+- [x] Verify migration applies cleanly against Supabase
 
 ---
 
@@ -92,3 +92,4 @@ Tasks:
 - [ ] Lighthouse accessibility audit ≥ 90 on all five screens
 - [ ] Update `README.md` with auth setup instructions + env vars
 - [ ] Commit: `feat: complete MVP — Supabase auth + persistent history + profile`
+

@@ -93,3 +93,4 @@ Shoppers with food allergies, diabetics monitoring sugar intake, vegans, and cur
 - `ScanStore` gets a `SupabaseScanRepository` backing layer — in-memory retained for image byte transience only
 - Frontend: `@supabase/ssr` for Next.js App Router session management
 - `supabase-js` client on frontend sends JWT; `supabase-py` on backend verifies + queries
+
