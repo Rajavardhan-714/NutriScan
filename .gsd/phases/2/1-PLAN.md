@@ -61,3 +61,4 @@ Implement `backend/app/auth.py` with FastAPI JWT verification dependency and bui
 - [ ] `backend/app/auth.py` created and tested
 - [ ] `profile_repository.py` and `scan_repository.py` created
 - [ ] Pytest verification passes
+

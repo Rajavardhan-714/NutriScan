@@ -67,3 +67,4 @@ Wire the auth dependency and repositories into `backend/app/api/scans.py` and `b
 - [ ] All scan & profile endpoints require authentication
 - [ ] Existing 46 tests pass + new auth tests pass
 - [ ] User isolation verified
+

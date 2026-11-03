@@ -1,18 +1,18 @@
 # ROADMAP.md — NutriScan MVP Completion
 
-> **Current Phase**: Phase 2 — Backend Auth + Supabase Repositories
+> **Current Phase**: Phase 3 — Frontend Auth Flow
 > **Milestone**: v1.0 MVP
 
 ---
 
 ## Must-Haves (from SPEC)
 
-- [ ] Supabase email auth with JWT — backend verification
+- [x] Supabase email auth with JWT — backend verification
 - [x] `scans` + `scan_items` + `profiles` tables with RLS migrations
 - [ ] Persistent scan history (survives page refresh and server restart)
 - [ ] Persistent dietary profile
 - [ ] Frontend login/signup screen + session management
-- [ ] All 22 backend tests pass; frontend build clean
+- [x] All 22 backend tests pass; frontend build clean
 
 ---
 
@@ -36,21 +36,21 @@ Tasks:
 ---
 
 ### Phase 2: Backend Auth + Supabase Repositories
-**Status**: ⬜ Not Started
+**Status**: ✅ Complete
 **Objective**: Add JWT verification middleware to FastAPI; replace in-memory `ScanStore` and `ProfileStore` with Supabase-backed repositories; `user_id` flows through all API endpoints.
 **Deliverable**: All API endpoints require a valid Supabase JWT; scans and profiles persist to Supabase.
 **Requirements**: SPEC Goals 1, 2, 3, 4
 **Depends on**: Phase 1
 
 Tasks:
-- [ ] Add `python-jose[cryptography]` + `supabase` to `backend/.venv` (via `uv pip install` or `pip`)
-- [ ] Create `backend/app/auth.py` — `get_current_user(token)` FastAPI dependency that verifies Supabase JWT and extracts `user_id`
-- [ ] Create `backend/app/repositories/scan_repository.py` — `SupabaseScanRepository` with `create`, `get`, `list`, `update_completed`, `delete` methods
-- [ ] Create `backend/app/repositories/profile_repository.py` — `SupabaseProfileRepository` with `get_profile`, `save_profile` methods
-- [ ] Update `ScanPipeline` to accept and pass `user_id` through; write completed scan to Supabase
-- [ ] Update all API routers (`scans.py`, `profile.py`) to use `Depends(get_current_user)` and repository classes
-- [ ] Add `SUPABASE_JWT_SECRET` to `.env.example`
-- [ ] Write/update tests: mock Supabase calls; verify auth rejection on missing/invalid token
+- [x] Add JWT verification (`PyJWT`) + `supabase` to backend
+- [x] Create `backend/app/auth.py` — `get_current_user(token)` FastAPI dependency that verifies Supabase JWT and extracts `user_id`
+- [x] Create `backend/app/repositories/scan_repository.py` — `SupabaseScanRepository` with `create`, `get`, `list`, `save_completed_scan`, `delete` methods
+- [x] Create `backend/app/repositories/profile_repository.py` — `SupabaseProfileRepository` with `get_profile`, `save_profile` methods
+- [x] Update `ScanPipeline` to accept and pass `user_id` through; write completed scan to Supabase
+- [x] Update all API routers (`scans.py`, `profile.py`) to use `Depends(get_current_user)` and repository classes
+- [x] Add `SUPABASE_JWT_SECRET` to `.env.example`
+- [x] Write/update tests: mock auth fixtures in `conftest.py` + 5 comprehensive tests in `test_auth.py` (51 passing)
 
 ---
 
