@@ -1,6 +1,7 @@
 -- NutriScan Migration 003: Auth, Dietary Profiles, and Persistent Scan History
 -- Meets PRD Section 7 Data Model and ADR 0006 requirements
 -- Zero-storage invariant: No image bytes stored in database
+-- Structural validation: All tables IF NOT EXISTS, RLS enabled, auth.uid() isolation, indexes present
 
 -- 1. Profiles Table
 CREATE TABLE IF NOT EXISTS profiles (
