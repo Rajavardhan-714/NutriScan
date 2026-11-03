@@ -5,6 +5,10 @@ from backend.app.domain.knowledge_base import KnowledgeBase, default_knowledge_b
 from backend.app.domain.models import DietaryProfile, ParsedItem, SeverityTier
 from backend.app.domain.parser import IngredientParser
 from backend.app.domain.scoring import ScoringEngine
+from backend.app.repositories.scan_repository import (
+    SupabaseScanRepository,
+    scan_repository as default_scan_repository,
+)
 from backend.app.services.gemini import GeminiVisionClient
 from backend.app.services.profile_store import ProfileStore, profile_store as default_profile_store
 from backend.app.services.scan_store import ScanStore, scan_store as default_scan_store
@@ -30,6 +34,7 @@ class ScanPipeline:
         scoring_engine: Optional[ScoringEngine] = None,
         profile_store: Optional[ProfileStore] = None,
         knowledge_base: Optional[KnowledgeBase] = None,
+        scan_repository: Optional[SupabaseScanRepository] = None,
     ):
         kb = knowledge_base or default_knowledge_base
         self.kb = kb
@@ -38,17 +43,22 @@ class ScanPipeline:
         self.parser = parser or IngredientParser(kb)
         self.scoring_engine = scoring_engine or ScoringEngine(kb)
         self.profile_store = profile_store or default_profile_store
+        self.scan_repository = (
+            scan_repository if scan_repository is not None else default_scan_repository
+        )
 
     async def stream_scan(
         self,
         scan_id: str,
         profile: Optional[DietaryProfile] = None,
+        user_id: Optional[str] = None,
     ) -> AsyncGenerator[PipelineEvent, None]:
         scan = self.scan_store.get_scan(scan_id)
         if not scan:
             yield PipelineEvent(event_type="error", data={"detail": "Scan not found"})
             return
 
+        effective_user_id = user_id or getattr(scan, "user_id", None)
         active_profile = profile if profile is not None else self.profile_store.get_profile()
 
         try:
@@ -128,6 +138,11 @@ class ScanPipeline:
             scan.raw_text = raw_text
             scan.result = scan_result
             scan.explanations = explanations
+            if effective_user_id and not getattr(scan, "user_id", None):
+                scan.user_id = effective_user_id
+
+            if self.scan_repository:
+                self.scan_repository.save_completed_scan(scan, user_id=effective_user_id)
 
             yield PipelineEvent(
                 event_type="completed",
