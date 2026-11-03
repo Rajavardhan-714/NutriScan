@@ -28,3 +28,4 @@
 
 ## Deviations
 - Removed `.gsd/STATE.md` from `.gitignore` so that GSD session state can be tracked across executions as required by `PROJECT_RULES.md`.
+
