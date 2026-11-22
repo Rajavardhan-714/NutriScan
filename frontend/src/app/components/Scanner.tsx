@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import { useAuth } from '../providers/AuthProvider';
 
 interface ScannerProps {
   onScan: (file: File) => void;
@@ -8,12 +9,25 @@ interface ScannerProps {
 }
 
 export const Scanner: React.FC<ScannerProps> = ({ onScan, isProcessing }) => {
+  const { user, setAuthSheetOpen } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
 
+  const ensureAuthenticated = (): boolean => {
+    if (!user) {
+      setAuthSheetOpen(true);
+      return false;
+    }
+    return true;
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!ensureAuthenticated()) {
+      e.target.value = '';
+      return;
+    }
     if (e.target.files && e.target.files[0]) {
       validateAndProcess(e.target.files[0]);
     }
@@ -49,19 +63,29 @@ export const Scanner: React.FC<ScannerProps> = ({ onScan, isProcessing }) => {
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
+    if (!ensureAuthenticated()) {
+      return;
+    }
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       validateAndProcess(e.dataTransfer.files[0]);
     }
   };
 
+  const handleInputClick = (e: React.MouseEvent<HTMLInputElement>) => {
+    if (!ensureAuthenticated()) {
+      e.preventDefault();
+    }
+  };
+
   return (
     <div className="w-full max-w-lg mx-auto">
-      {/* Hidden file inputs */}
+      {/* Hidden file inputs with auth protection on direct click */}
       <input
         ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png"
         className="hidden"
+        onClick={handleInputClick}
         onChange={handleFileChange}
       />
       <input
@@ -70,6 +94,7 @@ export const Scanner: React.FC<ScannerProps> = ({ onScan, isProcessing }) => {
         accept="image/*"
         capture="environment"
         className="hidden"
+        onClick={handleInputClick}
         onChange={handleFileChange}
       />
 
@@ -116,9 +141,13 @@ export const Scanner: React.FC<ScannerProps> = ({ onScan, isProcessing }) => {
         {/* Dual Actions: Camera & File Picker */}
         <div className="flex flex-col sm:flex-row gap-3 w-full">
           <button
-            onClick={() => cameraInputRef.current?.click()}
+            onClick={() => {
+              if (ensureAuthenticated()) {
+                cameraInputRef.current?.click();
+              }
+            }}
             disabled={isProcessing}
-            className="apple-button flex-1 py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 disabled:opacity-50"
+            className="apple-button flex-1 py-3.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 disabled:opacity-50 cursor-pointer"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
@@ -127,9 +156,13 @@ export const Scanner: React.FC<ScannerProps> = ({ onScan, isProcessing }) => {
           </button>
 
           <button
-            onClick={() => fileInputRef.current?.click()}
+            onClick={() => {
+              if (ensureAuthenticated()) {
+                fileInputRef.current?.click();
+              }
+            }}
             disabled={isProcessing}
-            className="apple-button flex-1 py-3.5 px-4 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-medium text-sm flex items-center justify-center gap-2 border border-white/10 disabled:opacity-50"
+            className="apple-button flex-1 py-3.5 px-4 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-medium text-sm flex items-center justify-center gap-2 border border-white/10 disabled:opacity-50 cursor-pointer"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />

@@ -1,14 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Scanner } from './components/Scanner';
 import { ProgressivePipeline } from './components/ProgressivePipeline';
 import { ResultCard } from './components/ResultCard';
 import { ProfileDrawer } from './components/ProfileDrawer';
 import { HistoryDrawer } from './components/HistoryDrawer';
+import { AuthSheet } from './components/AuthSheet';
+import { useAuth } from './providers/AuthProvider';
 import { useScanStream } from './useScanStream';
 
 export default function Home() {
+  const { user, signOut, setAuthSheetOpen } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const {
@@ -26,6 +29,34 @@ export default function Home() {
     loadScanDetails,
     reset,
   } = useScanStream();
+
+  // Reset in-memory states and close drawers upon sign-out
+  useEffect(() => {
+    const handleSignedOut = () => {
+      setProfileOpen(false);
+      setHistoryOpen(false);
+      reset();
+    };
+
+    window.addEventListener('auth:signed-out', handleSignedOut);
+    return () => window.removeEventListener('auth:signed-out', handleSignedOut);
+  }, [reset]);
+
+  const handleOpenHistory = () => {
+    if (!user) {
+      setAuthSheetOpen(true);
+    } else {
+      setHistoryOpen(true);
+    }
+  };
+
+  const handleOpenProfile = () => {
+    if (!user) {
+      setAuthSheetOpen(true);
+    } else {
+      setProfileOpen(true);
+    }
+  };
 
   return (
     <div className="flex-1 flex flex-col min-h-screen">
@@ -55,8 +86,8 @@ export default function Home() {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setHistoryOpen(true)}
-            className="apple-button flex items-center gap-1.5 py-1.5 px-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-neutral-200"
+            onClick={handleOpenHistory}
+            className="apple-button flex items-center gap-1.5 py-1.5 px-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-neutral-200 cursor-pointer"
           >
             <svg className="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -65,14 +96,43 @@ export default function Home() {
           </button>
 
           <button
-            onClick={() => setProfileOpen(true)}
-            className="apple-button flex items-center gap-1.5 py-1.5 px-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-neutral-200"
+            onClick={handleOpenProfile}
+            className="apple-button flex items-center gap-1.5 py-1.5 px-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-neutral-200 cursor-pointer"
           >
             <svg className="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
             </svg>
             <span>Profile</span>
           </button>
+
+          {/* User Auth Pill or Sign In Button */}
+          {user ? (
+            <div className="flex items-center gap-1.5 pl-1.5 border-l border-white/10">
+              <div
+                className="flex items-center gap-1.5 py-1 px-2.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-[11px] text-blue-300 font-medium max-w-[130px] sm:max-w-[170px] truncate"
+                title={user.email || 'Authenticated User'}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+                <span className="truncate">{user.email?.split('@')[0] || 'User'}</span>
+              </div>
+              <button
+                onClick={() => signOut()}
+                className="apple-button py-1.5 px-2.5 rounded-full bg-white/5 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/30 border border-white/10 text-xs font-medium text-neutral-300 transition-colors cursor-pointer"
+                title="Sign Out"
+              >
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <div className="pl-1.5 border-l border-white/10">
+              <button
+                onClick={() => setAuthSheetOpen(true)}
+                className="apple-button py-1.5 px-3.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-medium shadow-sm shadow-blue-500/20 transition-all cursor-pointer"
+              >
+                Sign In
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -88,7 +148,7 @@ export default function Home() {
               <p className="font-semibold text-red-200">Analysis Error</p>
               <p className="mt-0.5">{errorMessage}</p>
             </div>
-            <button onClick={reset} className="apple-button text-neutral-400 hover:text-white font-bold">✕</button>
+            <button onClick={reset} className="apple-button text-neutral-400 hover:text-white font-bold cursor-pointer">✕</button>
           </div>
         )}
 
@@ -106,7 +166,7 @@ export default function Home() {
             </p>
             <button
               onClick={reset}
-              className="apple-button py-2.5 px-6 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-medium text-xs shadow-lg shadow-amber-600/20"
+              className="apple-button py-2.5 px-6 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-medium text-xs shadow-lg shadow-amber-600/20 cursor-pointer"
             >
               Try Again
             </button>
@@ -154,6 +214,9 @@ export default function Home() {
 
       {/* Scan History Drawer */}
       <HistoryDrawer isOpen={historyOpen} onClose={() => setHistoryOpen(false)} onSelectScan={loadScanDetails} />
+
+      {/* Apple HIG Auth Sheet */}
+      <AuthSheet />
     </div>
   );
 }
