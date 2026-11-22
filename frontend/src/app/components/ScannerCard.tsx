@@ -1,0 +1,370 @@
+'use client';
+
+import React, { useRef, useState } from 'react';
+import { useAuth } from '../providers/AuthProvider';
+import { PipelineStage } from '../types';
+import { Alert } from './ui/Alert';
+
+export interface ScannerCardProps {
+  onScan: (file: File) => void;
+  isProcessing: boolean;
+  stage: PipelineStage;
+  errorMessage: string | null;
+  retakeMessage: string | null;
+  onCancel: () => void;
+  onReset: () => void;
+}
+
+export const ScannerCard: React.FC<ScannerCardProps> = ({
+  onScan,
+  isProcessing,
+  stage,
+  errorMessage,
+  retakeMessage,
+  onCancel,
+  onReset,
+}) => {
+  const { user, setAuthSheetOpen } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const [dragActive, setDragActive] = useState(false);
+  const [fileValidationError, setFileValidationError] = useState<string | null>(null);
+
+  const ensureAuthenticated = (): boolean => {
+    if (!user) {
+      setAuthSheetOpen(true);
+      return false;
+    }
+    return true;
+  };
+
+  const validateAndProcess = (file: File) => {
+    setFileValidationError(null);
+
+    if (file.size > 10 * 1024 * 1024) {
+      setFileValidationError('That image is too large. Choose one under 10 MB.');
+      return;
+    }
+
+    if (!['image/jpeg', 'image/png', 'image/jpg'].includes(file.type)) {
+      setFileValidationError("That file isn't an image.");
+      return;
+    }
+
+    onScan(file);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!ensureAuthenticated()) {
+      e.target.value = '';
+      return;
+    }
+    if (e.target.files && e.target.files[0]) {
+      validateAndProcess(e.target.files[0]);
+    }
+  };
+
+  const handleDrag = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === 'dragenter' || e.type === 'dragover') {
+      setDragActive(true);
+    } else if (e.type === 'dragleave') {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (!ensureAuthenticated()) return;
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      validateAndProcess(e.dataTransfer.files[0]);
+    }
+  };
+
+  const handleInputClick = (e: React.MouseEvent<HTMLInputElement>) => {
+    if (!ensureAuthenticated()) {
+      e.preventDefault();
+    }
+  };
+
+  // State: Unreadable label error state (retake_prompt)
+  if (stage === 'retake_prompt' || retakeMessage) {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full">
+        <section aria-label="Could not read label" className="lg:col-span-7">
+          <article className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 md:p-8 flex flex-col items-center text-center gap-6">
+            <div className="w-16 h-16 rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal">
+              <svg aria-hidden="true" viewBox="0 0 48 48" className="w-10 h-10" fill="none" stroke="currentColor" strokeWidth="2">
+                <rect x="10" y="6" width="28" height="36" rx="4" />
+                <line x1="16" y1="15" x2="32" y2="15" strokeDasharray="2 3" />
+                <line x1="16" y1="22" x2="30" y2="22" strokeDasharray="2 3" />
+                <line x1="16" y1="29" x2="26" y2="29" strokeDasharray="3 3" />
+                <path d="M8 38 40 10" className="stroke-tangerine" strokeWidth="2.5" />
+              </svg>
+            </div>
+
+            <div className="flex flex-col gap-2 max-w-[38ch]">
+              <h2 className="font-display text-[24px] md:text-[28px] font-bold tracking-tight text-deep-teal">
+                We couldn&apos;t read this label
+              </h2>
+              <p className="font-body text-[15px] md:text-[17px] text-muted-teal leading-relaxed">
+                {retakeMessage || 'Try a clearer, well-lit photo of the ingredient list.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={onReset}
+                className="apple-button min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[16px] md:text-[19px] font-semibold inline-flex items-center justify-center hover:opacity-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine shadow-sm"
+              >
+                Try again
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onReset();
+                  if (ensureAuthenticated()) {
+                    fileInputRef.current?.click();
+                  }
+                }}
+                className="apple-button min-h-[48px] px-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] md:text-[16px] font-semibold inline-flex items-center justify-center hover:bg-sand cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
+              >
+                Upload Image
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <HowScoreWorksAside />
+      </div>
+    );
+  }
+
+  // State: Scan in progress with Cancel
+  if (isProcessing) {
+    return (
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full">
+        <section aria-label="Scan progress" className="lg:col-span-7">
+          <article className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 md:p-7 flex flex-col gap-6">
+            <div className="rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] p-6 flex flex-col gap-4">
+              <div className="flex items-center justify-between">
+                <span className="font-display text-card-title text-deep-teal">Reading your label</span>
+                <span className="font-label text-[13px] font-semibold text-muted-teal tabular-nums">
+                  {stage === 'ocr_extracted' ? 'Step 2 of 3' : 'Step 1 of 3'}
+                </span>
+              </div>
+
+              <ol className="flex flex-col gap-3 pt-1">
+                <li className="flex items-center gap-3">
+                  <span className="w-7 h-7 rounded-full bg-leaf/20 border border-leaf text-deep-teal inline-flex items-center justify-center shrink-0">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4 text-leaf" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                  </span>
+                  <span className="font-label text-[15px] font-semibold text-deep-teal">Photograph the label</span>
+                </li>
+
+                <li className="flex items-center gap-3">
+                  <span className="w-7 h-7 rounded-full bg-sand border-2 border-tangerine text-deep-teal inline-flex items-center justify-center shrink-0">
+                    <span className="w-2 h-2 rounded-full bg-tangerine animate-pulse" />
+                  </span>
+                  <span className="font-label text-[15px] font-bold text-deep-teal">Rules score each ingredient, 0 to 100</span>
+                </li>
+
+                <li className="flex items-center gap-3">
+                  <span className="w-7 h-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-muted-teal inline-flex items-center justify-center shrink-0 font-label text-[12px] font-semibold tabular-nums">
+                    3
+                  </span>
+                  <span className="font-label text-[15px] font-medium text-muted-teal">The AI explains flags. It never scores.</span>
+                </li>
+              </ol>
+
+              {/* Cancel Button */}
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="apple-button min-h-[44px] px-6 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] font-semibold inline-flex items-center justify-center hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <HowScoreWorksAside />
+      </div>
+    );
+  }
+
+  // State: Idle Scanner Card
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full">
+      {/* Hidden file inputs */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/jpg"
+        className="hidden"
+        onClick={handleInputClick}
+        onChange={handleFileChange}
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onClick={handleInputClick}
+        onChange={handleFileChange}
+      />
+
+      <section aria-label="Label scanner" className="lg:col-span-7">
+        <article className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 md:p-7 flex flex-col gap-6">
+          {/* Dropzone with Registration Corner Brackets */}
+          <div
+            onDragEnter={handleDrag}
+            onDragLeave={handleDrag}
+            onDragOver={handleDrag}
+            onDrop={handleDrop}
+            className={`relative min-h-[240px] md:min-h-[320px] rounded-inner bg-cream border transition-colors flex flex-col items-center justify-center p-6 text-center ${
+              dragActive
+                ? 'border-tangerine bg-sand/40'
+                : 'border-[rgba(11,59,60,0.08)] md:border-dashed md:border-[rgba(11,59,60,0.2)]'
+            }`}
+          >
+            {/* 4 Corner Registration Brackets */}
+            <span aria-hidden="true" className="absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 border-deep-teal rounded-tl-[6px]" />
+            <span aria-hidden="true" className="absolute top-4 right-4 w-6 h-6 border-t-2 border-r-2 border-deep-teal rounded-tr-[6px]" />
+            <span aria-hidden="true" className="absolute bottom-4 left-4 w-6 h-6 border-b-2 border-l-2 border-deep-teal rounded-bl-[6px]" />
+            <span aria-hidden="true" className="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-deep-teal rounded-br-[6px]" />
+
+            <div className="flex flex-col items-center gap-3 max-w-[30ch]">
+              <div className="w-12 h-12 rounded-inner bg-sand border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+              </div>
+              <p className="font-display text-card-title text-deep-teal">
+                Drop a label photo here
+              </p>
+            </div>
+          </div>
+
+          {/* Inline Error Alerts if any */}
+          {fileValidationError && (
+            <Alert variant="tangerine">
+              {fileValidationError}
+            </Alert>
+          )}
+
+          {errorMessage && (
+            <Alert
+              variant="tangerine"
+              action={
+                <button
+                  type="button"
+                  onClick={onReset}
+                  className="apple-button font-label text-[13px] font-bold text-tangerine hover:opacity-90 cursor-pointer"
+                >
+                  Try again
+                </button>
+              }
+            >
+              {errorMessage}
+            </Alert>
+          )}
+
+          {/* Action Buttons: Take Photo & Upload Image */}
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                if (ensureAuthenticated()) {
+                  cameraInputRef.current?.click();
+                }
+              }}
+              className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[16px] md:text-[19px] leading-6 font-semibold inline-flex items-center justify-center gap-2.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer shadow-sm"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
+              <span>Take Photo</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (ensureAuthenticated()) {
+                  fileInputRef.current?.click();
+                }
+              }}
+              className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] md:text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer"
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 16V4m0 0-4 4m4-4 4 4" />
+                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+              </svg>
+              <span>Upload Image</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      {/* Aside: How your score works */}
+      <HowScoreWorksAside />
+    </div>
+  );
+};
+
+// Reusable "How your score works" 3-step component matching Stitch exactly
+const HowScoreWorksAside: React.FC = () => {
+  return (
+    <aside aria-label="How your score works" className="lg:col-span-5 w-full">
+      <article className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 md:p-7 flex flex-col gap-5">
+        <h2 className="font-display text-card-title text-deep-teal">How your score works</h2>
+
+        <ul className="flex flex-col gap-4">
+          <li className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal shrink-0">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
+                <circle cx="12" cy="13" r="3.5" />
+              </svg>
+            </div>
+            <p className="font-body text-body-landing text-deep-teal">Photograph the label</p>
+          </li>
+
+          <li className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal shrink-0">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 16a8 8 0 0 1 16 0" />
+                <path d="M12 16l3.5-4.5" />
+                <circle cx="12" cy="16" r="1.2" />
+              </svg>
+            </div>
+            <p className="font-body text-body-landing text-deep-teal">Rules score each ingredient, 0 to 100</p>
+          </li>
+
+          <li className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal shrink-0">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 12a7 7 0 0 1-7 7H7l-3 2v-4.5A7 7 0 0 1 11 5h2a7 7 0 0 1 7 7Z" />
+                <path d="M9 11h6" />
+                <path d="M9 14h4" />
+              </svg>
+            </div>
+            <p className="font-body text-body-landing text-deep-teal">The AI explains flags. It never scores.</p>
+          </li>
+        </ul>
+      </article>
+    </aside>
+  );
+};

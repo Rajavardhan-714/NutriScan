@@ -9,15 +9,18 @@ export interface AuthContextType {
   session: Session | null;
   isLoading: boolean;
   authSheetOpen: boolean;
-  setAuthSheetOpen: (open: boolean) => void;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  authReason?: string | null;
+  setAuthSheetOpen: (open: boolean, reason?: string | null) => void;
+  signIn: (email: string, password: string) => Promise<{ error: Error | null; code?: string }>;
   signUp: (email: string, password: string) => Promise<{
     error: Error | null;
+    code?: string;
     requiresConfirmation?: boolean;
     duplicateEmail?: boolean;
   }>;
   signOut: () => Promise<void>;
   getToken: () => Promise<string | null>;
+  resendEmailConfirmation: (email: string) => Promise<{ error: Error | null }>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -27,7 +30,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [authSheetOpen, setAuthSheetOpen] = useState(false);
+  const [authSheetOpen, setAuthSheetOpenState] = useState(false);
+  const [authReason, setAuthReason] = useState<string | null>(null);
+
+  const setAuthSheetOpen = (open: boolean, reason?: string | null) => {
+    setAuthSheetOpenState(open);
+    setAuthReason(reason || null);
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -49,7 +58,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsLoading(false);
         if (currentSession?.user) {
           // Close auth sheet automatically on successful session acquisition
-          setAuthSheetOpen(false);
+          setAuthSheetOpenState(false);
+          setAuthReason(null);
         }
       }
     });
@@ -57,7 +67,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Listen for 401 unauthorized events dispatched by apiFetch
     const handleAuthRequired = () => {
       if (mounted) {
-        setAuthSheetOpen(true);
+        setAuthSheetOpenState(true);
+        setAuthReason('session_expired');
       }
     };
 
@@ -73,28 +84,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
-      return { error };
+      return { error, code: (error as { code?: string }).code };
     }
-    setAuthSheetOpen(false);
+    setAuthSheetOpenState(false);
+    setAuthReason(null);
     return { error: null };
   };
 
   const signUp = async (email: string, password: string) => {
     const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) {
-      return { error };
+      return { error, code: (error as { code?: string }).code };
     }
     // Duplicate email check: Supabase returns a user with empty identities when email already exists
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
       return {
         error: new Error('An account with this email already exists. Please sign in instead.'),
+        code: 'duplicate_email',
         duplicateEmail: true,
       };
     }
     if (data.user && !data.session) {
       return { error: null, requiresConfirmation: true };
     }
-    setAuthSheetOpen(false);
+    setAuthSheetOpenState(false);
+    setAuthReason(null);
+    return { error: null };
+  };
+
+  const resendEmailConfirmation = async (email: string) => {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email,
+    });
+    if (error) {
+      return { error };
+    }
     return { error: null };
   };
 
@@ -119,13 +144,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       session,
       isLoading,
       authSheetOpen,
+      authReason,
       setAuthSheetOpen,
       signIn,
       signUp,
       signOut,
       getToken,
+      resendEmailConfirmation,
     }),
-    [user, session, isLoading, authSheetOpen]
+    [user, session, isLoading, authSheetOpen, authReason]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

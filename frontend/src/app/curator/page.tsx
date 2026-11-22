@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { API_BASE_URL } from '../config';
+import { apiFetch } from '@/lib/apiFetch';
 
 interface UncuratedIngredient {
   id: string;
@@ -43,7 +44,7 @@ export default function CuratorPortal() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/curation/queue?limit=50`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/admin/curation/queue?limit=50`, {
         headers: {
           'X-Admin-Key': key,
         },
@@ -109,7 +110,7 @@ export default function CuratorPortal() {
     setError(null);
 
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/curation/${currentItem.id}`, {
+      const res = await apiFetch(`${API_BASE_URL}/api/admin/curation/${currentItem.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -167,9 +168,9 @@ export default function CuratorPortal() {
   });
 
   return (
-    <div className="flex-1 flex flex-col min-h-screen bg-[#0a0d14] text-white">
+    <div className="flex-1 flex flex-col min-h-screen bg-deep-teal text-cream">
       {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-[#0a0d14]/85 backdrop-blur-xl border-b border-white/10 px-4 sm:px-8 py-3.5 flex items-center justify-between max-w-5xl mx-auto w-full">
+      <header className="sticky top-0 z-30 bg-deep-teal/95 border-b border-cream/10 px-4 sm:px-8 py-3.5 flex items-center justify-between max-w-5xl mx-auto w-full">
         <div className="flex items-center gap-3">
           <Link href="/" className="w-8 h-8 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-500 flex items-center justify-center text-white font-bold text-sm shadow-md shadow-purple-500/20">
             C

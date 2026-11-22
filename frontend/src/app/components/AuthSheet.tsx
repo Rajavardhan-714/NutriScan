@@ -2,93 +2,72 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../providers/AuthProvider';
+import { DrawerSheet } from './ui/DrawerSheet';
+import { Alert } from './ui/Alert';
 
 export const AuthSheet: React.FC = () => {
-  const { authSheetOpen, setAuthSheetOpen, signIn, signUp } = useAuth();
+  const {
+    authSheetOpen,
+    authReason,
+    setAuthSheetOpen,
+    signIn,
+    signUp,
+    resendEmailConfirmation,
+  } = useAuth();
+
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [confirmationNotice, setConfirmationNotice] = useState(false);
+  const [resentSuccess, setResentSuccess] = useState(false);
+  const [countdown, setCountdown] = useState(0);
 
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const lastActiveElementRef = useRef<HTMLElement | null>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
 
-  // Focus management: save previous active element and restore on close
+  // Countdown timer for resend email rate limiting
+  useEffect(() => {
+    if (countdown <= 0) return;
+    const interval = setInterval(() => {
+      setCountdown((prev) => prev - 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [countdown]);
+
   useEffect(() => {
     if (authSheetOpen) {
-      lastActiveElementRef.current = document.activeElement as HTMLElement | null;
-      // Reset errors when opened
       setErrorMessage(null);
+      setErrorCode(null);
       setConfirmationNotice(false);
+      setResentSuccess(false);
 
-      // Auto-focus email input after animation frame
       const timer = setTimeout(() => {
         emailInputRef.current?.focus();
-      }, 50);
-
+      }, 80);
       return () => clearTimeout(timer);
-    } else {
-      if (lastActiveElementRef.current && typeof lastActiveElementRef.current.focus === 'function') {
-        lastActiveElementRef.current.focus();
-      }
     }
   }, [authSheetOpen]);
-
-  // Keyboard navigation: Escape to close & Tab focus trap
-  useEffect(() => {
-    if (!authSheetOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setAuthSheetOpen(false);
-        return;
-      }
-
-      if (e.key === 'Tab' && dialogRef.current) {
-        const focusableElements = dialogRef.current.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-        );
-        const focusable = Array.from(focusableElements).filter((el) => !el.hasAttribute('disabled'));
-        if (focusable.length === 0) return;
-
-        const firstElement = focusable[0];
-        const lastElement = focusable[focusable.length - 1];
-
-        if (e.shiftKey) {
-          if (document.activeElement === firstElement) {
-            e.preventDefault();
-            lastElement.focus();
-          }
-        } else {
-          if (document.activeElement === lastElement) {
-            e.preventDefault();
-            firstElement.focus();
-          }
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [authSheetOpen, setAuthSheetOpen]);
 
   if (!authSheetOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
+    setErrorCode(null);
     setConfirmationNotice(false);
+    setResentSuccess(false);
 
     if (!email.trim() || !password) {
       setErrorMessage('Please enter both email and password.');
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMessage('Password must be at least 6 characters long.');
+    if (mode === 'signup' && password.length < 8) {
+      setErrorCode('weak_password');
+      setErrorMessage('That password is too short.');
       return;
     }
 
@@ -97,18 +76,35 @@ export const AuthSheet: React.FC = () => {
       if (mode === 'signin') {
         const result = await signIn(email.trim(), password);
         if (result.error) {
-          setErrorMessage(result.error.message || 'Failed to sign in. Please check your credentials.');
-        } else {
-          setAuthSheetOpen(false);
+          const errStr = result.error.message.toLowerCase();
+          if (errStr.includes('invalid') || errStr.includes('credentials')) {
+            setErrorCode('invalid_credentials');
+            setErrorMessage('Invalid email or password.');
+          } else if (errStr.includes('confirm') || errStr.includes('email not confirmed')) {
+            setErrorCode('email_not_confirmed');
+            setErrorMessage('Confirm your email first.');
+          } else if (errStr.includes('rate') || errStr.includes('too many') || errStr.includes('429')) {
+            setErrorCode('rate_limit');
+            setErrorMessage('Too many attempts. Try again in a minute.');
+          } else {
+            setErrorMessage(result.error.message);
+          }
         }
       } else {
         const result = await signUp(email.trim(), password);
         if (result.error) {
-          setErrorMessage(result.error.message || 'Failed to create account.');
+          const errStr = result.error.message.toLowerCase();
+          if (result.duplicateEmail) {
+            setErrorCode('duplicate_email');
+            setErrorMessage('An account with this email already exists.');
+          } else if (errStr.includes('rate') || errStr.includes('429')) {
+            setErrorCode('rate_limit');
+            setErrorMessage('Too many attempts. Try again in a minute.');
+          } else {
+            setErrorMessage(result.error.message);
+          }
         } else if (result.requiresConfirmation) {
           setConfirmationNotice(true);
-        } else {
-          setAuthSheetOpen(false);
         }
       }
     } catch (err: unknown) {
@@ -119,161 +115,216 @@ export const AuthSheet: React.FC = () => {
     }
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md transition-opacity duration-200"
-      onClick={() => setAuthSheetOpen(false)}
-      aria-hidden="false"
-    >
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="auth-sheet-title"
-        className="w-full max-w-sm glass-panel p-6 bg-neutral-900/90 border border-white/10 shadow-2xl rounded-2xl flex flex-col animate-spring-in motion-reduce:animate-none"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header & Close Button */}
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white font-bold text-xs shadow-sm">
-              N
-            </div>
-            <h2 id="auth-sheet-title" className="text-base font-semibold text-white tracking-tight">
-              {mode === 'signin' ? 'Welcome Back' : 'Create Account'}
-            </h2>
-          </div>
-          <button
-            onClick={() => setAuthSheetOpen(false)}
-            aria-label="Close authentication sheet"
-            className="apple-button text-neutral-400 hover:text-white p-1 rounded-full hover:bg-white/5 transition-colors"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+  const handleResend = async () => {
+    if (!email.trim() || countdown > 0) return;
+    try {
+      const { error } = await resendEmailConfirmation(email.trim());
+      if (error) {
+        setErrorMessage('Too many attempts. Try again in a minute.');
+        setErrorCode('rate_limit');
+      } else {
+        setResentSuccess(true);
+        setCountdown(60);
+      }
+    } catch {
+      setErrorMessage('Failed to resend confirmation email.');
+    }
+  };
 
-        {/* Mode Toggle Tabs */}
-        <div className="flex rounded-xl bg-white/5 p-1 mb-5 border border-white/5" role="tablist">
+  return (
+    <DrawerSheet
+      isOpen={authSheetOpen}
+      onClose={() => setAuthSheetOpen(false)}
+      title={mode === 'signin' ? 'Sign In' : 'Create Account'}
+      variant="modal"
+      maxWidthClass="md:w-[420px]"
+    >
+      <div className="flex flex-col gap-4">
+        {/* Session Expired Reassurance Notice */}
+        {authReason === 'session_expired' && (
+          <p className="font-body text-[14px] text-muted-teal -mt-2">
+            Your photo is kept so you can retry.
+          </p>
+        )}
+
+        {/* Tab Toggle: Sign In vs Create Account */}
+        <div
+          role="tablist"
+          aria-label="Authentication mode"
+          className="grid grid-cols-2 p-1 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] mb-1"
+        >
           <button
-            type="button"
             role="tab"
             aria-selected={mode === 'signin'}
+            type="button"
             onClick={() => {
               setMode('signin');
               setErrorMessage(null);
+              setErrorCode(null);
               setConfirmationNotice(false);
             }}
-            className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-all ${
+            className={`min-h-[40px] rounded-full font-label text-[14px] font-semibold flex items-center justify-center transition-colors cursor-pointer ${
               mode === 'signin'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-neutral-400 hover:text-neutral-200'
+                ? 'bg-deep-teal text-cream'
+                : 'text-deep-teal hover:bg-sand/60'
             }`}
           >
             Sign In
           </button>
           <button
-            type="button"
             role="tab"
             aria-selected={mode === 'signup'}
+            type="button"
             onClick={() => {
               setMode('signup');
               setErrorMessage(null);
+              setErrorCode(null);
               setConfirmationNotice(false);
             }}
-            className={`flex-1 py-1.5 text-xs font-medium rounded-lg transition-all ${
+            className={`min-h-[40px] rounded-full font-label text-[14px] font-semibold flex items-center justify-center transition-colors cursor-pointer ${
               mode === 'signup'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-neutral-400 hover:text-neutral-200'
+                ? 'bg-deep-teal text-cream'
+                : 'text-deep-teal hover:bg-sand/60'
             }`}
           >
             Create Account
           </button>
         </div>
 
-        {/* Error Alert */}
-        {errorMessage && (
-          <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs flex items-start gap-2">
-            <svg className="w-4 h-4 text-red-400 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-              <path
-                fillRule="evenodd"
-                d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z"
-                clipRule="evenodd"
-              />
-            </svg>
-            <p className="flex-1 leading-relaxed">{errorMessage}</p>
+        {/* Error / Alert Banners */}
+        {errorCode === 'email_not_confirmed' && (
+          <div
+            role="alert"
+            className="bg-cream border border-[rgba(11,59,60,0.08)] border-l-4 border-l-tangerine rounded-r-inner rounded-l-[4px] p-3.5 flex items-center justify-between gap-3"
+          >
+            <div className="flex items-start gap-2.5">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5 text-tangerine shrink-0 mt-0.5" fill="none" stroke="currentColor" strokeWidth="1.6">
+                <circle cx="12" cy="12" r="9" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <circle cx="12" cy="16" r="0.5" fill="currentColor" />
+              </svg>
+              <p className="font-body text-[14px] font-semibold text-deep-teal">Confirm your email first.</p>
+            </div>
+            <button
+              type="button"
+              disabled={countdown > 0}
+              onClick={handleResend}
+              className="min-h-[44px] px-2 font-label text-[13px] md:text-[14px] font-semibold text-tangerine underline underline-offset-4 shrink-0 hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            >
+              {countdown > 0 ? `Resend (${countdown}s)` : 'Resend email'}
+            </button>
           </div>
         )}
 
-        {/* Email Confirmation Pending Banner */}
-        {confirmationNotice && (
-          <div className="mb-4 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-start gap-2.5">
-            <svg className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+        {resentSuccess && (
+          <div
+            role="status"
+            className="self-start bg-cream border border-[rgba(11,59,60,0.12)] rounded-full px-3.5 py-1.5 inline-flex items-center gap-2"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4 text-deep-teal shrink-0" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M20 6 9 17l-5-5" />
             </svg>
-            <div className="flex-1">
-              <p className="font-semibold text-amber-200">Confirmation link sent!</p>
-              <p className="mt-0.5 text-neutral-300">
-                Please check your inbox at <span className="text-white font-medium">{email}</span> and click the confirmation link before signing in.
-              </p>
-            </div>
+            <span className="font-label text-[13px] font-semibold text-deep-teal">Confirmation email sent.</span>
           </div>
+        )}
+
+        {confirmationNotice && (
+          <Alert variant="honey-yellow" title="Check Your Email">
+            We sent a verification link to <span className="font-semibold text-deep-teal">{email}</span>. Click it to activate your account.
+          </Alert>
+        )}
+
+        {errorMessage && errorCode !== 'email_not_confirmed' && errorCode !== 'weak_password' && (
+          <Alert variant="tangerine">
+            {errorMessage}
+          </Alert>
         )}
 
         {/* Auth Form */}
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-          <div>
-            <label className="block text-[11px] font-medium text-neutral-300 mb-1">
-              Email Address
-            </label>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-[14px] font-semibold text-deep-teal">Email</span>
             <input
               ref={emailInputRef}
               type="email"
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
+              placeholder="priya.nair@fastmail.com"
               required
-              className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white placeholder-neutral-500 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
+              className="h-[48px] w-full rounded-inner bg-cream border border-deep-teal px-4 text-[16px] text-deep-teal placeholder:text-muted-teal focus:border-tangerine focus:ring-2 focus:ring-tangerine focus:outline-none"
             />
-          </div>
+          </label>
 
-          <div>
-            <label className="block text-[11px] font-medium text-neutral-300 mb-1">
-              Password
-            </label>
-            <input
-              type="password"
-              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              minLength={6}
-              required
-              className="w-full px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white placeholder-neutral-500 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50 transition-colors"
-            />
-          </div>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-label text-[14px] font-semibold text-deep-teal">Password</span>
+            <div className="relative flex items-center">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                required
+                className={`h-[48px] w-full rounded-inner bg-cream px-4 pr-16 text-[16px] text-deep-teal placeholder:text-muted-teal focus:border-tangerine focus:ring-2 focus:ring-tangerine focus:outline-none ${
+                  errorCode === 'weak_password' ? 'border-2 border-tangerine' : 'border border-deep-teal'
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                className="absolute right-0 w-[44px] h-[44px] rounded-full text-deep-teal inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine cursor-pointer"
+              >
+                {showPassword ? (
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                    <line x1="2" y1="2" x2="22" y2="22" />
+                  </svg>
+                ) : (
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+                    <circle cx="12" cy="12" r="2.5" />
+                  </svg>
+                )}
+              </button>
+            </div>
+            {mode === 'signup' && (
+              <p className="font-body text-[13px] text-muted-teal">Use at least 8 characters.</p>
+            )}
+            {errorCode === 'weak_password' && (
+              <div role="alert" className="bg-cream border border-[rgba(11,59,60,0.08)] border-l-4 border-l-tangerine rounded-r-inner rounded-l-[4px] px-3 py-2 flex items-center gap-2 mt-1">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4 text-tangerine shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8">
+                  <circle cx="12" cy="12" r="9" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <circle cx="12" cy="16" r="0.5" fill="currentColor" />
+                </svg>
+                <span className="font-body text-[13px] font-semibold text-deep-teal">That password is too short.</span>
+              </div>
+            )}
+          </label>
 
           <button
             type="submit"
             disabled={loading}
-            className="apple-button mt-2 w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-medium text-xs shadow-md shadow-blue-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
+            className="apple-button mt-1 w-full h-[48px] rounded-full bg-tangerine text-cream font-label text-[17px] md:text-[19px] leading-6 font-semibold inline-flex items-center justify-center hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand disabled:opacity-50 cursor-pointer shadow-sm"
           >
             {loading ? (
-              <>
-                <svg className="animate-spin h-3.5 w-3.5 text-white" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+              <div className="flex items-center gap-2">
+                <svg className="animate-spin w-4 h-4 text-current shrink-0" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3.5" />
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
                 </svg>
                 <span>{mode === 'signin' ? 'Signing In...' : 'Creating Account...'}</span>
-              </>
+              </div>
             ) : (
               <span>{mode === 'signin' ? 'Sign In' : 'Create Account'}</span>
             )}
           </button>
         </form>
       </div>
-    </div>
+    </DrawerSheet>
   );
 };
