@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef } from 'react';
 import { ParsedItem, PipelineStage, ScanResult } from './types';
 import { API_BASE_URL as API_BASE } from './config';
+import { apiFetch } from '@/lib/apiFetch';
 
 export function useScanStream() {
   const [stage, setStage] = useState<PipelineStage>('idle');
@@ -55,13 +56,16 @@ export function useScanStream() {
       const formData = new FormData();
       formData.append('file', file);
 
-      // Upload to API
-      const uploadRes = await fetch(`${API_BASE}/api/scans`, {
+      // Upload to API with authorization
+      const uploadRes = await apiFetch(`${API_BASE}/api/scans`, {
         method: 'POST',
         body: formData,
       });
 
       if (!uploadRes.ok) {
+        if (uploadRes.status === 401) {
+          throw new Error('Please sign in to analyze food labels.');
+        }
         const errorData = await uploadRes.json().catch(() => ({}));
         throw new Error(errorData.detail || `Upload failed: ${uploadRes.status}`);
       }
@@ -69,15 +73,18 @@ export function useScanStream() {
       const { scan_id } = await uploadRes.json();
       setScanId(scan_id);
 
-      // 2. Consume SSE Stream
+      // 2. Consume SSE Stream with authorization
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
-      const response = await fetch(`${API_BASE}/api/scans/${scan_id}/stream`, {
+      const response = await apiFetch(`${API_BASE}/api/scans/${scan_id}/stream`, {
         signal: controller.signal,
       });
 
       if (!response.ok || !response.body) {
+        if (response.status === 401) {
+          throw new Error('Please sign in to view streaming analysis.');
+        }
         throw new Error(`Streaming failed with status: ${response.status}`);
       }
 
@@ -157,7 +164,7 @@ export function useScanStream() {
   const patchIngredients = useCallback(async (newIngredients: string[]) => {
     if (!scanId) return;
     try {
-      const res = await fetch(`${API_BASE}/api/scans/${scanId}/ingredients`, {
+      const res = await apiFetch(`${API_BASE}/api/scans/${scanId}/ingredients`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ingredients: newIngredients }),
@@ -175,7 +182,7 @@ export function useScanStream() {
   const undoPatch = useCallback(async () => {
     if (!scanId) return;
     try {
-      const res = await fetch(`${API_BASE}/api/scans/${scanId}/undo`, {
+      const res = await apiFetch(`${API_BASE}/api/scans/${scanId}/undo`, {
         method: 'POST',
       });
       if (res.ok) {
@@ -192,7 +199,7 @@ export function useScanStream() {
     reset();
     setIsProcessing(true);
     try {
-      const res = await fetch(`${API_BASE}/api/scans/${id}/details`);
+      const res = await apiFetch(`${API_BASE}/api/scans/${id}/details`);
       if (res.ok) {
         const data = await res.json();
         setScanId(data.scan_id);

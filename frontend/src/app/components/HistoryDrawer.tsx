@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { ScanResult } from '../types';
+import { apiFetch } from '@/lib/apiFetch';
 
 interface HistoryItem {
   scan_id: string;
@@ -24,21 +24,43 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ isOpen, onClose, o
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // Clear in-memory history when signing out
+  useEffect(() => {
+    const handleSignedOut = () => {
+      setHistory([]);
+    };
+    window.addEventListener('auth:signed-out', handleSignedOut);
+    return () => window.removeEventListener('auth:signed-out', handleSignedOut);
+  }, []);
+
   useEffect(() => {
     if (isOpen) {
       setLoading(true);
-      fetch(`${API_BASE}/api/scans`)
-        .then((res) => res.json())
-        .then((data) => setHistory(data))
+      apiFetch(`${API_BASE}/api/scans`)
+        .then(async (res) => {
+          if (!res.ok) {
+            if (res.status === 401) {
+              onClose();
+              return [];
+            }
+            throw new Error(`Failed to load history: ${res.status}`);
+          }
+          return res.json();
+        })
+        .then((data) => {
+          if (Array.isArray(data)) {
+            setHistory(data);
+          }
+        })
         .catch((err) => console.error('Failed to load history:', err))
         .finally(() => setLoading(false));
     }
-  }, [isOpen]);
+  }, [isOpen, onClose]);
 
   const handleDelete = async (e: React.MouseEvent, scanId: string) => {
     e.stopPropagation();
     try {
-      const res = await fetch(`${API_BASE}/api/scans/${scanId}`, { method: 'DELETE' });
+      const res = await apiFetch(`${API_BASE}/api/scans/${scanId}`, { method: 'DELETE' });
       if (res.ok) {
         setHistory((prev) => prev.filter((item) => item.scan_id !== scanId));
       }
@@ -54,7 +76,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ isOpen, onClose, o
       <div className="w-full max-w-md glass-panel p-6 bg-neutral-900/90 border border-white/10 shadow-2xl max-h-[85vh] flex flex-col">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-lg font-semibold text-white">Scan History</h3>
-          <button onClick={onClose} className="apple-button text-neutral-400 hover:text-white p-1">
+          <button onClick={onClose} className="apple-button text-neutral-400 hover:text-white p-1 cursor-pointer">
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
             </svg>
@@ -115,7 +137,7 @@ export const HistoryDrawer: React.FC<HistoryDrawerProps> = ({ isOpen, onClose, o
 
                   <button
                     onClick={(e) => handleDelete(e, item.scan_id)}
-                    className="apple-button p-2 text-neutral-500 hover:text-red-400 rounded-lg hover:bg-red-500/10 transition-colors"
+                    className="apple-button p-2 text-neutral-500 hover:text-red-400 rounded-lg hover:bg-red-500/10 transition-colors cursor-pointer"
                     title="Delete scan"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
