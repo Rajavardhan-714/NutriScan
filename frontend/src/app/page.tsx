@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Header } from './components/Header';
 import { ScannerCard } from './components/ScannerCard';
 import { ProgressivePipeline } from './components/ProgressivePipeline';
@@ -15,6 +15,10 @@ export default function Home() {
   const { user, signOut, setAuthSheetOpen } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  // Holds the selected File in a React ref in memory only (never localStorage, sessionStorage, IndexedDB, or cache).
+  const pendingFileRef = useRef<File | null>(null);
+  const [hasPendingRetry, setHasPendingRetry] = useState(false);
+
   const {
     stage,
     rawText,
@@ -31,9 +35,37 @@ export default function Home() {
     reset,
   } = useScanStream();
 
-  // Reset in-memory states and close drawers upon sign-out
+  // Clear pending file on scan success
+  useEffect(() => {
+    if (scanResult) {
+      pendingFileRef.current = null;
+      setHasPendingRetry(false);
+    }
+  }, [scanResult]);
+
+  // When a 401 auth:required event happens, retain the file in pendingFileRef for retry
+  useEffect(() => {
+    const handleAuthRequired = () => {
+      if (pendingFileRef.current) {
+        setHasPendingRetry(true);
+      }
+    };
+    window.addEventListener('auth:required', handleAuthRequired);
+    return () => window.removeEventListener('auth:required', handleAuthRequired);
+  }, []);
+
+  // After successful sign-in, if a file was retained from a session-expired scan, enable the "Retry scan" action
+  useEffect(() => {
+    if (user && pendingFileRef.current) {
+      setHasPendingRetry(true);
+    }
+  }, [user]);
+
+  // Clear pending file and reset scan state on sign-out
   useEffect(() => {
     const handleSignedOut = () => {
+      pendingFileRef.current = null;
+      setHasPendingRetry(false);
       setProfileOpen(false);
       setHistoryOpen(false);
       reset();
@@ -41,6 +73,32 @@ export default function Home() {
 
     window.addEventListener('auth:signed-out', handleSignedOut);
     return () => window.removeEventListener('auth:signed-out', handleSignedOut);
+  }, [reset]);
+
+  const handleScan = useCallback((file: File) => {
+    pendingFileRef.current = file;
+    setHasPendingRetry(false);
+    startScan(file);
+  }, [startScan]);
+
+  const handleNewFileChosen = useCallback((file: File) => {
+    pendingFileRef.current = file;
+    setHasPendingRetry(false);
+  }, []);
+
+  const handleRetryScan = useCallback(() => {
+    if (pendingFileRef.current) {
+      const fileToRetry = pendingFileRef.current;
+      setHasPendingRetry(false);
+      startScan(fileToRetry);
+    }
+  }, [startScan]);
+
+  // Clear pending file when user cancels or resets
+  const handleCancel = useCallback(() => {
+    pendingFileRef.current = null;
+    setHasPendingRetry(false);
+    reset();
   }, [reset]);
 
   const handleOpenHistory = () => {
@@ -93,13 +151,16 @@ export default function Home() {
         {/* 1. Scanner Card (Idle, uploading, or error) */}
         {!scanResult && (
           <ScannerCard
-            onScan={startScan}
+            onScan={handleScan}
             isProcessing={isProcessing}
             stage={stage}
             errorMessage={errorMessage}
             retakeMessage={retakeMessage}
-            onCancel={reset}
-            onReset={reset}
+            onCancel={handleCancel}
+            onReset={handleCancel}
+            hasPendingRetry={hasPendingRetry}
+            onRetryScan={handleRetryScan}
+            onFileSelected={handleNewFileChosen}
           />
         )}
 

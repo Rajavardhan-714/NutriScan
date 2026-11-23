@@ -13,6 +13,9 @@ export interface ScannerCardProps {
   retakeMessage: string | null;
   onCancel: () => void;
   onReset: () => void;
+  hasPendingRetry?: boolean;
+  onRetryScan?: () => void;
+  onFileSelected?: (file: File) => void;
 }
 
 export const ScannerCard: React.FC<ScannerCardProps> = ({
@@ -23,6 +26,9 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
   retakeMessage,
   onCancel,
   onReset,
+  hasPendingRetry,
+  onRetryScan,
+  onFileSelected,
 }) => {
   const { user, setAuthSheetOpen } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -55,12 +61,14 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!ensureAuthenticated()) {
-      e.target.value = '';
-      return;
-    }
     if (e.target.files && e.target.files[0]) {
-      validateAndProcess(e.target.files[0]);
+      const file = e.target.files[0];
+      onFileSelected?.(file);
+      if (!ensureAuthenticated()) {
+        e.target.value = '';
+        return;
+      }
+      validateAndProcess(file);
     }
   };
 
@@ -78,9 +86,11 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
     e.preventDefault();
     e.stopPropagation();
     setDragActive(false);
-    if (!ensureAuthenticated()) return;
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      validateAndProcess(e.dataTransfer.files[0]);
+      const file = e.dataTransfer.files[0];
+      onFileSelected?.(file);
+      if (!ensureAuthenticated()) return;
+      validateAndProcess(file);
     }
   };
 
@@ -257,6 +267,24 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
             </div>
           </div>
 
+          {/* Session-Expired Retry Action (Screens 20, 21) */}
+          {hasPendingRetry && (
+            <Alert
+              variant="honey-yellow"
+              action={
+                <button
+                  type="button"
+                  onClick={onRetryScan}
+                  className="apple-button font-label text-[13px] font-bold text-cream bg-tangerine px-4 py-1.5 rounded-full hover:opacity-95 cursor-pointer shadow-sm"
+                >
+                  Retry scan
+                </button>
+              }
+            >
+              Your photo was kept. Click Retry scan to continue.
+            </Alert>
+          )}
+
           {/* Inline Error Alerts if any */}
           {fileValidationError && (
             <Alert variant="tangerine">
@@ -281,8 +309,18 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
             </Alert>
           )}
 
-          {/* Action Buttons: Take Photo & Upload Image */}
+          {/* Action Buttons: Take Photo & Upload Image (plus Retry scan when pending) */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            {hasPendingRetry && (
+              <button
+                type="button"
+                onClick={onRetryScan}
+                className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[16px] md:text-[19px] leading-6 font-semibold inline-flex items-center justify-center gap-2.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer shadow-sm"
+              >
+                <span>Retry scan</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {

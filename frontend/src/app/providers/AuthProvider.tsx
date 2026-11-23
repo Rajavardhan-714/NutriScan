@@ -35,7 +35,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const setAuthSheetOpen = (open: boolean, reason?: string | null) => {
     setAuthSheetOpenState(open);
-    setAuthReason(reason || null);
+    // Opening from the Sign In button, Profile, or History passes no reason,
+    // which explicitly clears any previous 'session_expired' reason.
+    // Only the auth:required event handler sets 'session_expired'.
+    setAuthReason(reason ?? null);
   };
 
   useEffect(() => {

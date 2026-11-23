@@ -9,14 +9,19 @@ function getSupabase() {
   return supabaseClient;
 }
 
+export interface ApiFetchOptions extends RequestInit {
+  skipAuthRedirect?: boolean;
+}
+
 /**
  * apiFetch: Thin wrapper around native fetch that automatically injects
  * the Supabase session access token as a Bearer authorization header.
  *
  * If a 401 Unauthorized response is encountered, it dispatches an 'auth:required'
- * window CustomEvent so that the AuthProvider can prompt the user with the AuthSheet.
+ * window CustomEvent so that the AuthProvider can prompt the user with the AuthSheet,
+ * unless skipAuthRedirect is set to true (used by curator admin routes).
  */
-export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+export async function apiFetch(input: RequestInfo | URL, init?: ApiFetchOptions): Promise<Response> {
   const supabase = getSupabase();
   let token: string | null = null;
 
@@ -38,7 +43,7 @@ export async function apiFetch(input: RequestInfo | URL, init?: RequestInit): Pr
     headers,
   });
 
-  if (response.status === 401) {
+  if (response.status === 401 && !init?.skipAuthRedirect) {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('auth:required'));
     }

@@ -48,6 +48,7 @@ export default function CuratorPortal() {
         headers: {
           'X-Admin-Key': key,
         },
+        skipAuthRedirect: true,
       });
       if (res.status === 401) {
         setIsAuthenticated(false);
@@ -122,6 +123,7 @@ export default function CuratorPortal() {
           citation_url: citationUrl,
           notes: notes || undefined,
         }),
+        skipAuthRedirect: true,
       });
 
       if (!res.ok) {
