@@ -1,0 +1,148 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>NutriScan — History Delete Confirm (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        'cream': '#FFF8EC',
+        'sand': '#F3E9D2',
+        'deep-teal': '#0B3B3C',
+        'muted-teal': '#1E4A48',
+        'tangerine': '#E4572E',
+        'leaf': '#6BBF59',
+        'honey-yellow': '#F2B134',
+      },
+      borderRadius: {
+        'inner': '16px',
+        'card': '28px',
+        'full': '9999px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'section-title-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'section-title': ['55px', { lineHeight: '60px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'card-title': ['20px', { lineHeight: '26px', letterSpacing: '-0.025em', fontWeight: '600' }],
+        'body-landing': ['17px', { lineHeight: '1.5', letterSpacing: '0px', fontWeight: '400' }],
+        'eyebrow': ['12px', { lineHeight: '16px', letterSpacing: '0.14em', fontWeight: '600' }],
+        'footer': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-cream text-deep-teal font-body antialiased selection:bg-tangerine selection:text-cream">
+  <div class="relative min-h-[1024px] min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen|||min-h-[1024px]===min-h-[100dvh]">
+    <!-- Background: Results Screen -->
+    <div aria-hidden="true" class="flex-1 flex flex-col pointer-events-none select-none">
+      <header class="bg-cream border-b border-[rgba(11,59,60,0.08)]">
+        <div class="max-w-[1120px] mx-auto px-8 h-[72px] flex items-center justify-between gap-2">
+          <div class="inline-flex items-center gap-2.5">
+            <svg viewBox="0 0 24 24" class="w-6 h-6 text-deep-teal" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="8" height="8" rx="1.5"></rect></svg>
+            <span class="font-display text-[20px] font-bold tracking-[-0.035em] text-deep-teal">NutriScan</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-[44px] h-[44px] rounded-full bg-sand border border-[rgba(11,59,60,0.2)]"></span>
+            <span class="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] inline-flex items-center font-label text-[14px] font-medium">priya.nair@fastmail.com</span>
+            <span class="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] inline-flex items-center font-label text-[14px] font-semibold">Sign Out</span>
+          </div>
+        </div>
+      </header>
+      <main class="flex-1 w-full max-w-[1120px] mx-auto px-8 py-10 flex gap-6 items-start">
+        <div class="w-[390px] h-[420px] bg-sand border border-[rgba(11,59,60,0.08)] rounded-card"></div>
+        <div class="flex-1 max-w-[700px] h-[520px] bg-sand border border-[rgba(11,59,60,0.08)] rounded-card"></div>
+      </main>
+    </div>
+
+    <!-- Deep Teal Scrim at 45% opacity -->
+    <div aria-hidden="true" class="fixed inset-0 bg-[#0B3B3C]/45 z-40"></div>
+
+    <!-- Right-side History Drawer -->
+    <aside role="dialog" aria-modal="true" aria-labelledby="history-title" class="fixed inset-y-0 right-0 z-50 w-full max-w-[420px] bg-sand border-l border-[rgba(11,59,60,0.08)] rounded-l-[28px] flex flex-col">
+      <div class="p-6 pb-4 border-b border-[rgba(11,59,60,0.08)] flex flex-col gap-4 shrink-0">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-baseline gap-2.5">
+            <h1 id="history-title" class="font-display text-[26px] leading-8 font-bold tracking-[-0.035em] text-deep-teal">History</h1>
+            <span class="font-body text-[14px] text-muted-teal tabular-nums">12 scans</span>
+          </div>
+          <button type="button" aria-label="Close history" class="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine shrink-0">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-6">
+        <section aria-label="Today" class="flex flex-col gap-2.5">
+          <h2 class="font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-teal px-1">Today</h2>
+
+          <!-- Row 1 Expanded Inline: Delete Confirm -->
+          <div class="bg-cream border border-[rgba(11,59,60,0.2)] rounded-[18px] p-4 flex flex-col gap-4">
+            <div class="flex items-center gap-3">
+              <div aria-label="Score 48, mid tier" class="w-12 h-12 rounded-full border-[3px] border-honey-yellow bg-cream flex items-center justify-center shrink-0">
+                <span class="font-display text-[17px] font-bold tracking-[-0.03em] text-deep-teal tabular-nums">48</span>
+              </div>
+              <div class="flex-1 min-w-0 flex flex-col gap-1">
+                <span class="font-label text-[15px] font-bold text-deep-teal leading-5">Rolled oats, Cane sugar +8</span>
+                <span class="font-body text-[13px] text-muted-teal tabular-nums">2:14 PM</span>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-[rgba(11,59,60,0.08)] flex flex-col gap-3">
+              <p class="font-label text-[15px] font-semibold text-deep-teal">Delete this scan?</p>
+              <div class="flex items-center gap-2.5">
+                <button type="button" class="flex-1 min-h-[44px] px-5 rounded-full bg-tangerine text-cream font-label text-[18px] font-semibold inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine">Delete</button>
+                <button type="button" class="flex-1 min-h-[44px] px-5 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] font-semibold inline-flex items-center justify-center hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Row 2: Score 72 -->
+          <div class="bg-cream border border-[rgba(11,59,60,0.08)] rounded-[18px] min-h-[72px] p-3 pl-3.5 flex items-center gap-3">
+            <div aria-label="Score 72, high tier" class="w-12 h-12 rounded-full border-[3px] border-leaf bg-cream flex items-center justify-center shrink-0">
+              <span class="font-display text-[17px] font-bold tracking-[-0.03em] text-deep-teal tabular-nums">72</span>
+            </div>
+            <a href="#results" class="flex-1 min-w-0 py-1 flex flex-col gap-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine rounded-inner">
+              <span class="font-label text-[15px] font-bold text-deep-teal leading-5">Rolled oats, Cane sugar +8</span>
+              <span class="font-body text-[13px] text-muted-teal tabular-nums">10:05 AM</span>
+            </a>
+            <div class="flex items-center shrink-0">
+              <button type="button" aria-label="Delete scan from 10:05 AM" class="w-[44px] h-[44px] rounded-full text-muted-teal inline-flex items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg></button>
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="w-4 h-4 text-muted-teal" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+            </div>
+          </div>
+        </section>
+
+        <section aria-label="Yesterday" class="flex flex-col gap-2.5">
+          <h2 class="font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-teal px-1">Yesterday</h2>
+          <div class="bg-cream border border-[rgba(11,59,60,0.08)] rounded-[18px] min-h-[72px] p-3 pl-3.5 flex items-center gap-3">
+            <div aria-label="Score 31, low tier" class="w-12 h-12 rounded-full border-[3px] border-tangerine bg-cream flex items-center justify-center shrink-0">
+              <span class="font-display text-[17px] font-bold tracking-[-0.03em] text-deep-teal tabular-nums">31</span>
+            </div>
+            <a href="#results" class="flex-1 min-w-0 py-1 flex flex-col gap-1">
+              <span class="font-label text-[15px] font-bold text-deep-teal leading-5">Rolled oats, Cane sugar +8</span>
+              <span class="font-body text-[13px] text-muted-teal tabular-nums">6:40 PM</span>
+              <div class="flex flex-wrap gap-1.5 pt-0.5"><span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sand border border-[rgba(11,59,60,0.08)] font-label text-[12px] font-semibold text-deep-teal"><span aria-hidden="true" class="w-2 h-2 rounded-full border border-dashed border-deep-teal"></span><span>Incomplete</span></span></div>
+            </a>
+            <div class="flex items-center shrink-0">
+              <button type="button" aria-label="Delete scan from yesterday 6:40 PM" class="w-[44px] h-[44px] rounded-full text-muted-teal inline-flex items-center justify-center"><svg aria-hidden="true" viewBox="0 0 24 24" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg></button>
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="w-4 h-4 text-muted-teal" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+            </div>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+
+</body></html>

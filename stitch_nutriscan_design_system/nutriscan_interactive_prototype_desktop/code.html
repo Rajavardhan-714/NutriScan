@@ -1,0 +1,1012 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>NutriScan — Interactive Prototype</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        'cream': '#FFF8EC',
+        'sand': '#F3E9D2',
+        'deep-teal': '#0B3B3C',
+        'muted-teal': '#1E4A48',
+        'tangerine': '#E4572E',
+        'leaf': '#6BBF59',
+        'honey-yellow': '#F2B134',
+      },
+      borderRadius: {
+        'inner': '16px',
+        'card': '28px',
+        'full': '9999px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'section-title-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'section-title': ['55px', { lineHeight: '60px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'card-title': ['20px', { lineHeight: '26px', letterSpacing: '-0.025em', fontWeight: '600' }],
+        'body-landing': ['17px', { lineHeight: '1.5', letterSpacing: '0px', fontWeight: '400' }],
+        'eyebrow': ['12px', { lineHeight: '16px', letterSpacing: '0.14em', fontWeight: '600' }],
+        'footer': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-cream text-deep-teal font-body antialiased selection:bg-tangerine selection:text-cream">
+  <div id="app" class="min-h-[1024px] min-h-[1024px] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" data-stitch-vh="min-h-[1024px]===min-h-screen|||min-h-[1024px]===min-h-[100dvh]">
+    <!-- Persistent Header -->
+    <header class="bg-cream border-b border-[rgba(11,59,60,0.08)] sticky top-0 z-30">
+      <div class="max-w-[1120px] mx-auto px-4 md:px-8 h-[72px] flex items-center justify-between gap-2">
+        <button type="button" id="btn-logo" class="inline-flex items-center gap-2.5 min-h-[44px] rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine shrink-0">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="w-6 h-6 text-deep-teal" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"></path>
+            <rect x="8" y="8" width="8" height="8" rx="1.5"></rect>
+          </svg>
+          <span class="font-display text-[20px] font-bold tracking-[-0.035em] text-deep-teal">NutriScan</span>
+        </button>
+
+        <div id="header-actions" class="flex items-center gap-1.5 md:gap-2 min-w-0">
+          <button type="button" id="btn-open-history" aria-label="Scan history" class="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal inline-flex items-center justify-center hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine shrink-0">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path>
+            </svg>
+          </button>
+          <button type="button" id="btn-open-profile" aria-label="Profile" class="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal inline-flex items-center justify-center hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine shrink-0">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="8" r="4"></circle><path d="M5 20a7 7 0 0 1 14 0"></path>
+            </svg>
+          </button>
+          <span id="header-email-pill" class="hidden min-h-[44px] min-w-0 max-w-[96px] sm:max-w-[180px] px-2.5 md:px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] items-center">
+            <span id="header-email-text" class="font-label text-[13px] md:text-[14px] font-medium text-deep-teal truncate">priya.nair@fastmail.com</span>
+          </span>
+          <button type="button" id="btn-signout" class="hidden min-h-[44px] px-3 md:px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] md:text-[14px] font-semibold items-center justify-center hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine shrink-0 whitespace-nowrap">Sign Out</button>
+          <button type="button" id="btn-signin" class="min-h-[44px] px-5 rounded-full bg-tangerine text-cream font-label text-[16px] md:text-[17px] leading-6 font-semibold inline-flex items-center justify-center hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine shrink-0 whitespace-nowrap">Sign In</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sticky Mobile Compact Score Bar (Results only) -->
+    <div id="mobile-sticky-score" class="hidden md:hidden sticky top-[72px] z-20 bg-sand border-b border-[rgba(11,59,60,0.12)] px-4 py-2.5 items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span id="sticky-dot" class="w-3 h-3 rounded-full bg-honey-yellow shrink-0"></span>
+        <span class="font-label text-[14px] font-semibold text-deep-teal">Safety Score</span>
+        <span id="sticky-score-val" class="font-display text-[22px] font-bold text-deep-teal tabular-nums">48</span>
+      </div>
+      <button type="button" id="btn-sticky-scan-another" class="min-h-[44px] px-4 rounded-full bg-tangerine text-cream font-label text-[14px] font-semibold inline-flex items-center">Scan another</button>
+    </div>
+
+    <!-- VIEW 1: HOME SCANNER -->
+    <main id="view-home" class="flex-1 w-full max-w-[1120px] mx-auto px-4 md:px-8 py-8 md:py-14 flex flex-col gap-10">
+      <section class="flex flex-col gap-3">
+        <div class="inline-flex items-center gap-3">
+          <span aria-hidden="true" class="w-[24px] h-[1px] bg-deep-teal shrink-0"></span>
+          <span class="font-label text-eyebrow uppercase text-muted-teal">Scan</span>
+        </div>
+        <h1 class="font-display text-section-title-mobile md:text-section-title text-deep-teal text-balance">Scan a label</h1>
+        <p class="font-body text-body-landing text-muted-teal text-pretty">Your photo is not stored.</p>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <section aria-label="Label scanner" class="lg:col-span-7">
+          <article class="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-5 md:p-7 flex flex-col gap-5">
+            <!-- Sample Label Selector -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-label text-[13px] font-semibold text-muted-teal">Try a sample label:</span>
+              <div id="sample-pills" class="flex flex-wrap gap-1.5">
+                <button type="button" data-sample="granola" class="sample-pill min-h-[36px] px-3.5 rounded-full bg-deep-teal text-cream font-label text-[13px] font-semibold">Oat Granola</button>
+                <button type="button" data-sample="cookie" class="sample-pill min-h-[36px] px-3.5 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] font-semibold">Peanut Cookie</button>
+                <button type="button" data-sample="soda" class="sample-pill min-h-[36px] px-3.5 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] font-semibold">Berry Soda</button>
+              </div>
+            </div>
+
+            <!-- Viewfinder -->
+            <div id="dropzone" class="relative min-h-[220px] md:min-h-[300px] rounded-inner bg-cream border border-[rgba(11,59,60,0.12)] md:border-dashed md:border-[rgba(11,59,60,0.22)] flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-colors hover:border-tangerine">
+              <span aria-hidden="true" class="absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 border-deep-teal rounded-tl-[6px]"></span>
+              <span aria-hidden="true" class="absolute top-4 right-4 w-6 h-6 border-t-2 border-r-2 border-deep-teal rounded-tr-[6px]"></span>
+              <span aria-hidden="true" class="absolute bottom-4 left-4 w-6 h-6 border-b-2 border-l-2 border-deep-teal rounded-bl-[6px]"></span>
+              <span aria-hidden="true" class="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-deep-teal rounded-br-[6px]"></span>
+
+              <div class="flex flex-col items-center gap-3 max-w-[30ch]">
+                <div class="w-12 h-12 rounded-inner bg-sand border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"></path><circle cx="12" cy="13" r="3.5"></circle>
+                  </svg>
+                </div>
+                <p id="dropzone-label" class="font-display text-card-title text-deep-teal">Drop a label photo here</p>
+                <p id="dropzone-sub" class="font-body text-[14px] text-muted-teal">Ready: Oat Granola Bar (10 ingredients)</p>
+              </div>
+            </div>
+
+            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+              <button type="button" id="btn-take-photo" class="w-full md:w-auto min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[18px] leading-6 font-semibold inline-flex items-center justify-center gap-2.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine">
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"></path><circle cx="12" cy="13" r="3.5"></circle>
+                </svg>
+                <span>Take Photo</span>
+              </button>
+
+              <button type="button" id="btn-upload-image" class="w-full md:w-auto min-h-[48px] px-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine">
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 16V4m0 0-4 4m4-4 4 4"></path><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"></path>
+                </svg>
+                <span>Upload Image</span>
+              </button>
+            </div>
+          </article>
+        </section>
+
+        <aside aria-label="How your score works" class="lg:col-span-5">
+          <article class="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 md:p-7 flex flex-col gap-5">
+            <h2 class="font-display text-card-title text-deep-teal">How your score works</h2>
+            <ul class="flex flex-col gap-4">
+              <li class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal shrink-0">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+                </div>
+                <p class="font-body text-body-landing text-deep-teal">Photograph the label</p>
+              </li>
+              <li class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal shrink-0">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 16a8 8 0 0 1 16 0"></path><path d="M12 16l3.5-4.5"></path><circle cx="12" cy="16" r="1.2"></circle></svg>
+                </div>
+                <p class="font-body text-body-landing text-deep-teal">Rules score each ingredient, 0 to 100</p>
+              </li>
+              <li class="flex items-center gap-4">
+                <div class="w-12 h-12 rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal shrink-0">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 12a7 7 0 0 1-7 7H7l-3 2v-4.5A7 7 0 0 1 11 5h2a7 7 0 0 1 7 7Z"></path></svg>
+                </div>
+                <p class="font-body text-body-landing text-deep-teal">Plain-language notes explain why</p>
+              </li>
+            </ul>
+          </article>
+        </aside>
+      </div>
+    </main>
+
+    <!-- VIEW 2: SCAN PROGRESS -->
+    <main id="view-progress" class="hidden flex-1 w-full max-w-[640px] mx-auto px-4 py-14 flex-col items-center justify-center">
+      <section class="w-full bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 md:p-8 flex flex-col gap-6">
+        <div class="flex flex-col gap-1">
+          <span class="font-label text-eyebrow uppercase text-muted-teal">Analyzing</span>
+          <h1 class="font-display text-[28px] leading-tight font-bold tracking-[-0.035em] text-deep-teal">Checking your label</h1>
+        </div>
+        <ol id="progress-steps" class="flex flex-col gap-3">
+          <li data-step="0" class="bg-cream border border-[rgba(11,59,60,0.08)] rounded-inner px-4 py-3.5 flex items-center gap-3">
+            <span class="step-dot w-6 h-6 rounded-full bg-tangerine text-cream text-[12px] font-bold inline-flex items-center justify-center">1</span>
+            <span class="font-body text-[15px] font-semibold text-deep-teal">Reading ingredient list</span>
+          </li>
+          <li data-step="1" class="bg-cream border border-[rgba(11,59,60,0.08)] rounded-inner px-4 py-3.5 flex items-center gap-3 opacity-55">
+            <span class="step-dot w-6 h-6 rounded-full bg-sand border border-[rgba(11,59,60,0.2)] text-deep-teal text-[12px] font-bold inline-flex items-center justify-center">2</span>
+            <span class="font-body text-[15px] font-semibold text-deep-teal">Matching rules &amp; your profile</span>
+          </li>
+          <li data-step="2" class="bg-cream border border-[rgba(11,59,60,0.08)] rounded-inner px-4 py-3.5 flex items-center gap-3 opacity-55">
+            <span class="step-dot w-6 h-6 rounded-full bg-sand border border-[rgba(11,59,60,0.2)] text-deep-teal text-[12px] font-bold inline-flex items-center justify-center">3</span>
+            <span class="font-body text-[15px] font-semibold text-deep-teal">Calculating score</span>
+          </li>
+        </ol>
+        <button type="button" id="btn-cancel-scan" class="self-start min-h-[44px] px-6 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] font-semibold hover:bg-sand">Cancel</button>
+      </section>
+    </main>
+
+    <!-- VIEW 3: SCAN RESULTS -->
+    <main id="view-results" class="hidden flex-1 w-full max-w-[1120px] mx-auto px-4 md:px-8 py-6 md:py-10 flex-col gap-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button type="button" id="btn-back-scan" class="min-h-[44px] inline-flex items-center gap-2 font-label text-[15px] font-semibold text-deep-teal hover:text-tangerine rounded-full px-2 -ml-2">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M19 12H5m0 0 6 6m-6-6 6-6"></path></svg>
+          <span>Scan another</span>
+        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="results-meta" class="font-body text-[14px] text-muted-teal">Oat Granola Bar · just now</span>
+          <button type="button" id="btn-rescore-profile" class="hidden min-h-[36px] px-3.5 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[13px] font-semibold text-deep-teal hover:bg-sand">Rescore with current profile</button>
+        </div>
+      </div>
+
+      <!-- Allergen / Profile Banner -->
+      <div id="results-allergen-banner" class="hidden bg-cream border border-[rgba(11,59,60,0.08)] border-l-4 border-l-tangerine rounded-[18px] p-4 flex items-center gap-3">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5 text-tangerine shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><circle cx="12" cy="16" r="0.5" fill="currentColor"></circle></svg>
+        <p id="results-allergen-text" class="font-body text-[15px] font-semibold text-deep-teal"></p>
+      </div>
+
+      <div class="flex flex-col lg:flex-row gap-6 items-start">
+        <!-- Left Score Panel -->
+        <aside id="score-panel" aria-label="Safety Score" class="w-full lg:w-[390px] shrink-0 lg:sticky lg:top-[96px]">
+          <section class="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 md:p-7 flex flex-col gap-5">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-eyebrow uppercase text-muted-teal">Safety Score</span>
+              <span id="active-profile-pill" class="px-3 py-1 rounded-full bg-cream border border-[rgba(11,59,60,0.12)] font-label text-[12px] font-semibold text-deep-teal">General</span>
+            </div>
+
+            <div class="flex flex-col items-center">
+              <div class="relative w-[280px] h-[164px] flex items-end justify-center">
+                <svg viewBox="0 0 280 164" class="w-full h-full overflow-visible" aria-hidden="true">
+                  <line x1="30" y1="134" x2="24" y2="134" stroke="#0B3B3C" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"></line>
+                  <text x="15" y="138" text-anchor="middle" fill="#1E4A48" font-size="10" font-weight="600" style="font-variant-numeric: tabular-nums;">0</text>
+                  <line x1="62.2" y1="56.2" x2="58.0" y2="52.0" stroke="#0B3B3C" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"></line>
+                  <text x="47" y="45" text-anchor="middle" fill="#1E4A48" font-size="10" font-weight="600" style="font-variant-numeric: tabular-nums;">25</text>
+                  <line x1="140" y1="24" x2="140" y2="18" stroke="#0B3B3C" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"></line>
+                  <text x="140" y="11" text-anchor="middle" fill="#1E4A48" font-size="10" font-weight="600" style="font-variant-numeric: tabular-nums;">50</text>
+                  <line x1="217.8" y1="56.2" x2="222.0" y2="52.0" stroke="#0B3B3C" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"></line>
+                  <text x="233" y="45" text-anchor="middle" fill="#1E4A48" font-size="10" font-weight="600" style="font-variant-numeric: tabular-nums;">75</text>
+                  <line x1="250" y1="134" x2="256" y2="134" stroke="#0B3B3C" stroke-opacity="0.35" stroke-width="1.4" stroke-linecap="round"></line>
+                  <text x="268" y="138" text-anchor="middle" fill="#1E4A48" font-size="10" font-weight="600" style="font-variant-numeric: tabular-nums;">100</text>
+                  <path d="M 44 134 A 96 96 0 0 1 236 134" fill="none" stroke="#0B3B3C" stroke-opacity="0.10" stroke-width="26" stroke-linecap="round"></path>
+                  <path d="M 44 134 A 96 96 0 0 1 236 134" fill="none" stroke="#0B3B3C" stroke-opacity="0.20" stroke-width="18" stroke-linecap="round"></path>
+                  <path id="gauge-arc" d="M 44 134 A 96 96 0 0 1 236 134" fill="none" stroke="#F2B134" stroke-width="18" stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="156.83"></path>
+                  <circle id="gauge-knob" cx="133.97" cy="38.19" r="5" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="2.5"></circle>
+                </svg>
+                <div class="absolute bottom-1 flex flex-col items-center text-center">
+                  <span id="score-number" class="font-display text-[86px] leading-none font-bold tracking-[-0.035em] text-deep-teal tabular-nums">48</span>
+                  <span class="font-body text-[14px] leading-5 text-muted-teal mt-1">0 to 100</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+                <span id="score-equation" class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-cream border border-[rgba(11,59,60,0.08)] font-label text-[14px] font-semibold text-deep-teal tabular-nums">100 − 52 = 48</span>
+                <span id="score-unknown" class="inline-flex items-center px-3.5 py-1.5 rounded-full bg-cream border border-[rgba(11,59,60,0.08)] font-body text-[14px] text-muted-teal tabular-nums">Unreviewed or unknown: 10%.</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2" aria-label="Tier tallies">
+              <div class="rounded-full bg-cream border border-[rgba(11,59,60,0.08)] px-3 py-2 flex items-center justify-center gap-1.5">
+                <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-leaf shrink-0"></span>
+                <span class="font-label text-[13px] font-medium text-muted-teal">Low</span>
+                <span id="tally-low" class="font-label text-[13px] font-bold text-deep-teal tabular-nums">4</span>
+              </div>
+              <div class="rounded-full bg-cream border border-[rgba(11,59,60,0.08)] px-3 py-2 flex items-center justify-center gap-1.5">
+                <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-honey-yellow shrink-0"></span>
+                <span class="font-label text-[13px] font-medium text-muted-teal">Moderate</span>
+                <span id="tally-mod" class="font-label text-[13px] font-bold text-deep-teal tabular-nums">3</span>
+              </div>
+              <div class="rounded-full bg-cream border border-[rgba(11,59,60,0.08)] px-3 py-2 flex items-center justify-center gap-1.5">
+                <span aria-hidden="true" class="w-2.5 h-2.5 rounded-full bg-tangerine shrink-0"></span>
+                <span class="font-label text-[13px] font-medium text-muted-teal">High</span>
+                <span id="tally-high" class="font-label text-[13px] font-bold text-deep-teal tabular-nums">1</span>
+              </div>
+            </div>
+
+            <details class="pt-2 border-t border-[rgba(11,59,60,0.08)] group">
+              <summary class="min-h-[44px] flex items-center justify-between cursor-pointer list-none font-label text-[15px] font-semibold text-deep-teal rounded-inner px-1">
+                <span>Penalty breakdown</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5 text-deep-teal transition-transform group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 9l6 6 6-6"></path></svg>
+              </summary>
+              <div id="penalty-breakdown" class="pt-2 pb-1 px-1 font-body text-[14px] text-muted-teal flex flex-col gap-1.5 tabular-nums"></div>
+            </details>
+
+            <button type="button" id="btn-scan-another-panel" class="w-full min-h-[48px] rounded-full bg-tangerine text-cream font-label text-[18px] leading-6 font-semibold inline-flex items-center justify-center hover:opacity-95">Scan another</button>
+          </section>
+        </aside>
+
+        <!-- Right Ingredient List Panel -->
+        <section aria-label="Ingredient list" class="flex-1 min-w-0 max-w-[700px] w-full bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-5 md:p-7 flex flex-col gap-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="font-display text-card-title text-deep-teal">Ingredient list</h1>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-add-ingredient" class="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[14px] font-semibold text-deep-teal hover:bg-sand">+ Add ingredient</button>
+              <button type="button" id="btn-reset-list" class="min-h-[44px] px-3 font-label text-[14px] font-semibold text-deep-teal underline underline-offset-4 hover:text-tangerine">Reset list</button>
+            </div>
+          </div>
+
+          <!-- Add Ingredient Form (hidden by default) -->
+          <form id="form-add-ingredient" class="hidden bg-cream border border-[rgba(11,59,60,0.12)] rounded-[18px] p-4 flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+            <input id="input-new-ingredient" type="text" placeholder="e.g. Red 40 or Whole oats" class="flex-1 min-h-[44px] px-3.5 rounded-[14px] bg-cream border border-deep-teal text-[14px] text-deep-teal">
+            <select id="select-new-tier" class="min-h-[44px] px-3 rounded-[14px] bg-cream border border-deep-teal text-[14px] text-deep-teal">
+              <option value="low">Low (−2)</option>
+              <option value="moderate">Moderate (−8)</option>
+              <option value="high">High (−20)</option>
+              <option value="unknown">Unreviewed (0)</option>
+            </select>
+            <button type="submit" class="min-h-[44px] px-5 rounded-full bg-tangerine text-cream font-label text-[14px] font-semibold">Add</button>
+          </form>
+
+          <!-- Filter Chips -->
+          <div id="filter-chips" class="flex flex-wrap gap-2">
+            <button type="button" data-filter="all" class="filter-chip min-h-[38px] px-4 rounded-full bg-deep-teal text-cream font-label text-[13px] font-semibold">All</button>
+            <button type="button" data-filter="high" class="filter-chip min-h-[38px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] font-semibold">High</button>
+            <button type="button" data-filter="moderate" class="filter-chip min-h-[38px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] font-semibold">Moderate</button>
+            <button type="button" data-filter="low" class="filter-chip min-h-[38px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] font-semibold">Low</button>
+            <button type="button" data-filter="unknown" class="filter-chip min-h-[38px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] font-semibold">Unreviewed</button>
+          </div>
+
+          <ul id="ingredient-list" class="flex flex-col gap-3"></ul>
+
+          <div class="pt-3 border-t border-[rgba(11,59,60,0.08)] text-center flex flex-col gap-1">
+            <p class="font-body text-[14px] text-muted-teal">The AI explains. It never scores.</p>
+            <p class="font-body text-[13px] text-muted-teal">Not medical advice.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- AUTH MODAL / SHEET -->
+    <div id="modal-auth" class="hidden fixed inset-0 z-50">
+      <div id="auth-backdrop" class="fixed inset-0 bg-[#0B3B3C]/45"></div>
+      <div class="fixed inset-x-0 bottom-0 md:inset-0 md:flex md:items-center md:justify-center md:p-4">
+        <section role="dialog" aria-modal="true" class="w-full md:max-w-[440px] bg-sand border-t md:border border-[rgba(11,59,60,0.08)] rounded-t-[28px] md:rounded-card p-5 md:p-7 pb-[calc(24px+env(safe-area-inset-bottom))] flex flex-col gap-4">
+          <div class="flex justify-center md:hidden"><span aria-hidden="true" class="w-10 h-1 rounded-full bg-deep-teal/20"></span></div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1 p-1 rounded-full bg-cream border border-[rgba(11,59,60,0.2)]">
+              <button type="button" id="tab-signin" class="min-h-[38px] px-4 rounded-full bg-deep-teal text-cream font-label text-[14px] font-semibold">Sign In</button>
+              <button type="button" id="tab-signup" class="min-h-[38px] px-4 rounded-full text-deep-teal font-label text-[14px] font-semibold">Create Account</button>
+            </div>
+            <button type="button" id="btn-close-auth" aria-label="Close" class="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal inline-flex items-center justify-center shrink-0">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+            </button>
+          </div>
+
+          <p id="auth-context-note" class="hidden font-body text-[14px] text-muted-teal"></p>
+          <div id="auth-error-box" class="hidden bg-cream border border-[rgba(11,59,60,0.08)] border-l-4 border-l-tangerine rounded-[14px] p-3 items-center gap-2">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="w-4 h-4 text-tangerine shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><circle cx="12" cy="16" r="0.5" fill="currentColor"></circle></svg>
+            <span id="auth-error-text" class="font-body text-[13px] font-semibold text-deep-teal"></span>
+          </div>
+
+          <form id="form-auth" class="flex flex-col gap-3.5">
+            <div class="flex flex-col gap-1.5">
+              <label for="auth-email" class="font-label text-[14px] font-semibold text-deep-teal">Email</label>
+              <input id="auth-email" type="email" value="priya.nair@fastmail.com" class="w-full min-h-[48px] px-4 rounded-[16px] bg-cream border border-deep-teal text-[15px] text-deep-teal">
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="auth-pw" class="font-label text-[14px] font-semibold text-deep-teal">Password</label>
+              <div class="relative">
+                <input id="auth-pw" type="password" value="nutriscan24" class="w-full min-h-[48px] pl-4 pr-16 rounded-[16px] bg-cream border border-deep-teal text-[15px] text-deep-teal">
+                <button type="button" id="btn-toggle-pw" class="absolute right-2 top-1/2 -translate-y-1/2 min-h-[44px] px-2.5 font-label text-[13px] font-semibold text-deep-teal">Show</button>
+              </div>
+              <p id="auth-pw-hint" class="hidden font-body text-[13px] text-muted-teal">Use at least 8 characters.</p>
+            </div>
+            <button type="submit" id="btn-auth-submit" class="w-full min-h-[48px] rounded-full bg-tangerine text-cream font-label text-[18px] leading-6 font-semibold inline-flex items-center justify-center mt-1">Sign In</button>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <!-- HISTORY DRAWER -->
+    <div id="drawer-history" class="hidden fixed inset-0 z-50">
+      <div id="history-backdrop" class="fixed inset-0 bg-[#0B3B3C]/45"></div>
+      <aside role="dialog" aria-modal="true" class="fixed inset-x-0 bottom-0 md:inset-y-0 md:left-auto md:right-0 md:w-full md:max-w-[440px] max-h-[901px] md:max-h-none bg-sand border-t md:border-t-0 md:border-l border-[rgba(11,59,60,0.08)] rounded-t-[28px] md:rounded-l-[28px] md:rounded-tr-none p-5 md:p-7 pb-[calc(24px+env(safe-area-inset-bottom))] flex flex-col gap-4 overflow-y-auto" data-stitch-vh="max-h-[901px]===max-h-[88dvh]">
+        <div class="flex justify-center md:hidden"><span aria-hidden="true" class="w-10 h-1 rounded-full bg-deep-teal/20"></span></div>
+        <div class="flex items-center justify-between">
+          <h2 class="font-display text-[22px] font-bold tracking-[-0.035em] text-deep-teal">Scan History</h2>
+          <button type="button" id="btn-close-history" aria-label="Close history" class="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal inline-flex items-center justify-center">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          </button>
+        </div>
+        <ul id="history-list" class="flex flex-col gap-3"></ul>
+        <button type="button" id="btn-load-more-history" class="w-full min-h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[14px] font-semibold text-deep-teal hover:bg-sand">Load more</button>
+      </aside>
+    </div>
+
+    <!-- PROFILE DRAWER -->
+    <div id="drawer-profile" class="hidden fixed inset-0 z-50">
+      <div id="profile-backdrop" class="fixed inset-0 bg-[#0B3B3C]/45"></div>
+      <aside role="dialog" aria-modal="true" class="fixed inset-x-0 bottom-0 md:inset-y-0 md:left-auto md:right-0 md:w-full md:max-w-[440px] max-h-[901px] md:max-h-none bg-sand border-t md:border-t-0 md:border-l border-[rgba(11,59,60,0.08)] rounded-t-[28px] md:rounded-l-[28px] md:rounded-tr-none p-5 md:p-7 pb-[calc(24px+env(safe-area-inset-bottom))] flex flex-col gap-5 overflow-y-auto" data-stitch-vh="max-h-[901px]===max-h-[88dvh]">
+        <div class="flex justify-center md:hidden"><span aria-hidden="true" class="w-10 h-1 rounded-full bg-deep-teal/20"></span></div>
+        <div class="flex items-center justify-between">
+          <h2 class="font-display text-[22px] font-bold tracking-[-0.035em] text-deep-teal">Dietary Profile</h2>
+          <button type="button" id="btn-close-profile" aria-label="Close profile" class="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal inline-flex items-center justify-center">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          </button>
+        </div>
+
+        <div id="profile-discard-banner" class="hidden bg-cream border border-[rgba(11,59,60,0.08)] border-l-4 border-l-tangerine rounded-[16px] p-3.5 flex-col gap-2.5">
+          <p class="font-body text-[14px] font-semibold text-deep-teal">Discard unsaved changes?</p>
+          <div class="flex gap-2">
+            <button type="button" id="btn-discard-confirm" class="min-h-[44px] px-4 rounded-full bg-tangerine text-cream font-label text-[13px] font-semibold">Discard</button>
+            <button type="button" id="btn-discard-keep" class="min-h-[44px] px-4 rounded-full bg-sand border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] font-semibold">Keep editing</button>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <span class="font-label text-[14px] font-semibold text-deep-teal">Scoring mode</span>
+          <div id="profile-modes" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <span class="font-label text-[14px] font-semibold text-deep-teal">Allergy alerts</span>
+          <div id="profile-allergies" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <button type="button" id="btn-save-profile" class="w-full min-h-[48px] rounded-full bg-tangerine text-cream font-label text-[17px] font-semibold inline-flex items-center justify-center mt-auto">Save preferences</button>
+      </aside>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-deep-teal text-cream rounded-full px-5 py-3 items-center gap-3">
+      <span id="toast-msg" class="font-label text-[14px] font-semibold whitespace-nowrap"></span>
+      <button type="button" id="toast-undo" class="hidden font-label text-[14px] font-bold text-honey-yellow underline underline-offset-4">Undo</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SAMPLES = {
+        granola: {
+          title: 'Oat Granola Bar',
+          items: [
+            { id: 1, name: 'Rolled oats', tier: 'low', note: 'Whole grain base.' },
+            { id: 2, name: 'Cane sugar', tier: 'moderate', note: 'Added refined sugar.', sugar: true },
+            { id: 3, name: 'Sunflower oil', tier: 'low', note: 'Common vegetable oil.' },
+            { id: 4, name: 'Brown rice syrup', tier: 'moderate', note: 'Concentrated sweetener.', sugar: true },
+            { id: 5, name: 'Soy lecithin', tier: 'low', note: 'Plant-derived emulsifier.', allergen: 'Soy' },
+            { id: 6, name: 'Natural flavor', tier: 'unknown', note: 'Source not specified on label.' },
+            { id: 7, name: 'Sea salt', tier: 'low', note: 'Trace seasoning.', sodium: true },
+            { id: 8, name: 'Palm kernel oil', tier: 'high', note: 'High saturated fat fraction.' },
+            { id: 9, name: 'Chicory root fiber', tier: 'moderate', note: 'Added prebiotic fiber.' }
+          ]
+        },
+        cookie: {
+          title: 'Peanut Butter Cookie',
+          items: [
+            { id: 1, name: 'Roasted peanuts', tier: 'low', note: 'Whole legume protein.', allergen: 'Peanut' },
+            { id: 2, name: 'Enriched wheat flour', tier: 'low', note: 'Refined grain base.', allergen: 'Gluten' },
+            { id: 3, name: 'High-fructose corn syrup', tier: 'high', note: 'Concentrated free sugar.', sugar: true },
+            { id: 4, name: 'Hydrogenated palm oil', tier: 'high', note: 'Processed trans-fat source.' },
+            { id: 5, name: 'Whey powder', tier: 'low', note: 'Dairy protein.', allergen: 'Dairy' },
+            { id: 6, name: 'Artificial vanilla', tier: 'moderate', note: 'Synthetic flavoring.' }
+          ]
+        },
+        soda: {
+          title: 'Berry Sparkling Soda',
+          items: [
+            { id: 1, name: 'Carbonated water', tier: 'low', note: 'Purified sparkling water.' },
+            { id: 2, name: 'Cane sugar', tier: 'moderate', note: 'Added sweetener.', sugar: true },
+            { id: 3, name: 'Red 40', tier: 'high', note: 'Synthetic petroleum-based dye.' },
+            { id: 4, name: 'Sodium benzoate', tier: 'moderate', note: 'Synthetic preservative.', sodium: true },
+            { id: 5, name: 'Natural berry flavor', tier: 'unknown', note: 'Unspecified flavor blend.' }
+          ]
+        }
+      };
+
+      const TIER_PENALTY = { low: 2, moderate: 8, high: 20, unknown: 0 };
+      const TIER_LABEL = { low: 'Low', moderate: 'Moderate', high: 'High', unknown: 'Unreviewed' };
+      const TIER_DOT = { low: 'bg-leaf', moderate: 'bg-honey-yellow', high: 'bg-tangerine', unknown: 'bg-deep-teal/35' };
+
+      const state = {
+        signedIn: false,
+        email: 'priya.nair@fastmail.com',
+        view: 'home',
+        selectedSample: 'granola',
+        currentTitle: 'Oat Granola Bar',
+        currentMeta: 'just now',
+        reopened: false,
+        items: [],
+        backupItems: [],
+        filter: 'all',
+        editingId: null,
+        profile: { mode: 'General', allergies: ['Peanut'] },
+        draftProfile: null,
+        history: [
+          { id: 'h1', title: 'Oat Granola Bar', preview: 'Rolled oats, Cane sugar +7', time: '2h ago', sample: 'granola' },
+          { id: 'h2', title: 'Peanut Butter Cookie', preview: 'Roasted peanuts, Wheat flour +4', time: 'Yesterday', sample: 'cookie' },
+          { id: 'h3', title: 'Berry Sparkling Soda', preview: 'Carbonated water, Red 40 +3', time: '3d ago', sample: 'soda' }
+        ],
+        extraHistoryLoaded: false,
+        pendingDeleteId: null,
+        scanTimer: null,
+        authMode: 'signin',
+        pendingAfterAuth: null,
+        undoFn: null
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(msg, undoFn) {
+        state.undoFn = undoFn || null;
+        $('toast-msg').textContent = msg;
+        $('toast-undo').classList.toggle('hidden', !undoFn);
+        $('toast').classList.remove('hidden');
+        $('toast').classList.add('flex');
+        clearTimeout(state._toastTimer);
+        state._toastTimer = setTimeout(() => {
+          $('toast').classList.add('hidden');
+          $('toast').classList.remove('flex');
+        }, 4200);
+      }
+
+      $('toast-undo').addEventListener('click', () => {
+        if (state.undoFn) state.undoFn();
+        $('toast').classList.add('hidden');
+        $('toast').classList.remove('flex');
+      });
+
+      function updateHeader() {
+        $('btn-signin').classList.toggle('hidden', state.signedIn);
+        $('btn-signin').classList.toggle('inline-flex', !state.signedIn);
+        $('header-email-pill').classList.toggle('hidden', !state.signedIn);
+        $('header-email-pill').classList.toggle('inline-flex', state.signedIn);
+        $('btn-signout').classList.toggle('hidden', !state.signedIn);
+        $('btn-signout').classList.toggle('inline-flex', state.signedIn);
+        $('header-email-text').textContent = state.email;
+      }
+
+      function setView(v) {
+        state.view = v;
+        $('view-home').classList.toggle('hidden', v !== 'home');
+        $('view-progress').classList.toggle('hidden', v !== 'progress');
+        $('view-progress').classList.toggle('flex', v === 'progress');
+        $('view-results').classList.toggle('hidden', v !== 'results');
+        $('view-results').classList.toggle('flex', v === 'results');
+        if (v !== 'results') {
+          $('mobile-sticky-score').classList.add('hidden');
+          $('mobile-sticky-score').classList.remove('flex');
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function effectiveTier(item) {
+        if (state.profile.mode === 'Diabetic' && item.sugar && item.tier === 'moderate') return 'high';
+        if (state.profile.mode === 'Low Sodium' && item.sodium && item.tier === 'low') return 'moderate';
+        return item.tier;
+      }
+
+      function computeScore() {
+        let low = 0, mod = 0, high = 0, unk = 0;
+        const matchedAllergens = [];
+        state.items.forEach((it) => {
+          const t = effectiveTier(it);
+          if (t === 'low') low++;
+          else if (t === 'moderate') mod++;
+          else if (t === 'high') high++;
+          else unk++;
+          if (it.allergen && state.profile.allergies.includes(it.allergen)) {
+            matchedAllergens.push(it.allergen);
+          }
+        });
+        const penalty = low * 2 + mod * 8 + high * 20;
+        const score = Math.max(0, 100 - penalty);
+        const total = state.items.length || 1;
+        const unkPct = Math.round((unk / total) * 100);
+        return { score, penalty, low, mod, high, unk, unkPct, matchedAllergens };
+      }
+
+      function renderResults() {
+        const res = computeScore();
+        $('active-profile-pill').textContent = state.profile.mode;
+        $('results-meta').textContent = `${state.currentTitle} · ${state.currentMeta}`;
+        $('btn-rescore-profile').classList.toggle('hidden', !state.reopened);
+
+        if (res.matchedAllergens.length) {
+          $('results-allergen-banner').classList.remove('hidden');
+          $('results-allergen-banner').classList.add('flex');
+          $('results-allergen-text').textContent = `Contains ${[...new Set(res.matchedAllergens)].join(', ')} — matches your allergy profile.`;
+        } else {
+          $('results-allergen-banner').classList.add('hidden');
+          $('results-allergen-banner').classList.remove('flex');
+        }
+
+        // Gauge math: circumference of r=96 semicircle = 301.59
+        const arcLen = 301.59;
+        const offset = arcLen * (1 - res.score / 100);
+        const arcColor = res.score >= 70 ? '#6BBF59' : res.score >= 40 ? '#F2B134' : '#E4572E';
+        const dotClass = res.score >= 70 ? 'bg-leaf' : res.score >= 40 ? 'bg-honey-yellow' : 'bg-tangerine';
+        $('gauge-arc').setAttribute('stroke-dashoffset', offset.toFixed(2));
+        $('gauge-arc').setAttribute('stroke', arcColor);
+        const angle = Math.PI * (1 - res.score / 100);
+        $('gauge-knob').setAttribute('cx', (140 + 96 * Math.cos(angle)).toFixed(2));
+        $('gauge-knob').setAttribute('cy', (134 - 96 * Math.sin(angle)).toFixed(2));
+
+        $('score-number').textContent = res.score;
+        $('sticky-score-val').textContent = res.score;
+        $('sticky-dot').className = `w-3 h-3 rounded-full ${dotClass} shrink-0`;
+        $('score-equation').textContent = res.penalty > 100 ? `100 − ${res.penalty} → 0` : `100 − ${res.penalty} = ${res.score}`;
+        $('score-unknown').textContent = `Unreviewed or unknown: ${res.unkPct}%.`;
+        $('tally-low').textContent = res.low;
+        $('tally-mod').textContent = res.mod;
+        $('tally-high').textContent = res.high;
+
+        $('penalty-breakdown').innerHTML = `
+          <div class="flex justify-between"><span>Low ${res.low} × 2 = ${res.low * 2}</span><span class="text-deep-teal font-medium">${res.low * 2}</span></div>
+          <div class="flex justify-between"><span>Moderate ${res.mod} × 8 = ${res.mod * 8}</span><span class="text-deep-teal font-medium">${res.mod * 8}</span></div>
+          <div class="flex justify-between"><span>High ${res.high} × 20 = ${res.high * 20}</span><span class="text-deep-teal font-medium">${res.high * 20}</span></div>
+          <div class="flex justify-between pt-1.5 border-t border-[rgba(11,59,60,0.08)] font-semibold text-deep-teal"><span>Total</span><span>${res.penalty}</span></div>
+        `;
+
+        const filtered = state.items.filter((it) => state.filter === 'all' || effectiveTier(it) === state.filter);
+        const ul = $('ingredient-list');
+        if (!filtered.length) {
+          ul.innerHTML = `<li class="bg-cream border border-[rgba(11,59,60,0.08)] rounded-[18px] p-6 text-center font-body text-[15px] text-muted-teal">No ingredients match this filter.</li>`;
+          return;
+        }
+
+        ul.innerHTML = filtered.map((it) => {
+          const t = effectiveTier(it);
+          const pen = TIER_PENALTY[t];
+          const isEditing = state.editingId === it.id;
+          if (isEditing) {
+            return `
+              <li class="bg-cream border-2 border-tangerine rounded-[18px] p-4 flex flex-col gap-3">
+                <div class="flex flex-col sm:flex-row gap-2">
+                  <input data-edit-name="${it.id}" type="text" value="${it.name}" class="flex-1 min-h-[44px] px-3 rounded-[14px] bg-cream border border-deep-teal text-[14px] text-deep-teal">
+                  <select data-edit-tier="${it.id}" class="min-h-[44px] px-3 rounded-[14px] bg-cream border border-deep-teal text-[14px] text-deep-teal">
+                    <option value="low" ${it.tier === 'low' ? 'selected' : ''}>Low (−2)</option>
+                    <option value="moderate" ${it.tier === 'moderate' ? 'selected' : ''}>Moderate (−8)</option>
+                    <option value="high" ${it.tier === 'high' ? 'selected' : ''}>High (−20)</option>
+                    <option value="unknown" ${it.tier === 'unknown' ? 'selected' : ''}>Unreviewed (0)</option>
+                  </select>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" data-save-edit="${it.id}" class="min-h-[44px] px-5 rounded-full bg-tangerine text-cream font-label text-[13px] font-semibold">Save</button>
+                  <button type="button" data-cancel-edit="${it.id}" class="min-h-[44px] px-4 rounded-full bg-sand font-label text-[13px] font-semibold text-deep-teal">Cancel</button>
+                </div>
+              </li>`;
+          }
+          return `
+            <li class="bg-cream border border-[rgba(11,59,60,0.08)] rounded-[18px] p-4 flex items-start justify-between gap-3">
+              <div class="flex items-start gap-3 min-w-0">
+                <span aria-hidden="true" class="w-3 h-3 rounded-full ${TIER_DOT[t]} shrink-0 mt-1.5"></span>
+                <div class="flex flex-col gap-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-display text-[16px] font-semibold text-deep-teal">${it.name}</span>
+                    <span class="px-2.5 py-0.5 rounded-full bg-sand font-label text-[12px] font-semibold text-deep-teal">${TIER_LABEL[t]}</span>
+                  </div>
+                  <p class="font-body text-[14px] text-muted-teal">${it.note}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="font-label text-[14px] font-bold text-deep-teal tabular-nums mr-1">${pen ? '−' + pen : '0'}</span>
+                <button type="button" data-edit-id="${it.id}" aria-label="Edit ${it.name}" class="w-[44px] h-[44px] rounded-full hover:bg-sand text-deep-teal inline-flex items-center justify-center">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+                </button>
+                <button type="button" data-del-id="${it.id}" aria-label="Remove ${it.name}" class="w-[44px] h-[44px] rounded-full hover:bg-sand text-deep-teal inline-flex items-center justify-center">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
+                </button>
+              </div>
+            </li>`;
+        }).join('');
+      }
+
+      function startScan(sampleKey, metaText, reopened) {
+        const key = sampleKey || state.selectedSample;
+        const tpl = SAMPLES[key];
+        state.currentTitle = tpl.title;
+        state.currentMeta = metaText || 'just now';
+        state.reopened = !!reopened;
+        state.items = tpl.items.map((x) => ({ ...x }));
+        state.backupItems = tpl.items.map((x) => ({ ...x }));
+        state.filter = 'all';
+        state.editingId = null;
+
+        if (reopened) {
+          setView('results');
+          renderResults();
+          return;
+        }
+
+        setView('progress');
+        const steps = document.querySelectorAll('#progress-steps li');
+        let idx = 0;
+        const paintStep = (active) => {
+          steps.forEach((li, i) => {
+            li.classList.toggle('opacity-55', i > active);
+            const dot = li.querySelector('.step-dot');
+            if (i < active) {
+              dot.className = 'step-dot w-6 h-6 rounded-full bg-leaf text-cream text-[12px] font-bold inline-flex items-center justify-center';
+              dot.textContent = '✓';
+            } else if (i === active) {
+              dot.className = 'step-dot w-6 h-6 rounded-full bg-tangerine text-cream text-[12px] font-bold inline-flex items-center justify-center';
+              dot.textContent = String(i + 1);
+            } else {
+              dot.className = 'step-dot w-6 h-6 rounded-full bg-sand border border-[rgba(11,59,60,0.2)] text-deep-teal text-[12px] font-bold inline-flex items-center justify-center';
+              dot.textContent = String(i + 1);
+            }
+          });
+        };
+        paintStep(0);
+        clearInterval(state.scanTimer);
+        state.scanTimer = setInterval(() => {
+          idx++;
+          if (idx < 3) {
+            paintStep(idx);
+          } else {
+            clearInterval(state.scanTimer);
+            setView('results');
+            renderResults();
+          }
+        }, 480);
+      }
+
+      // Sample pills
+      document.querySelectorAll('.sample-pill').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedSample = btn.dataset.sample;
+          document.querySelectorAll('.sample-pill').forEach((b) => {
+            const active = b.dataset.sample === state.selectedSample;
+            b.className = active
+              ? 'sample-pill min-h-[36px] px-3.5 rounded-full bg-deep-teal text-cream font-label text-[13px] font-semibold'
+              : 'sample-pill min-h-[36px] px-3.5 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] font-semibold';
+          });
+          const s = SAMPLES[state.selectedSample];
+          $('dropzone-sub').textContent = `Ready: ${s.title} (${s.items.length} ingredients)`;
+        });
+      });
+
+      function requireAuth(note, nextFn) {
+        if (state.signedIn) { nextFn(); return; }
+        state.pendingAfterAuth = nextFn;
+        $('auth-context-note').textContent = note;
+        $('auth-context-note').classList.remove('hidden');
+        $('modal-auth').classList.remove('hidden');
+      }
+
+      $('btn-take-photo').addEventListener('click', () => requireAuth('Sign in to scan a label.', () => startScan()));
+      $('btn-upload-image').addEventListener('click', () => requireAuth('Sign in to scan a label.', () => startScan()));
+      $('dropzone').addEventListener('click', () => requireAuth('Sign in to scan a label.', () => startScan()));
+      $('btn-cancel-scan').addEventListener('click', () => { clearInterval(state.scanTimer); setView('home'); });
+      $('btn-back-scan').addEventListener('click', () => setView('home'));
+      $('btn-scan-another-panel').addEventListener('click', () => setView('home'));
+      $('btn-sticky-scan-another').addEventListener('click', () => setView('home'));
+      $('btn-logo').addEventListener('click', () => setView('home'));
+
+      // Auth modal
+      function setAuthTab(mode) {
+        state.authMode = mode;
+        const isIn = mode === 'signin';
+        $('tab-signin').className = isIn ? 'min-h-[38px] px-4 rounded-full bg-deep-teal text-cream font-label text-[14px] font-semibold' : 'min-h-[38px] px-4 rounded-full text-deep-teal font-label text-[14px] font-semibold';
+        $('tab-signup').className = !isIn ? 'min-h-[38px] px-4 rounded-full bg-deep-teal text-cream font-label text-[14px] font-semibold' : 'min-h-[38px] px-4 rounded-full text-deep-teal font-label text-[14px] font-semibold';
+        $('btn-auth-submit').textContent = isIn ? 'Sign In' : 'Create Account';
+        $('auth-pw-hint').classList.toggle('hidden', isIn);
+        $('auth-error-box').classList.add('hidden');
+      }
+      $('tab-signin').addEventListener('click', () => setAuthTab('signin'));
+      $('tab-signup').addEventListener('click', () => setAuthTab('signup'));
+      $('btn-signin').addEventListener('click', () => { state.pendingAfterAuth = null; $('auth-context-note').classList.add('hidden'); $('modal-auth').classList.remove('hidden'); });
+      $('btn-close-auth').addEventListener('click', () => $('modal-auth').classList.add('hidden'));
+      $('auth-backdrop').addEventListener('click', () => $('modal-auth').classList.add('hidden'));
+      $('btn-signout').addEventListener('click', () => { state.signedIn = false; updateHeader(); showToast('Signed out'); });
+      $('btn-toggle-pw').addEventListener('click', () => {
+        const inp = $('auth-pw');
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        $('btn-toggle-pw').textContent = show ? 'Hide' : 'Show';
+      });
+      $('form-auth').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = $('auth-email').value.trim();
+        const pw = $('auth-pw').value;
+        if (!email) {
+          $('auth-error-text').textContent = 'Enter your email address.';
+          $('auth-error-box').classList.remove('hidden'); $('auth-error-box').classList.add('flex');
+          return;
+        }
+        if (state.authMode === 'signup' && pw.length < 8) {
+          $('auth-error-text').textContent = 'That password is too short.';
+          $('auth-error-box').classList.remove('hidden'); $('auth-error-box').classList.add('flex');
+          return;
+        }
+        $('auth-error-box').classList.add('hidden');
+        state.signedIn = true;
+        state.email = email;
+        updateHeader();
+        $('modal-auth').classList.add('hidden');
+        showToast(state.authMode === 'signup' ? 'Account created' : 'Signed in');
+        if (state.pendingAfterAuth) { const fn = state.pendingAfterAuth; state.pendingAfterAuth = null; fn(); }
+      });
+
+      // Results interactions
+      $('filter-chips').addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-chip');
+        if (!btn) return;
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll('.filter-chip').forEach((c) => {
+          const active = c.dataset.filter === state.filter;
+          c.className = active
+            ? 'filter-chip min-h-[38px] px-4 rounded-full bg-deep-teal text-cream font-label text-[13px] font-semibold'
+            : 'filter-chip min-h-[38px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] font-semibold';
+        });
+        renderResults();
+      });
+
+      $('ingredient-list').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-id]');
+        if (editBtn) { state.editingId = Number(editBtn.dataset.editId); renderResults(); return; }
+        const cancelBtn = e.target.closest('[data-cancel-edit]');
+        if (cancelBtn) { state.editingId = null; renderResults(); return; }
+        const saveBtn = e.target.closest('[data-save-edit]');
+        if (saveBtn) {
+          const id = Number(saveBtn.dataset.saveEdit);
+          const name = document.querySelector(`[data-edit-name="${id}"]`).value.trim();
+          const tier = document.querySelector(`[data-edit-tier="${id}"]`).value;
+          if (name) {
+            const it = state.items.find((x) => x.id === id);
+            it.name = name; it.tier = tier;
+          }
+          state.editingId = null;
+          renderResults();
+          showToast('Updated ingredient · Score recalculated');
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-id]');
+        if (delBtn) {
+          const id = Number(delBtn.dataset.delId);
+          const prev = state.items.map((x) => ({ ...x }));
+          state.items = state.items.filter((x) => x.id !== id);
+          renderResults();
+          showToast('Removed ingredient', () => { state.items = prev; renderResults(); });
+        }
+      });
+
+      $('btn-add-ingredient').addEventListener('click', () => {
+        const f = $('form-add-ingredient');
+        f.classList.toggle('hidden');
+        f.classList.toggle('flex');
+      });
+      $('form-add-ingredient').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = $('input-new-ingredient').value.trim();
+        if (!name) return;
+        state.items.unshift({ id: Date.now(), name, tier: $('select-new-tier').value, note: 'Added manually by you.' });
+        $('input-new-ingredient').value = '';
+        $('form-add-ingredient').classList.add('hidden');
+        $('form-add-ingredient').classList.remove('flex');
+        renderResults();
+        showToast('Added ingredient · Score recalculated');
+      });
+      $('btn-reset-list').addEventListener('click', () => {
+        state.items = state.backupItems.map((x) => ({ ...x }));
+        state.editingId = null;
+        renderResults();
+        showToast('Ingredient list reset');
+      });
+      $('btn-rescore-profile').addEventListener('click', () => {
+        state.reopened = false;
+        state.currentMeta = 'rescored just now';
+        renderResults();
+        showToast('Rescored with current profile');
+      });
+
+      // History drawer
+      function renderHistory() {
+        const ul = $('history-list');
+        if (!state.history.length) {
+          ul.innerHTML = `<li class="bg-cream border border-[rgba(11,59,60,0.08)] rounded-[18px] p-6 text-center font-body text-[15px] text-muted-teal">No scans yet.</li>`;
+          return;
+        }
+        ul.innerHTML = state.history.map((h) => {
+          if (state.pendingDeleteId === h.id) {
+            return `
+              <li class="bg-cream border-2 border-tangerine rounded-[18px] p-4 flex flex-col gap-3">
+                <p class="font-body text-[14px] font-semibold text-deep-teal">Delete "${h.title}"?</p>
+                <div class="flex gap-2">
+                  <button type="button" data-confirm-del-h="${h.id}" class="min-h-[44px] px-4 rounded-full bg-tangerine text-cream font-label text-[13px] font-semibold">Delete</button>
+                  <button type="button" data-cancel-del-h="${h.id}" class="min-h-[44px] px-4 rounded-full bg-sand font-label text-[13px] font-semibold text-deep-teal">Cancel</button>
+                </div>
+              </li>`;
+          }
+          return `
+            <li class="bg-cream border border-[rgba(11,59,60,0.08)] rounded-[18px] p-4 flex items-center justify-between gap-3">
+              <button type="button" data-reopen-h="${h.id}" class="flex-1 text-left min-w-0">
+                <div class="font-display text-[16px] font-semibold text-deep-teal truncate">${h.title}</div>
+                <div class="font-body text-[13px] text-muted-teal truncate">${h.preview} · ${h.time}</div>
+              </button>
+              <button type="button" data-ask-del-h="${h.id}" aria-label="Delete ${h.title}" class="w-[44px] h-[44px] rounded-full hover:bg-sand text-deep-teal inline-flex items-center justify-center shrink-0">
+                <svg aria-hidden="true" viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14" /></svg>
+              </button>
+            </li>`;
+        }).join('');
+        $('btn-load-more-history').classList.toggle('hidden', state.extraHistoryLoaded || !state.history.length);
+      }
+
+      $('btn-open-history').addEventListener('click', () => requireAuth('Sign in to view your scan history.', () => {
+        state.pendingDeleteId = null;
+        renderHistory();
+        $('drawer-history').classList.remove('hidden');
+      }));
+      $('btn-close-history').addEventListener('click', () => $('drawer-history').classList.add('hidden'));
+      $('history-backdrop').addEventListener('click', () => $('drawer-history').classList.add('hidden'));
+      $('btn-load-more-history').addEventListener('click', () => {
+        state.extraHistoryLoaded = true;
+        state.history.push(
+          { id: 'h4', title: 'Almond Protein Shake', preview: 'Almond milk, Pea protein +5', time: 'Last week', sample: 'granola' },
+          { id: 'h5', title: 'Cinnamon Oat Cereal', preview: 'Whole grain oats, Sugar +4', time: '2w ago', sample: 'cookie' }
+        );
+        renderHistory();
+      });
+      $('history-list').addEventListener('click', (e) => {
+        const reopen = e.target.closest('[data-reopen-h]');
+        if (reopen) {
+          const h = state.history.find((x) => x.id === reopen.dataset.reopenH);
+          $('drawer-history').classList.add('hidden');
+          startScan(h.sample, `reopened · ${h.time}`, true);
+          return;
+        }
+        const askDel = e.target.closest('[data-ask-del-h]');
+        if (askDel) { state.pendingDeleteId = askDel.dataset.askDelH; renderHistory(); return; }
+        const cancelDel = e.target.closest('[data-cancel-del-h]');
+        if (cancelDel) { state.pendingDeleteId = null; renderHistory(); return; }
+        const confirmDel = e.target.closest('[data-confirm-del-h]');
+        if (confirmDel) {
+          const prev = state.history.slice();
+          state.history = state.history.filter((x) => x.id !== confirmDel.dataset.confirmDelH);
+          state.pendingDeleteId = null;
+          renderHistory();
+          showToast('Scan deleted', () => { state.history = prev; renderHistory(); });
+        }
+      });
+
+      // Profile drawer
+      const MODES = ['General', 'Diabetic', 'Low Sodium', 'Heart Healthy'];
+      const ALLERGIES = ['Peanut', 'Tree Nut', 'Dairy', 'Gluten', 'Soy', 'Shellfish'];
+
+      function renderProfile() {
+        const d = state.draftProfile;
+        $('profile-modes').innerHTML = MODES.map((m) => {
+          const active = d.mode === m;
+          return `<button type="button" data-mode="${m}" class="min-h-[44px] px-3.5 rounded-[16px] font-label text-[14px] font-semibold ${active ? 'bg-deep-teal text-cream' : 'bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal'}">${m}</button>`;
+        }).join('');
+        $('profile-allergies').innerHTML = ALLERGIES.map((a) => {
+          const active = d.allergies.includes(a);
+          return `<button type="button" data-allergy="${a}" class="min-h-[44px] px-4 rounded-full font-label text-[14px] font-semibold ${active ? 'bg-deep-teal text-cream ring-2 ring-inset ring-tangerine' : 'bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal'}">${a}</button>`;
+        }).join('');
+      }
+
+      function isProfileDirty() {
+        if (!state.draftProfile) return false;
+        return state.draftProfile.mode !== state.profile.mode ||
+          JSON.stringify([...state.draftProfile.allergies].sort()) !== JSON.stringify([...state.profile.allergies].sort());
+      }
+
+      function tryCloseProfile() {
+        if (isProfileDirty()) {
+          $('profile-discard-banner').classList.remove('hidden');
+          $('profile-discard-banner').classList.add('flex');
+        } else {
+          $('drawer-profile').classList.add('hidden');
+        }
+      }
+
+      $('btn-open-profile').addEventListener('click', () => requireAuth('Sign in to customize your dietary profile.', () => {
+        state.draftProfile = { mode: state.profile.mode, allergies: [...state.profile.allergies] };
+        $('profile-discard-banner').classList.add('hidden');
+        renderProfile();
+        $('drawer-profile').classList.remove('hidden');
+      }));
+      $('btn-close-profile').addEventListener('click', tryCloseProfile);
+      $('profile-backdrop').addEventListener('click', tryCloseProfile);
+      $('btn-discard-confirm').addEventListener('click', () => { $('profile-discard-banner').classList.add('hidden'); $('drawer-profile').classList.add('hidden'); });
+      $('btn-discard-keep').addEventListener('click', () => { $('profile-discard-banner').classList.add('hidden'); $('profile-discard-banner').classList.remove('flex'); });
+
+      $('profile-modes').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-mode]');
+        if (!b) return;
+        state.draftProfile.mode = b.dataset.mode;
+        renderProfile();
+      });
+      $('profile-allergies').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-allergy]');
+        if (!b) return;
+        const a = b.dataset.allergy;
+        state.draftProfile.allergies = state.draftProfile.allergies.includes(a)
+          ? state.draftProfile.allergies.filter((x) => x !== a)
+          : [...state.draftProfile.allergies, a];
+        renderProfile();
+      });
+      $('btn-save-profile').addEventListener('click', () => {
+        state.profile = { mode: state.draftProfile.mode, allergies: [...state.draftProfile.allergies] };
+        $('drawer-profile').classList.add('hidden');
+        showToast('Preferences saved');
+        if (state.view === 'results') renderResults();
+      });
+
+      // Sticky mobile score observer
+      const observer = new IntersectionObserver((entries) => {
+        if (state.view !== 'results') return;
+        const hidden = !entries[0].isIntersecting;
+        $('mobile-sticky-score').classList.toggle('hidden', !hidden);
+        $('mobile-sticky-score').classList.toggle('flex', hidden);
+      }, { threshold: 0.1 });
+      observer.observe($('score-panel'));
+
+      updateHeader();
+    })();
+  </script>
+
+
+</body></html>

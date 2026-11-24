@@ -1,0 +1,79 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>NutriScan — Profile Discard Changes (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        'cream': '#FFF8EC',
+        'sand': '#F3E9D2',
+        'deep-teal': '#0B3B3C',
+        'muted-teal': '#1E4A48',
+        'tangerine': '#E4572E',
+        'leaf': '#6BBF59',
+        'honey-yellow': '#F2B134',
+      },
+      borderRadius: {
+        'inner': '16px',
+        'card': '28px',
+        'full': '9999px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'section-title-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'section-title': ['55px', { lineHeight: '60px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'card-title': ['20px', { lineHeight: '26px', letterSpacing: '-0.025em', fontWeight: '600' }],
+        'body-landing': ['17px', { lineHeight: '1.5', letterSpacing: '0px', fontWeight: '400' }],
+        'eyebrow': ['12px', { lineHeight: '16px', letterSpacing: '0.14em', fontWeight: '600' }],
+        'footer': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-cream text-deep-teal font-body antialiased selection:bg-tangerine selection:text-cream">
+  <div class="relative min-h-[1024px] min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen|||min-h-[1024px]===min-h-[100dvh]">
+    <div aria-hidden="true" class="fixed inset-0 bg-[#0B3B3C]/45 z-40"></div>
+
+    <!-- Profile Drawer behind confirm card -->
+    <aside aria-hidden="true" class="fixed inset-y-0 right-0 z-40 w-full max-w-[420px] bg-sand border-l border-[rgba(11,59,60,0.08)] rounded-l-[28px] flex flex-col opacity-60 pointer-events-none">
+      <div class="p-6 pb-4 border-b border-[rgba(11,59,60,0.08)] flex items-start justify-between">
+        <div><span class="font-display text-[26px] font-bold tracking-[-0.035em]">Profile</span><p class="text-[14px] text-muted-teal">priya.nair@fastmail.com</p></div>
+        <span class="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)]"></span>
+      </div>
+      <div class="p-6 flex flex-col gap-4">
+        <div class="h-[52px] rounded-[16px] bg-cream border border-[rgba(11,59,60,0.2)]"></div>
+        <div class="h-[52px] rounded-[16px] bg-cream border border-[rgba(11,59,60,0.2)]"></div>
+      </div>
+    </aside>
+
+    <!-- Second scrim + Centered Confirm Card -->
+    <div aria-hidden="true" class="fixed inset-0 bg-[#0B3B3C]/35 z-50"></div>
+    <div class="fixed inset-0 z-[60] flex items-center justify-center p-4">
+      <div role="alertdialog" aria-modal="true" aria-labelledby="discard-title" class="w-full max-w-[360px] bg-cream border border-[rgba(11,59,60,0.2)] rounded-card p-6 flex flex-col gap-5 text-center">
+        <h2 id="discard-title" class="font-display text-[22px] font-bold tracking-[-0.035em] text-deep-teal">Discard changes?</h2>
+        <div class="flex items-center gap-3">
+          <button type="button" class="flex-1 min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] font-semibold inline-flex items-center justify-center hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine">
+            Discard
+          </button>
+          <button type="button" class="flex-1 min-h-[44px] px-4 rounded-full bg-tangerine text-cream font-label text-[17px] font-semibold inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine">
+            Keep editing
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>

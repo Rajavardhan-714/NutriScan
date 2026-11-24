@@ -1,0 +1,136 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>NutriScan — Profile Saved Toast (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        'cream': '#FFF8EC',
+        'sand': '#F3E9D2',
+        'deep-teal': '#0B3B3C',
+        'muted-teal': '#1E4A48',
+        'tangerine': '#E4572E',
+        'leaf': '#6BBF59',
+        'honey-yellow': '#F2B134',
+      },
+      borderRadius: {
+        'inner': '16px',
+        'card': '28px',
+        'full': '9999px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'section-title-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'section-title': ['55px', { lineHeight: '60px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'card-title': ['20px', { lineHeight: '26px', letterSpacing: '-0.025em', fontWeight: '600' }],
+        'body-landing': ['17px', { lineHeight: '1.5', letterSpacing: '0px', fontWeight: '400' }],
+        'eyebrow': ['12px', { lineHeight: '16px', letterSpacing: '0.14em', fontWeight: '600' }],
+        'footer': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-cream text-deep-teal font-body antialiased selection:bg-tangerine selection:text-cream">
+  <div class="relative min-h-[1024px] min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen|||min-h-[1024px]===min-h-[100dvh]">
+    <div aria-hidden="true" class="flex-1 flex flex-col pointer-events-none select-none">
+      <header class="bg-cream border-b border-[rgba(11,59,60,0.08)]">
+        <div class="max-w-[1120px] mx-auto px-8 h-[72px] flex items-center justify-between gap-3">
+          <div class="inline-flex items-center gap-2.5"><svg viewBox="0 0 24 24" class="w-6 h-6 text-deep-teal" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="8" height="8" rx="1.5"></rect></svg><span class="font-display text-[20px] font-bold tracking-[-0.035em] text-deep-teal">NutriScan</span></div>
+          <div class="flex items-center gap-2"><span class="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)]"></span><span class="min-h-[44px] px-4 rounded-full bg-sand border border-[rgba(11,59,60,0.2)] inline-flex items-center text-[14px] font-medium">priya.nair@fastmail.com</span><span class="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] inline-flex items-center text-[14px] font-semibold">Sign Out</span></div>
+        </div>
+      </header>
+      <main class="flex-1 w-full max-w-[1120px] mx-auto px-8 py-14 flex flex-col gap-10">
+        <div class="flex flex-col gap-3"><span class="font-display text-[55px] leading-[1.04] font-bold tracking-[-0.035em] text-deep-teal">Scan a label</span><span class="font-body text-[17px] text-muted-teal">Your photo is not stored.</span></div>
+        <div class="grid grid-cols-12 gap-6 items-start"><div class="col-span-7 h-[420px] bg-sand border border-[rgba(11,59,60,0.08)] rounded-card"></div><div class="col-span-5 h-[360px] bg-sand border border-[rgba(11,59,60,0.08)] rounded-card"></div></div>
+      </main>
+    </div>
+
+    <div aria-hidden="true" class="fixed inset-0 bg-[#0B3B3C]/45 z-40"></div>
+
+    <aside role="dialog" aria-modal="true" aria-labelledby="profile-saved-title" class="fixed inset-y-0 right-0 z-50 w-full max-w-[420px] bg-sand border-l border-[rgba(11,59,60,0.08)] rounded-l-[28px] flex flex-col">
+      <div class="p-6 pb-4 border-b border-[rgba(11,59,60,0.08)] flex items-start justify-between gap-3 shrink-0">
+        <div class="min-w-0 flex flex-col gap-0.5">
+          <h1 id="profile-saved-title" class="font-display text-[26px] leading-8 font-bold tracking-[-0.035em] text-deep-teal">Profile</h1>
+          <p class="font-body text-[14px] text-muted-teal truncate">priya.nair@fastmail.com</p>
+        </div>
+        <button type="button" aria-label="Close profile" class="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal inline-flex items-center justify-center shrink-0">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-6">
+        <section class="flex flex-col gap-3">
+          <h2 class="font-display text-[17px] font-bold tracking-[-0.035em] text-deep-teal">Dietary profile</h2>
+          <div class="flex flex-col gap-1.5">
+            <button type="button" role="switch" aria-checked="true" class="w-full min-h-[52px] rounded-[16px] bg-cream border border-[rgba(11,59,60,0.2)] px-4 py-3 flex items-center justify-between gap-3 text-left">
+              <span class="font-label text-[16px] font-semibold text-deep-teal">Diabetic</span>
+              <span class="inline-flex items-center gap-2.5 shrink-0"><span class="font-label text-[13px] font-bold text-deep-teal">On</span><span aria-hidden="true" class="w-[46px] h-[28px] rounded-full bg-deep-teal border border-deep-teal p-[3px] inline-flex items-center justify-end"><span class="w-5 h-5 rounded-full bg-cream"></span></span></span>
+            </button>
+            <p class="font-body text-[13px] leading-5 text-muted-teal px-1">Sugar-related items rise one tier. High stays high.</p>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <button type="button" role="switch" aria-checked="false" class="w-full min-h-[52px] rounded-[16px] bg-cream border border-[rgba(11,59,60,0.2)] px-4 py-3 flex items-center justify-between gap-3 text-left">
+              <span class="font-label text-[16px] font-semibold text-deep-teal">Vegan</span>
+              <span class="inline-flex items-center gap-2.5 shrink-0"><span class="font-label text-[13px] font-semibold text-muted-teal">Off</span><span aria-hidden="true" class="w-[46px] h-[28px] rounded-full bg-sand border border-deep-teal p-[3px] inline-flex items-center justify-start"><span class="w-5 h-5 rounded-full bg-cream border border-[rgba(11,59,60,0.2)]"></span></span></span>
+            </button>
+            <p class="font-body text-[13px] leading-5 text-muted-teal px-1">Animal-derived items add 15 and a Not vegan flag.</p>
+          </div>
+        </section>
+
+        <section class="flex flex-col gap-3">
+          <div class="flex flex-col gap-0.5">
+            <h2 class="font-display text-[17px] font-bold tracking-[-0.035em] text-deep-teal">Allergy tags</h2>
+            <p class="font-body text-[13px] leading-5 text-muted-teal">A match caps the score at 40.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" aria-pressed="true" class="min-h-[44px] px-4 rounded-full bg-deep-teal text-cream ring-2 ring-inset ring-tangerine font-label text-[14px] font-semibold inline-flex items-center gap-1.5"><svg aria-hidden="true" viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>Milk</span></button>
+            <button type="button" aria-pressed="false" class="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[14px] font-semibold text-deep-teal inline-flex items-center justify-center">Eggs</button>
+            <button type="button" aria-pressed="false" class="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[14px] font-semibold text-deep-teal inline-flex items-center justify-center">Fish</button>
+            <button type="button" aria-pressed="false" class="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[14px] font-semibold text-deep-teal inline-flex items-center justify-center">Crustaceans</button>
+            <button type="button" aria-pressed="true" class="min-h-[44px] px-4 rounded-full bg-deep-teal text-cream ring-2 ring-inset ring-tangerine font-label text-[14px] font-semibold inline-flex items-center gap-1.5"><svg aria-hidden="true" viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg><span>Tree Nuts</span></button>
+            <button type="button" aria-pressed="false" class="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[14px] font-semibold text-deep-teal inline-flex items-center justify-center">Peanuts</button>
+            <button type="button" aria-pressed="false" class="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[14px] font-semibold text-deep-teal inline-flex items-center justify-center">Wheat</button>
+            <button type="button" aria-pressed="false" class="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[14px] font-semibold text-deep-teal inline-flex items-center justify-center">Soybeans</button>
+            <button type="button" aria-pressed="false" class="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[14px] font-semibold text-deep-teal inline-flex items-center justify-center">Sesame</button>
+          </div>
+        </section>
+
+        <div class="pt-1 flex items-center gap-2 text-muted-teal">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="w-4 h-4 text-deep-teal shrink-0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+          <span class="font-body text-[14px] text-muted-teal">Your photo is not stored.</span>
+        </div>
+      </div>
+
+      <div class="p-6 pt-4 border-t border-[rgba(11,59,60,0.08)] flex flex-col gap-2 shrink-0">
+        <button type="button" disabled class="w-full min-h-[48px] rounded-full bg-sand border border-[rgba(11,59,60,0.2)] text-muted-teal font-label text-[18px] font-semibold inline-flex items-center justify-center cursor-not-allowed">
+          Save
+        </button>
+        <button type="button" class="w-full min-h-[44px] rounded-full font-label text-[15px] font-semibold text-deep-teal inline-flex items-center justify-center">
+          Sign Out
+        </button>
+      </div>
+    </aside>
+
+    <!-- Bottom Toast: Profile saved -->
+    <div role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60]">
+      <div class="min-h-[48px] px-6 py-2.5 rounded-full bg-deep-teal text-cream font-label text-[15px] font-semibold inline-flex items-center gap-2.5">
+        <svg aria-hidden="true" viewBox="0 0 24 24" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>
+        <span>Profile saved</span>
+      </div>
+    </div>
+  </div>
+
+
+</body></html>

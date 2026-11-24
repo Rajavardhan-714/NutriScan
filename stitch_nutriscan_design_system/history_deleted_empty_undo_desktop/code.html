@@ -1,0 +1,82 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>NutriScan — History Deleted Empty &amp; Undo (Desktop)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        'cream': '#FFF8EC',
+        'sand': '#F3E9D2',
+        'deep-teal': '#0B3B3C',
+        'muted-teal': '#1E4A48',
+        'tangerine': '#E4572E',
+        'leaf': '#6BBF59',
+        'honey-yellow': '#F2B134',
+      },
+      borderRadius: {
+        'inner': '16px',
+        'card': '28px',
+        'full': '9999px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'section-title-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'section-title': ['55px', { lineHeight: '60px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'card-title': ['20px', { lineHeight: '26px', letterSpacing: '-0.025em', fontWeight: '600' }],
+        'body-landing': ['17px', { lineHeight: '1.5', letterSpacing: '0px', fontWeight: '400' }],
+        'eyebrow': ['12px', { lineHeight: '16px', letterSpacing: '0.14em', fontWeight: '600' }],
+        'footer': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-cream text-deep-teal font-body antialiased selection:bg-tangerine selection:text-cream">
+  <div class="relative min-h-[1024px] min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen|||min-h-[1024px]===min-h-[100dvh]">
+    <div aria-hidden="true" class="fixed inset-0 bg-[#0B3B3C]/45 z-40"></div>
+
+    <aside role="dialog" aria-modal="true" aria-labelledby="history-del-empty-title" class="fixed inset-y-0 right-0 z-50 w-full max-w-[420px] bg-sand border-l border-[rgba(11,59,60,0.08)] rounded-l-[28px] flex flex-col">
+      <div class="p-6 pb-4 border-b border-[rgba(11,59,60,0.08)] flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-baseline gap-2.5">
+          <h1 id="history-del-empty-title" class="font-display text-[26px] leading-8 font-bold tracking-[-0.035em] text-deep-teal">History</h1>
+          <span class="font-body text-[14px] text-muted-teal tabular-nums">0 scans</span>
+        </div>
+        <button type="button" aria-label="Close history" class="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal inline-flex items-center justify-center shrink-0"><svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+      </div>
+
+      <div class="flex-1 px-8 py-12 flex flex-col items-center justify-center text-center gap-6">
+        <div class="w-28 h-28 rounded-[28px] bg-cream border border-[rgba(11,59,60,0.08)] flex items-center justify-center">
+          <svg aria-hidden="true" viewBox="0 0 72 72" class="w-16 h-16 text-deep-teal" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="14" y="12" width="34" height="44" rx="6"></rect>
+            <line x1="21" y1="22" x2="38" y2="22"></line>
+            <line x1="21" y1="29" x2="41" y2="29"></line>
+            <line x1="21" y1="36" x2="32" y2="36"></line>
+            <circle cx="46" cy="44" r="10" fill="#FFF8EC"></circle>
+            <line x1="53.5" y1="51.5" x2="60" y2="58"></line>
+          </svg>
+        </div>
+        <p class="font-body text-[17px] leading-[1.5] text-muted-teal max-w-[260px]">No scans yet. Your first scan will appear here.</p>
+        <a href="#scan" class="min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[19px] leading-6 font-semibold inline-flex items-center justify-center">Scan a label</a>
+      </div>
+    </aside>
+
+    <!-- Bottom Toast: Scan deleted. Undo -->
+    <div role="status" aria-live="polite" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] rounded-full bg-deep-teal text-cream px-5 py-2.5 flex items-center gap-4 border border-[rgba(255,248,236,0.15)]">
+      <span class="font-label text-[15px] font-medium">Scan deleted.</span>
+      <button type="button" class="min-h-[44px] px-2 font-label text-[15px] font-semibold text-cream underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine rounded-full">Undo</button>
+    </div>
+  </div>
+
+
+</body></html>

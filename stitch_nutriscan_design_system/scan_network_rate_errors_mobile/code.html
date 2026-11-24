@@ -1,0 +1,83 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>NutriScan — Scan Errors (Mobile)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        'cream': '#FFF8EC',
+        'sand': '#F3E9D2',
+        'deep-teal': '#0B3B3C',
+        'muted-teal': '#1E4A48',
+        'tangerine': '#E4572E',
+        'leaf': '#6BBF59',
+        'honey-yellow': '#F2B134',
+      },
+      borderRadius: {
+        'inner': '16px',
+        'card': '28px',
+        'full': '9999px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'section-title-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'section-title': ['55px', { lineHeight: '60px', letterSpacing: '-0.035em', fontWeight: '700' }],
+        'card-title': ['20px', { lineHeight: '26px', letterSpacing: '-0.025em', fontWeight: '600' }],
+        'body-landing': ['17px', { lineHeight: '1.5', letterSpacing: '0px', fontWeight: '400' }],
+        'eyebrow': ['12px', { lineHeight: '16px', letterSpacing: '0.14em', fontWeight: '600' }],
+        'footer': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+</head>
+<body class="bg-cream text-deep-teal font-body antialiased selection:bg-tangerine selection:text-cream">
+  <div class="min-h-[884px] min-h-[884px] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" data-stitch-vh="min-h-[884px]===min-h-screen|||min-h-[884px]===min-h-[100dvh]">
+    <header class="bg-cream border-b border-[rgba(11,59,60,0.08)]">
+      <div class="px-4 h-[72px] flex items-center justify-between gap-2">
+        <a href="#top" class="inline-flex items-center gap-2 min-h-[44px] rounded-full px-1 shrink-0"><svg aria-hidden="true" viewBox="0 0 24 24" class="w-6 h-6 text-deep-teal" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"></path><rect x="8" y="8" width="8" height="8" rx="1.5"></rect></svg><span class="font-display text-[20px] font-bold tracking-[-0.035em] text-deep-teal">NutriScan</span></a>
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="min-h-[44px] min-w-0 max-w-[84px] px-2.5 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] inline-flex items-center"><span class="font-label text-[13px] font-medium text-deep-teal truncate">priya.nair@fastmail.com</span></span>
+          <button type="button" class="min-h-[44px] px-3 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] font-semibold inline-flex items-center justify-center shrink-0 whitespace-nowrap">Sign Out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full px-4 py-6 flex flex-col gap-5">
+      <h1 class="font-display text-section-title-mobile text-deep-teal">Scan a label</h1>
+
+      <div class="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-5 flex flex-col gap-3.5">
+        <div role="alert" class="bg-cream border border-[rgba(11,59,60,0.08)] border-l-4 border-l-tangerine rounded-[16px] p-4 flex flex-col items-start gap-3">
+          <div class="flex items-start gap-2.5">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5 text-tangerine shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><circle cx="12" cy="16" r="0.5" fill="currentColor"></circle></svg>
+            <p class="font-body text-[15px] font-medium text-deep-teal">Connection lost. Your scan didn&#39;t finish.</p>
+          </div>
+          <button type="button" class="min-h-[44px] px-5 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[14px] font-semibold inline-flex items-center justify-center">Try again</button>
+        </div>
+
+        <div role="alert" class="bg-cream border border-[rgba(11,59,60,0.08)] border-l-4 border-l-tangerine rounded-[16px] p-4 flex items-start gap-2.5">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5 text-tangerine shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><circle cx="12" cy="16" r="0.5" fill="currentColor"></circle></svg>
+          <p class="font-body text-[15px] font-medium text-deep-teal">The analyzer is busy. Try again in a moment.</p>
+        </div>
+
+        <div role="alert" class="bg-cream border border-[rgba(11,59,60,0.08)] border-l-4 border-l-tangerine rounded-[16px] p-4 flex items-start gap-2.5">
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="w-5 h-5 text-tangerine shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="12"></line><circle cx="12" cy="16" r="0.5" fill="currentColor"></circle></svg>
+          <p class="font-body text-[15px] font-medium text-deep-teal">You&#39;ve scanned a lot in a short time. Please wait a minute.</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+
+</body></html>
