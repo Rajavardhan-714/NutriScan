@@ -5,7 +5,12 @@ import { ParsedItem, PipelineStage, ScanResult } from './types';
 import { API_BASE_URL as API_BASE } from './config';
 import { apiFetch } from '@/lib/apiFetch';
 
-export function useScanStream() {
+export interface UseScanStreamOptions {
+  onScan401?: () => void;
+  onScanNon401Error?: () => void;
+}
+
+export function useScanStream(options?: UseScanStreamOptions) {
   const [stage, setStage] = useState<PipelineStage>('idle');
   const [scanId, setScanId] = useState<string | null>(null);
   const [rawText, setRawText] = useState<string>('');
@@ -43,15 +48,18 @@ export function useScanStream() {
       setErrorMessage('File size exceeds 10 MB limit.');
       setStage('error');
       setIsProcessing(false);
+      options?.onScanNon401Error?.();
       return;
     }
     if (!['image/jpeg', 'image/png', 'image/jpg'].includes(file.type)) {
       setErrorMessage('Unsupported file format. Please upload a JPG or PNG image.');
       setStage('error');
       setIsProcessing(false);
+      options?.onScanNon401Error?.();
       return;
     }
 
+    let is401 = false;
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -64,8 +72,11 @@ export function useScanStream() {
 
       if (!uploadRes.ok) {
         if (uploadRes.status === 401) {
+          is401 = true;
+          options?.onScan401?.();
           throw new Error('Please sign in to analyze food labels.');
         }
+        options?.onScanNon401Error?.();
         const errorData = await uploadRes.json().catch(() => ({}));
         throw new Error(errorData.detail || `Upload failed: ${uploadRes.status}`);
       }
@@ -83,8 +94,11 @@ export function useScanStream() {
 
       if (!response.ok || !response.body) {
         if (response.status === 401) {
+          is401 = true;
+          options?.onScan401?.();
           throw new Error('Please sign in to view streaming analysis.');
         }
+        options?.onScanNon401Error?.();
         throw new Error(`Streaming failed with status: ${response.status}`);
       }
 
@@ -126,6 +140,7 @@ export function useScanStream() {
               setRetakeMessage(data.message);
               setStage('retake_prompt');
               setIsProcessing(false);
+              options?.onScanNon401Error?.();
               return;
             } else if (eventName === 'ingredients_parsed') {
               setParsedItems(data.items || []);
@@ -146,6 +161,7 @@ export function useScanStream() {
               setErrorMessage(data.detail || 'An error occurred during scanning');
               setStage('error');
               setIsProcessing(false);
+              options?.onScanNon401Error?.();
             }
           } catch {
             // Ignore malformed JSON chunks
@@ -157,6 +173,9 @@ export function useScanStream() {
         setErrorMessage((err as Error).message || 'Failed to analyze label.');
         setStage('error');
         setIsProcessing(false);
+        if (!is401) {
+          options?.onScanNon401Error?.();
+        }
       }
     }
   }, [reset]);

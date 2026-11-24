@@ -22,6 +22,17 @@ export default function Home() {
   const [hasPendingRetry, setHasPendingRetry] = useState(false);
   const [hasPendingFile, setHasPendingFile] = useState(false);
 
+  const handleScan401 = useCallback(() => {
+    scanHad401Ref.current = true;
+  }, []);
+
+  const handleScanNon401Error = useCallback(() => {
+    pendingFileRef.current = null;
+    scanHad401Ref.current = false;
+    setHasPendingRetry(false);
+    setHasPendingFile(false);
+  }, []);
+
   const {
     stage,
     rawText,
@@ -36,7 +47,10 @@ export default function Home() {
     undoPatch,
     loadScanDetails,
     reset,
-  } = useScanStream();
+  } = useScanStream({
+    onScan401: handleScan401,
+    onScanNon401Error: handleScanNon401Error,
+  });
 
   // Clear pending file and 401 flag on scan success
   useEffect(() => {
@@ -47,17 +61,6 @@ export default function Home() {
       setHasPendingFile(false);
     }
   }, [scanResult]);
-
-  // When a 401 auth:required event happens, set the flag only if a scan had a held file
-  useEffect(() => {
-    const handleAuthRequired = () => {
-      if (pendingFileRef.current) {
-        scanHad401Ref.current = true;
-      }
-    };
-    window.addEventListener('auth:required', handleAuthRequired);
-    return () => window.removeEventListener('auth:required', handleAuthRequired);
-  }, []);
 
   // Key off signInSuccessCount increment from AuthProvider:
   // Shows Retry banner ONLY when:

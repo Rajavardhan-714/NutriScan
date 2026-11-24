@@ -14,6 +14,10 @@ function DevGuard({ children }: { children: React.ReactNode }) {
 
 type PreviewState =
   | 'all'
+  | 'header_signed_in_desktop'
+  | 'header_signed_in_mobile'
+  | 'scan_progress_desktop'
+  | 'scan_progress_mobile'
   | 'unreadable'
   | 'file_size'
   | 'file_type'
@@ -34,22 +38,26 @@ function PreviewContent() {
   const stateParam = searchParams.get('state') as PreviewState | null;
   const [selectedState, setSelectedState] = useState<PreviewState>(stateParam || 'all');
 
-  const states: { id: PreviewState; label: string; group: 'Scanner' | 'Auth' }[] = [
-    { id: 'all', label: 'All States', group: 'Scanner' },
-    { id: 'unreadable', label: 'Unreadable Label', group: 'Scanner' },
-    { id: 'file_size', label: 'File Too Large', group: 'Scanner' },
-    { id: 'file_type', label: 'Invalid File Format', group: 'Scanner' },
-    { id: 'camera_fallback', label: 'Camera Fallback', group: 'Scanner' },
-    { id: 'connection_lost', label: 'Connection Lost', group: 'Scanner' },
-    { id: 'server_busy', label: 'Server Busy', group: 'Scanner' },
-    { id: 'rate_limited', label: 'Rate Limited Scans', group: 'Scanner' },
-    { id: 'session_expired_file', label: 'Session Expired (With File)', group: 'Auth' },
-    { id: 'session_expired_no_file', label: 'Session Expired (No File)', group: 'Auth' },
-    { id: 'signin_error', label: 'Sign-In Error', group: 'Auth' },
-    { id: 'confirmation_sent', label: 'Confirmation Sent', group: 'Auth' },
-    { id: 'resend_countdown', label: 'Resend Countdown', group: 'Auth' },
-    { id: 'weak_password', label: 'Weak Password', group: 'Auth' },
-    { id: 'too_many_attempts', label: 'Too Many Attempts', group: 'Auth' },
+  const states: { id: PreviewState; label: string; group: 'Header & Progress' | 'Scanner' | 'Auth' }[] = [
+    { id: 'all', label: 'All States', group: 'Header & Progress' },
+    { id: 'header_signed_in_desktop', label: 'Screen 3: Signed-In Header (Desktop)', group: 'Header & Progress' },
+    { id: 'header_signed_in_mobile', label: 'Screen 4: Signed-In Header (Mobile)', group: 'Header & Progress' },
+    { id: 'scan_progress_desktop', label: 'Screen 5: Scan Progress + Cancel (Desktop)', group: 'Header & Progress' },
+    { id: 'scan_progress_mobile', label: 'Screen 6: Scan Progress + Cancel (Mobile)', group: 'Header & Progress' },
+    { id: 'unreadable', label: 'Screen 7/8: Unreadable Label', group: 'Scanner' },
+    { id: 'file_size', label: 'Screen 9/10: File Too Large', group: 'Scanner' },
+    { id: 'file_type', label: 'Screen 9/10: Invalid File Format', group: 'Scanner' },
+    { id: 'camera_fallback', label: 'Screen 9/10: Camera Fallback Notice', group: 'Scanner' },
+    { id: 'connection_lost', label: 'Screen 11/12: Connection Lost', group: 'Scanner' },
+    { id: 'server_busy', label: 'Screen 11/12: Server Busy', group: 'Scanner' },
+    { id: 'rate_limited', label: 'Screen 11/12: Rate Limited Scans', group: 'Scanner' },
+    { id: 'session_expired_file', label: 'Screen 20/21: Session Expired (With File)', group: 'Auth' },
+    { id: 'session_expired_no_file', label: 'Screen 20/21: Session Expired (No File)', group: 'Auth' },
+    { id: 'signin_error', label: 'Screen 16/17: Sign-In Error', group: 'Auth' },
+    { id: 'confirmation_sent', label: 'Screen 18/19: Confirmation Sent', group: 'Auth' },
+    { id: 'resend_countdown', label: 'Screen 22/23: Resend Countdown', group: 'Auth' },
+    { id: 'weak_password', label: 'Screen 18: Weak Password Error', group: 'Auth' },
+    { id: 'too_many_attempts', label: 'Screen 22/23: Too Many Attempts', group: 'Auth' },
   ];
 
   const show = (id: PreviewState) => selectedState === 'all' || selectedState === id;
@@ -92,6 +100,168 @@ function PreviewContent() {
 
       {/* Main Preview Container */}
       <main className="max-w-[1120px] mx-auto flex flex-col gap-12">
+        {/* ===================== HEADER & PROGRESS STATES ===================== */}
+
+        {/* Screen 3: Signed-In Header (Desktop) */}
+        {show('header_signed_in_desktop') && (
+          <section className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 3: Home Signed In Header (Desktop - 1440px)
+            </h2>
+            <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 w-full">
+              <header className="bg-cream border border-[rgba(11,59,60,0.08)] rounded-inner px-8 h-[72px] flex items-center justify-between">
+                <div className="inline-flex items-center gap-2.5">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="w-6 h-6 text-deep-teal" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+                    <rect x="8" y="8" width="8" height="8" rx="1.5" />
+                  </svg>
+                  <span className="font-display text-[20px] font-bold tracking-[-0.035em] text-deep-teal">NutriScan</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button type="button" aria-label="Scan history" className="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal inline-flex items-center justify-center">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                      <path d="M3 3v5h5" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                  </button>
+                  <span className="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] inline-flex items-center font-label text-[14px] font-medium text-deep-teal">
+                    priya.nair@fastmail.com
+                  </span>
+                  <button type="button" className="min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[14px] font-semibold inline-flex items-center justify-center">
+                    Sign Out
+                  </button>
+                </div>
+              </header>
+            </div>
+          </section>
+        )}
+
+        {/* Screen 4: Signed-In Header (Mobile) */}
+        {show('header_signed_in_mobile') && (
+          <section className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 4: Home Signed In Header (Mobile - 375px)
+            </h2>
+            <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 max-w-[420px] mx-auto w-full">
+              <header className="bg-cream border border-[rgba(11,59,60,0.08)] rounded-inner px-4 h-[72px] flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-2 shrink-0">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="w-6 h-6 text-deep-teal" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
+                    <rect x="8" y="8" width="8" height="8" rx="1.5" />
+                  </svg>
+                  <span className="font-display text-[20px] font-bold tracking-[-0.035em] text-deep-teal">NutriScan</span>
+                </div>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <button type="button" aria-label="Scan history" className="w-[44px] h-[44px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal inline-flex items-center justify-center shrink-0">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                      <path d="M3 3v5h5" />
+                      <path d="M12 7v5l3 2" />
+                    </svg>
+                  </button>
+                  <span className="min-h-[44px] min-w-0 max-w-[84px] px-2.5 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] inline-flex items-center">
+                    <span className="font-label text-[13px] font-medium text-deep-teal truncate">priya.nair@fastmail.com</span>
+                  </span>
+                  <button type="button" className="min-h-[44px] px-3 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[13px] font-semibold inline-flex items-center justify-center shrink-0 whitespace-nowrap">
+                    Sign Out
+                  </button>
+                </div>
+              </header>
+            </div>
+          </section>
+        )}
+
+        {/* Screen 5: Scan Progress + Cancel (Desktop) */}
+        {show('scan_progress_desktop') && (
+          <section className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 5: Scan In Progress with Cancel (Desktop - 1440px)
+            </h2>
+            <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-7 max-w-2xl mx-auto w-full">
+              <div className="rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] p-6 flex flex-col gap-4">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-[20px] font-bold tracking-[-0.035em] text-deep-teal">Reading your label</span>
+                  <span className="font-label text-[13px] font-semibold text-muted-teal tabular-nums">Step 2 of 3</span>
+                </div>
+
+                <ol className="flex flex-col gap-3 pt-1">
+                  <li className="flex items-center gap-3">
+                    <span className="w-7 h-7 rounded-full bg-leaf/20 border border-leaf text-deep-teal inline-flex items-center justify-center shrink-0">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4 text-leaf" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 6 9 17l-5-5" />
+                      </svg>
+                    </span>
+                    <span className="font-label text-[15px] font-semibold text-deep-teal">Photograph the label</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <span className="w-7 h-7 rounded-full bg-sand border-2 border-tangerine inline-flex items-center justify-center shrink-0">
+                      <span className="w-2 h-2 rounded-full bg-tangerine" />
+                    </span>
+                    <span className="font-label text-[15px] font-bold text-deep-teal">Rules score each ingredient, 0 to 100</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <span className="w-7 h-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-muted-teal inline-flex items-center justify-center shrink-0 font-label text-[12px] font-semibold tabular-nums">
+                      3
+                    </span>
+                    <span className="font-label text-[15px] font-medium text-muted-teal">The AI explains flags. It never scores.</span>
+                  </li>
+                </ol>
+
+                <div className="pt-2">
+                  <button type="button" className="min-h-[44px] px-6 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] font-semibold inline-flex items-center justify-center hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Screen 6: Scan Progress + Cancel (Mobile) */}
+        {show('scan_progress_mobile') && (
+          <section className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 6: Scan In Progress with Cancel (Mobile - 375px)
+            </h2>
+            <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-5 max-w-[420px] mx-auto w-full">
+              <div className="rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] p-5 flex flex-col gap-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-[20px] font-bold tracking-[-0.035em] text-deep-teal">Reading your label</span>
+                  <span className="font-label text-[12px] font-semibold text-muted-teal tabular-nums shrink-0">Step 2 of 3</span>
+                </div>
+
+                <ol className="flex flex-col gap-3">
+                  <li className="flex items-center gap-3">
+                    <span className="w-7 h-7 rounded-full bg-leaf/20 border border-leaf text-deep-teal inline-flex items-center justify-center shrink-0">
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4 text-leaf" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 6 9 17l-5-5" />
+                      </svg>
+                    </span>
+                    <span className="font-label text-[15px] font-semibold text-deep-teal">Photograph the label</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <span className="w-7 h-7 rounded-full bg-sand border-2 border-tangerine inline-flex items-center justify-center shrink-0">
+                      <span className="w-2 h-2 rounded-full bg-tangerine" />
+                    </span>
+                    <span className="font-label text-[15px] font-bold text-deep-teal">Rules score each ingredient, 0 to 100</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <span className="w-7 h-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-muted-teal inline-flex items-center justify-center shrink-0 font-label text-[12px] font-semibold tabular-nums">
+                      3
+                    </span>
+                    <span className="font-label text-[15px] font-medium text-muted-teal">The AI explains flags. It never scores.</span>
+                  </li>
+                </ol>
+
+                <button type="button" className="w-full min-h-[44px] px-6 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] font-semibold inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine">
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* ===================== SCANNER STATES ===================== */}
 
         {/* 1. Unreadable Label */}
