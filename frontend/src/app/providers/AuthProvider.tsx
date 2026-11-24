@@ -21,6 +21,7 @@ export interface AuthContextType {
   signOut: () => Promise<void>;
   getToken: () => Promise<string | null>;
   resendEmailConfirmation: (email: string) => Promise<{ error: Error | null }>;
+  signInSuccessCount: number;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -32,6 +33,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
   const [authSheetOpen, setAuthSheetOpenState] = useState(false);
   const [authReason, setAuthReason] = useState<string | null>(null);
+  const [signInSuccessCount, setSignInSuccessCount] = useState(0);
 
   const setAuthSheetOpen = (open: boolean, reason?: string | null) => {
     setAuthSheetOpenState(open);
@@ -68,10 +70,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     // Listen for 401 unauthorized events dispatched by apiFetch
-    const handleAuthRequired = () => {
+    const handleAuthRequired = (e: Event) => {
+      const customEvent = e as CustomEvent<{ reason?: string }>;
       if (mounted) {
         setAuthSheetOpenState(true);
-        setAuthReason('session_expired');
+        setAuthReason(customEvent.detail?.reason || 'session_expired');
       }
     };
 
@@ -89,6 +92,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) {
       return { error, code: (error as { code?: string }).code };
     }
+    setSignInSuccessCount((prev) => prev + 1);
     setAuthSheetOpenState(false);
     setAuthReason(null);
     return { error: null };
@@ -110,6 +114,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (data.user && !data.session) {
       return { error: null, requiresConfirmation: true };
     }
+    setSignInSuccessCount((prev) => prev + 1);
     setAuthSheetOpenState(false);
     setAuthReason(null);
     return { error: null };
@@ -154,8 +159,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       signOut,
       getToken,
       resendEmailConfirmation,
+      signInSuccessCount,
     }),
-    [user, session, isLoading, authSheetOpen, authReason]
+    [user, session, isLoading, authSheetOpen, authReason, signInSuccessCount]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

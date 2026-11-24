@@ -46,7 +46,9 @@ export async function apiFetch(input: RequestInfo | URL, init?: ApiFetchOptions)
 
   if (response.status === 401 && !skipAuthRedirect) {
     if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('auth:required'));
+      window.dispatchEvent(
+        new CustomEvent('auth:required', { detail: { reason: 'session_expired' } })
+      );
     }
   }
 

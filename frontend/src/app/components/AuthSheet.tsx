@@ -144,13 +144,11 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({ hasPendingFile = false }) 
       maxWidthClass="md:w-[420px]"
     >
       <div className="flex flex-col gap-4">
-        {/* Session Expired Reassurance Notice */}
+        {/* Top Session-Expired Banner from Stitch */}
         {authReason === 'session_expired' && (
-          <p className="font-body text-[14px] text-muted-teal -mt-2">
-            {hasPendingFile
-              ? 'Your photo is kept so you can retry.'
-              : 'Your session expired. Sign in to continue.'}
-          </p>
+          <Alert variant="tangerine">
+            Your session expired. Sign in to continue.
+          </Alert>
         )}
 
         {/* Tab Toggle: Sign In vs Create Account */}
@@ -196,6 +194,13 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({ hasPendingFile = false }) 
             Create Account
           </button>
         </div>
+
+        {/* Subtitle note from Stitch when a photo is kept */}
+        {authReason === 'session_expired' && hasPendingFile && (
+          <p className="font-body text-[14px] text-muted-teal -mt-2">
+            Your photo is kept so you can retry.
+          </p>
+        )}
 
         {/* Error / Alert Banners */}
         {errorCode === 'email_not_confirmed' && (

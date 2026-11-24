@@ -12,13 +12,13 @@ import { useAuth } from './providers/AuthProvider';
 import { useScanStream } from './useScanStream';
 
 export default function Home() {
-  const { user, signOut, setAuthSheetOpen } = useAuth();
+  const { user, signOut, setAuthSheetOpen, signInSuccessCount } = useAuth();
   const [profileOpen, setProfileOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   // Holds the selected File in a React ref in memory only (never localStorage, sessionStorage, IndexedDB, or cache).
   const pendingFileRef = useRef<File | null>(null);
   const scanHad401Ref = useRef(false);
-  const prevUserIdRef = useRef<string | undefined>(user?.id);
+  const prevSignInCountRef = useRef(signInSuccessCount);
   const [hasPendingRetry, setHasPendingRetry] = useState(false);
   const [hasPendingFile, setHasPendingFile] = useState(false);
 
@@ -59,18 +59,21 @@ export default function Home() {
     return () => window.removeEventListener('auth:required', handleAuthRequired);
   }, []);
 
-  // Key off user?.id: show Retry scan ONLY when transitioning to authenticated
-  // (user?.id changes from undefined to defined) AND a file is held AND 401 fired for that scan.
-  // Token refreshes or re-renders do NOT re-trigger this.
+  // Key off signInSuccessCount increment from AuthProvider:
+  // Shows Retry banner ONLY when:
+  // 1. signInSuccessCount increments from a successful signIn or session-granting signUp
+  // 2. A file is held in pendingFileRef
+  // 3. scanHad401Ref is true (401 occurred for that scan)
+  // Token refreshes, tab refocus, and non-401 failures do NOT increment signInSuccessCount.
   useEffect(() => {
-    const prevId = prevUserIdRef.current;
-    const currentId = user?.id;
-    prevUserIdRef.current = currentId;
-
-    if (!prevId && currentId && pendingFileRef.current && scanHad401Ref.current) {
-      setHasPendingRetry(true);
+    if (signInSuccessCount > prevSignInCountRef.current) {
+      prevSignInCountRef.current = signInSuccessCount;
+      if (pendingFileRef.current && scanHad401Ref.current) {
+        setHasPendingRetry(true);
+        scanHad401Ref.current = false;
+      }
     }
-  }, [user?.id]);
+  }, [signInSuccessCount]);
 
   // Clear pending file, 401 flag, and retry state on sign-out
   useEffect(() => {

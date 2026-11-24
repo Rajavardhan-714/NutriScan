@@ -243,12 +243,22 @@ function PreviewContent() {
               Screen 20/21: Session Expired (With Photo Kept)
             </h2>
             <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 max-w-[420px] mx-auto w-full flex flex-col gap-4">
-              <Alert variant="honey-yellow" action={<button type="button" className="font-label text-[13px] font-bold text-cream bg-tangerine px-4 py-1.5 rounded-full shadow-sm">Retry scan</button>}>
-                Your photo is kept so you can retry.
+              <Alert variant="tangerine">
+                Your session expired. Sign in to continue.
               </Alert>
-              <p className="font-body text-[14px] text-muted-teal">
+              <div className="p-1 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] flex">
+                <span className="flex-1 py-1.5 text-center text-[13px] font-semibold bg-deep-teal text-cream rounded-full">Sign In</span>
+                <span className="flex-1 py-1.5 text-center text-[13px] font-semibold text-deep-teal">Create Account</span>
+              </div>
+              <p className="font-body text-[14px] text-muted-teal -mt-2">
                 Your photo is kept so you can retry.
               </p>
+              <div className="pt-2 border-t border-[rgba(11,59,60,0.08)]">
+                <p className="text-xs text-muted-teal mb-2 font-medium">Home Page Retry Banner (After re-sign in):</p>
+                <Alert variant="honey-yellow" action={<button type="button" className="font-label text-[13px] font-bold text-cream bg-tangerine px-4 py-1.5 rounded-full shadow-sm">Retry scan</button>}>
+                  Your photo is kept so you can retry.
+                </Alert>
+              </div>
             </div>
           </section>
         )}
@@ -260,9 +270,13 @@ function PreviewContent() {
               Screen 20/21: Session Expired (No Photo Kept - History/Profile 401)
             </h2>
             <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 max-w-[420px] mx-auto w-full flex flex-col gap-4">
-              <p className="font-body text-[14px] text-muted-teal">
+              <Alert variant="tangerine">
                 Your session expired. Sign in to continue.
-              </p>
+              </Alert>
+              <div className="p-1 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] flex">
+                <span className="flex-1 py-1.5 text-center text-[13px] font-semibold bg-deep-teal text-cream rounded-full">Sign In</span>
+                <span className="flex-1 py-1.5 text-center text-[13px] font-semibold text-deep-teal">Create Account</span>
+              </div>
             </div>
           </section>
         )}
