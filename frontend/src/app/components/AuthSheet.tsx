@@ -5,7 +5,11 @@ import { useAuth } from '../providers/AuthProvider';
 import { DrawerSheet } from './ui/DrawerSheet';
 import { Alert } from './ui/Alert';
 
-export const AuthSheet: React.FC = () => {
+export interface AuthSheetProps {
+  hasPendingFile?: boolean;
+}
+
+export const AuthSheet: React.FC<AuthSheetProps> = ({ hasPendingFile = false }) => {
   const {
     authSheetOpen,
     authReason,
@@ -143,7 +147,9 @@ export const AuthSheet: React.FC = () => {
         {/* Session Expired Reassurance Notice */}
         {authReason === 'session_expired' && (
           <p className="font-body text-[14px] text-muted-teal -mt-2">
-            Your photo is kept so you can retry.
+            {hasPendingFile
+              ? 'Your photo is kept so you can retry.'
+              : 'Your session expired. Sign in to continue.'}
           </p>
         )}
 

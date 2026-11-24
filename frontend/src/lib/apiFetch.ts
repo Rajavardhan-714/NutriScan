@@ -32,18 +32,19 @@ export async function apiFetch(input: RequestInfo | URL, init?: ApiFetchOptions)
     console.error('Failed to get Supabase session in apiFetch:', err);
   }
 
-  const headers = new Headers(init?.headers || {});
+  const { skipAuthRedirect, ...fetchInit } = init || {};
+  const headers = new Headers(fetchInit.headers || {});
 
   if (token && !headers.has('Authorization')) {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
   const response = await fetch(input, {
-    ...init,
+    ...fetchInit,
     headers,
   });
 
-  if (response.status === 401 && !init?.skipAuthRedirect) {
+  if (response.status === 401 && !skipAuthRedirect) {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('auth:required'));
     }

@@ -17,7 +17,10 @@ export default function Home() {
   const [historyOpen, setHistoryOpen] = useState(false);
   // Holds the selected File in a React ref in memory only (never localStorage, sessionStorage, IndexedDB, or cache).
   const pendingFileRef = useRef<File | null>(null);
+  const scanHad401Ref = useRef(false);
+  const prevUserIdRef = useRef<string | undefined>(user?.id);
   const [hasPendingRetry, setHasPendingRetry] = useState(false);
+  const [hasPendingFile, setHasPendingFile] = useState(false);
 
   const {
     stage,
@@ -35,37 +38,47 @@ export default function Home() {
     reset,
   } = useScanStream();
 
-  // Clear pending file on scan success
+  // Clear pending file and 401 flag on scan success
   useEffect(() => {
     if (scanResult) {
       pendingFileRef.current = null;
+      scanHad401Ref.current = false;
       setHasPendingRetry(false);
+      setHasPendingFile(false);
     }
   }, [scanResult]);
 
-  // When a 401 auth:required event happens, retain the file in pendingFileRef for retry
+  // When a 401 auth:required event happens, set the flag only if a scan had a held file
   useEffect(() => {
     const handleAuthRequired = () => {
       if (pendingFileRef.current) {
-        setHasPendingRetry(true);
+        scanHad401Ref.current = true;
       }
     };
     window.addEventListener('auth:required', handleAuthRequired);
     return () => window.removeEventListener('auth:required', handleAuthRequired);
   }, []);
 
-  // After successful sign-in, if a file was retained from a session-expired scan, enable the "Retry scan" action
+  // Key off user?.id: show Retry scan ONLY when transitioning to authenticated
+  // (user?.id changes from undefined to defined) AND a file is held AND 401 fired for that scan.
+  // Token refreshes or re-renders do NOT re-trigger this.
   useEffect(() => {
-    if (user && pendingFileRef.current) {
+    const prevId = prevUserIdRef.current;
+    const currentId = user?.id;
+    prevUserIdRef.current = currentId;
+
+    if (!prevId && currentId && pendingFileRef.current && scanHad401Ref.current) {
       setHasPendingRetry(true);
     }
-  }, [user]);
+  }, [user?.id]);
 
-  // Clear pending file and reset scan state on sign-out
+  // Clear pending file, 401 flag, and retry state on sign-out
   useEffect(() => {
     const handleSignedOut = () => {
       pendingFileRef.current = null;
+      scanHad401Ref.current = false;
       setHasPendingRetry(false);
+      setHasPendingFile(false);
       setProfileOpen(false);
       setHistoryOpen(false);
       reset();
@@ -77,27 +90,34 @@ export default function Home() {
 
   const handleScan = useCallback((file: File) => {
     pendingFileRef.current = file;
+    scanHad401Ref.current = false;
     setHasPendingRetry(false);
+    setHasPendingFile(true);
     startScan(file);
   }, [startScan]);
 
   const handleNewFileChosen = useCallback((file: File) => {
     pendingFileRef.current = file;
+    scanHad401Ref.current = false;
     setHasPendingRetry(false);
+    setHasPendingFile(true);
   }, []);
 
   const handleRetryScan = useCallback(() => {
     if (pendingFileRef.current) {
       const fileToRetry = pendingFileRef.current;
+      scanHad401Ref.current = false;
       setHasPendingRetry(false);
       startScan(fileToRetry);
     }
   }, [startScan]);
 
-  // Clear pending file when user cancels or resets
+  // Clear pending file and 401 flag when user cancels or resets
   const handleCancel = useCallback(() => {
     pendingFileRef.current = null;
+    scanHad401Ref.current = false;
     setHasPendingRetry(false);
+    setHasPendingFile(false);
     reset();
   }, [reset]);
 
@@ -196,7 +216,7 @@ export default function Home() {
       <HistoryDrawer isOpen={historyOpen} onClose={() => setHistoryOpen(false)} onSelectScan={loadScanDetails} />
 
       {/* Apple HIG Auth Sheet */}
-      <AuthSheet />
+      <AuthSheet hasPendingFile={hasPendingFile} />
     </div>
   );
 }

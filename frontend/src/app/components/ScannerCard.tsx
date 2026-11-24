@@ -281,7 +281,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
                 </button>
               }
             >
-              Your photo was kept. Click Retry scan to continue.
+              Your photo is kept so you can retry.
             </Alert>
           )}
 
