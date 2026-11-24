@@ -38,6 +38,12 @@ function PreviewContent() {
   const stateParam = searchParams.get('state') as PreviewState | null;
   const [selectedState, setSelectedState] = useState<PreviewState>(stateParam || 'all');
 
+  React.useEffect(() => {
+    if (stateParam) {
+      setSelectedState(stateParam);
+    }
+  }, [stateParam]);
+
   const states: { id: PreviewState; label: string; group: 'Header & Progress' | 'Scanner' | 'Auth' }[] = [
     { id: 'all', label: 'All States', group: 'Header & Progress' },
     { id: 'header_signed_in_desktop', label: 'Screen 3: Signed-In Header (Desktop)', group: 'Header & Progress' },
@@ -53,10 +59,10 @@ function PreviewContent() {
     { id: 'rate_limited', label: 'Screen 11/12: Rate Limited Scans', group: 'Scanner' },
     { id: 'session_expired_file', label: 'Screen 20/21: Session Expired (With File)', group: 'Auth' },
     { id: 'session_expired_no_file', label: 'Screen 20/21: Session Expired (No File)', group: 'Auth' },
-    { id: 'signin_error', label: 'Screen 16/17: Sign-In Error', group: 'Auth' },
-    { id: 'confirmation_sent', label: 'Screen 18/19: Confirmation Sent', group: 'Auth' },
-    { id: 'resend_countdown', label: 'Screen 22/23: Resend Countdown', group: 'Auth' },
-    { id: 'weak_password', label: 'Screen 18: Weak Password Error', group: 'Auth' },
+    { id: 'signin_error', label: 'Screen 16: Sign-In Error', group: 'Auth' },
+    { id: 'confirmation_sent', label: 'Screen 17: Confirmation Sent', group: 'Auth' },
+    { id: 'resend_countdown', label: 'Screen 18/19: Resend Countdown', group: 'Auth' },
+    { id: 'weak_password', label: 'Screen 22/23: Weak Password Error', group: 'Auth' },
     { id: 'too_many_attempts', label: 'Screen 22/23: Too Many Attempts', group: 'Auth' },
   ];
 
@@ -83,9 +89,16 @@ function PreviewContent() {
         {/* State Selector Tabs */}
         <nav aria-label="Preview states" className="flex flex-wrap gap-2 mt-4">
           {states.map((s) => (
-            <button
+            <a
               key={s.id}
-              onClick={() => setSelectedState(s.id)}
+              href={s.id === 'all' ? '/dev-preview' : `/dev-preview#${s.id}`}
+              onClick={(e) => {
+                if (selectedState !== 'all' && s.id !== 'all') {
+                  setSelectedState(s.id);
+                } else if (s.id === 'all') {
+                  setSelectedState('all');
+                }
+              }}
               className={`px-3 py-1.5 rounded-full text-[13px] font-semibold transition-colors cursor-pointer ${
                 selectedState === s.id
                   ? 'bg-deep-teal text-cream'
@@ -93,7 +106,7 @@ function PreviewContent() {
               }`}
             >
               {s.label}
-            </button>
+            </a>
           ))}
         </nav>
       </header>
@@ -104,7 +117,7 @@ function PreviewContent() {
 
         {/* Screen 3: Signed-In Header (Desktop) */}
         {show('header_signed_in_desktop') && (
-          <section className="flex flex-col gap-2">
+          <section id="header_signed_in_desktop" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 3: Home Signed In Header (Desktop - 1440px)
             </h2>
@@ -139,7 +152,7 @@ function PreviewContent() {
 
         {/* Screen 4: Signed-In Header (Mobile) */}
         {show('header_signed_in_mobile') && (
-          <section className="flex flex-col gap-2">
+          <section id="header_signed_in_mobile" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 4: Home Signed In Header (Mobile - 375px)
             </h2>
@@ -174,7 +187,7 @@ function PreviewContent() {
 
         {/* Screen 5: Scan Progress + Cancel (Desktop) */}
         {show('scan_progress_desktop') && (
-          <section className="flex flex-col gap-2">
+          <section id="scan_progress_desktop" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 5: Scan In Progress with Cancel (Desktop - 1440px)
             </h2>
@@ -220,7 +233,7 @@ function PreviewContent() {
 
         {/* Screen 6: Scan Progress + Cancel (Mobile) */}
         {show('scan_progress_mobile') && (
-          <section className="flex flex-col gap-2">
+          <section id="scan_progress_mobile" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 6: Scan In Progress with Cancel (Mobile - 375px)
             </h2>
@@ -266,7 +279,7 @@ function PreviewContent() {
 
         {/* 1. Unreadable Label */}
         {show('unreadable') && (
-          <section className="flex flex-col gap-2">
+          <section id="unreadable" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 7/8: Unreadable Label (retake_prompt)
             </h2>
@@ -302,7 +315,7 @@ function PreviewContent() {
 
         {/* 2. File Too Large */}
         {show('file_size') && (
-          <section className="flex flex-col gap-2">
+          <section id="file_size" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 9/10: File Too Large Error (&gt; 10 MB)
             </h2>
@@ -316,7 +329,7 @@ function PreviewContent() {
 
         {/* 3. Invalid File Format */}
         {show('file_type') && (
-          <section className="flex flex-col gap-2">
+          <section id="file_type" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 9/10: Unsupported File Type Error
             </h2>
@@ -330,7 +343,7 @@ function PreviewContent() {
 
         {/* 4. Camera Fallback */}
         {show('camera_fallback') && (
-          <section className="flex flex-col gap-2">
+          <section id="camera_fallback" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 9/10: Camera Fallback to Upload Image
             </h2>
@@ -350,7 +363,7 @@ function PreviewContent() {
 
         {/* 5. Connection Lost */}
         {show('connection_lost') && (
-          <section className="flex flex-col gap-2">
+          <section id="connection_lost" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 11/12: Connection Lost Error
             </h2>
@@ -371,7 +384,7 @@ function PreviewContent() {
 
         {/* 6. Server Busy */}
         {show('server_busy') && (
-          <section className="flex flex-col gap-2">
+          <section id="server_busy" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 11/12: Server Busy Error
             </h2>
@@ -392,7 +405,7 @@ function PreviewContent() {
 
         {/* 7. Rate Limited */}
         {show('rate_limited') && (
-          <section className="flex flex-col gap-2">
+          <section id="rate_limited" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 11/12: Rate Limited Scans
             </h2>
@@ -408,7 +421,7 @@ function PreviewContent() {
 
         {/* 8. Session Expired (With File) */}
         {show('session_expired_file') && (
-          <section className="flex flex-col gap-2">
+          <section id="session_expired_file" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 20/21: Session Expired (With Photo Kept)
             </h2>
@@ -435,7 +448,7 @@ function PreviewContent() {
 
         {/* 9. Session Expired (No File) */}
         {show('session_expired_no_file') && (
-          <section className="flex flex-col gap-2">
+          <section id="session_expired_no_file" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 20/21: Session Expired (No Photo Kept - History/Profile 401)
             </h2>
@@ -453,7 +466,7 @@ function PreviewContent() {
 
         {/* 10. Sign-In Error */}
         {show('signin_error') && (
-          <section className="flex flex-col gap-2">
+          <section id="signin_error" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 16: Invalid Credentials Sign-In Error
             </h2>
@@ -467,7 +480,7 @@ function PreviewContent() {
 
         {/* 11. Confirmation Sent */}
         {show('confirmation_sent') && (
-          <section className="flex flex-col gap-2">
+          <section id="confirmation_sent" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 17: Account Created - Check Your Email
             </h2>
@@ -481,7 +494,7 @@ function PreviewContent() {
 
         {/* 12. Resend Countdown */}
         {show('resend_countdown') && (
-          <section className="flex flex-col gap-2">
+          <section id="resend_countdown" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 18/19: Email Not Confirmed with Resend Countdown
             </h2>
@@ -501,7 +514,7 @@ function PreviewContent() {
 
         {/* 13. Weak Password */}
         {show('weak_password') && (
-          <section className="flex flex-col gap-2">
+          <section id="weak_password" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
               Screen 22/23: Weak Password Validation Warning
             </h2>
@@ -515,9 +528,9 @@ function PreviewContent() {
 
         {/* 14. Too Many Attempts */}
         {show('too_many_attempts') && (
-          <section className="flex flex-col gap-2">
+          <section id="too_many_attempts" className="flex flex-col gap-2">
             <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
-              Screen 55: Too Many Sign-In Attempts (Rate Limited)
+              Screen 22/23: Too Many Sign-In Attempts (Rate Limited)
             </h2>
             <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 max-w-[420px] mx-auto w-full flex flex-col gap-4">
               <Alert variant="tangerine">
