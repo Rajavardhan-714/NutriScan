@@ -6,6 +6,8 @@ export interface DrawerSheetProps {
   isOpen: boolean;
   onClose: () => void;
   title: string;
+  subtitle?: string;
+  closeLabel?: string;
   variant?: 'drawer' | 'modal';
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -16,6 +18,8 @@ export const DrawerSheet: React.FC<DrawerSheetProps> = ({
   isOpen,
   onClose,
   title,
+  subtitle,
+  closeLabel,
   variant = 'drawer',
   children,
   footer,
@@ -122,18 +126,25 @@ export const DrawerSheet: React.FC<DrawerSheetProps> = ({
         </div>
 
         {/* Header */}
-        <div className="px-6 py-4 md:py-5 flex items-center justify-between border-b border-[rgba(11,59,60,0.08)] shrink-0">
-          <h3
-            id="drawer-sheet-title"
-            className="font-display text-[18px] md:text-[20px] font-bold tracking-tight text-deep-teal"
-          >
-            {title}
-          </h3>
+        <div className="px-6 py-4 md:py-5 flex items-start justify-between gap-3 border-b border-[rgba(11,59,60,0.08)] shrink-0">
+          <div className="min-w-0 flex flex-col gap-0.5">
+            <h3
+              id="drawer-sheet-title"
+              className="font-display text-[22px] md:text-[24px] leading-8 font-bold tracking-[-0.035em] text-deep-teal"
+            >
+              {title}
+            </h3>
+            {subtitle && (
+              <p className="font-body text-[14px] text-muted-teal truncate">
+                {subtitle}
+              </p>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label={`Close ${title}`}
-            className="apple-button w-[44px] h-[44px] rounded-full text-muted-teal hover:text-deep-teal inline-flex items-center justify-center hover:bg-cream/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
+            aria-label={closeLabel || `Close ${title}`}
+            className="apple-button w-[44px] h-[44px] rounded-full text-muted-teal hover:text-deep-teal inline-flex items-center justify-center hover:bg-cream/60 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" />

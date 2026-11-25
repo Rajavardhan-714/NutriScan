@@ -9,6 +9,7 @@ export interface ChipProps {
   variant?: 'severity' | 'allergy' | 'numeric' | 'status';
   severity?: SeverityLevel;
   active?: boolean;
+  disabled?: boolean;
   onClick?: () => void;
   className?: string;
 }
@@ -18,6 +19,7 @@ export const Chip: React.FC<ChipProps> = ({
   variant = 'status',
   severity,
   active = false,
+  disabled = false,
   onClick,
   className = '',
 }) => {
@@ -54,13 +56,28 @@ export const Chip: React.FC<ChipProps> = ({
       <button
         type="button"
         onClick={onClick}
+        disabled={disabled}
         aria-pressed={active}
-        className={`apple-button min-h-[44px] px-3.5 py-2 rounded-full font-label text-[13px] md:text-[14px] font-medium border transition-all inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine ${
+        className={`apple-button min-h-[44px] px-4 rounded-full font-label text-[14px] font-semibold border transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine ${
           active
-            ? 'bg-deep-teal border-deep-teal text-cream'
+            ? 'bg-deep-teal border-deep-teal text-cream ring-2 ring-inset ring-tangerine'
             : 'bg-cream border-[rgba(11,59,60,0.2)] text-deep-teal hover:bg-sand'
         } ${className}`}
       >
+        {active && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="w-4 h-4 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M20 6 9 17l-5-5" />
+          </svg>
+        )}
         <span>{label}</span>
       </button>
     );

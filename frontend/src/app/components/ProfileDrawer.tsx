@@ -1,17 +1,20 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { DietaryProfile } from '../types';
+import { API_BASE_URL as API_BASE } from '../config';
 import { apiFetch } from '@/lib/apiFetch';
+import { useAuth } from '../providers/AuthProvider';
+import { DrawerSheet } from './ui/DrawerSheet';
+import { Switch } from './ui/Switch';
+import { Chip } from './ui/Chip';
+import { Button } from './ui/Button';
+import { Alert } from './ui/Alert';
+import { Skeleton } from './ui/Skeleton';
+import { ConfirmDialog } from './ui/ConfirmDialog';
+import { Toast } from './ui/Toast';
 
-interface ProfileDrawerProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-
-const MAJOR_9_ALLERGENS = [
+export const MAJOR_9_ALLERGENS = [
   { id: 'milk', label: 'Milk' },
   { id: 'eggs', label: 'Eggs' },
   { id: 'fish', label: 'Fish' },
@@ -21,172 +24,546 @@ const MAJOR_9_ALLERGENS = [
   { id: 'wheat', label: 'Wheat' },
   { id: 'soybeans', label: 'Soybeans' },
   { id: 'sesame', label: 'Sesame' },
-];
+] as const;
 
-const DEFAULT_PROFILE: DietaryProfile = {
+const MAJOR_9_IDS = new Set<string>(MAJOR_9_ALLERGENS.map((a) => a.id));
+
+export const DEFAULT_PROFILE: DietaryProfile = {
   allergies: [],
   is_diabetic: false,
   is_vegan: false,
 };
 
-export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({ isOpen, onClose }) => {
-  const [profile, setProfile] = useState<DietaryProfile>(DEFAULT_PROFILE);
-  const [isSaving, setIsSaving] = useState(false);
-  const [savedSuccess, setSavedSuccess] = useState(false);
+export function normalizeAllergyToChipId(raw: string): string {
+  const cleaned = raw.trim().toLowerCase();
+  if (cleaned === 'crustacean shellfish') return 'crustaceans';
+  if (cleaned === 'peanut') return 'peanuts';
+  if (cleaned === 'soy') return 'soybeans';
+  return cleaned;
+}
 
-  // Clear in-memory profile when signing out
+export function isAllergyChipSelected(allergies: string[], chipId: string): boolean {
+  return allergies.some((a) => normalizeAllergyToChipId(a) === chipId);
+}
+
+export function areProfilesEqual(a: DietaryProfile, b: DietaryProfile): boolean {
+  if (a.is_diabetic !== b.is_diabetic || a.is_vegan !== b.is_vegan) {
+    return false;
+  }
+  const setA = new Set(a.allergies.map(normalizeAllergyToChipId).filter(Boolean));
+  const setB = new Set(b.allergies.map(normalizeAllergyToChipId).filter(Boolean));
+  if (setA.size !== setB.size) return false;
+  for (const item of setA) {
+    if (!setB.has(item)) return false;
+  }
+  return true;
+}
+
+export interface ProfileDrawerContentProps {
+  profile: DietaryProfile;
+  isLoading: boolean;
+  loadError: string | null;
+  saveError: string | null;
+  isSaving: boolean;
+  isDirty: boolean;
+  onToggleDiabetic: (checked: boolean) => void;
+  onToggleVegan: (checked: boolean) => void;
+  onToggleAllergy: (chipId: string) => void;
+  onRetryLoad: () => void;
+}
+
+export function ProfileDrawerContent({
+  profile,
+  isLoading,
+  loadError,
+  saveError,
+  isSaving,
+  onToggleDiabetic,
+  onToggleVegan,
+  onToggleAllergy,
+  onRetryLoad,
+}: ProfileDrawerContentProps) {
+  if (isLoading) {
+    return (
+      <div aria-busy="true" aria-label="Loading profile" className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-28 rounded-full bg-cream" />
+          {[0, 1].map((idx) => (
+            <div key={idx} className="flex flex-col gap-1.5">
+              <div className="w-full h-[52px] rounded-[16px] bg-cream border border-[rgba(11,59,60,0.08)] px-4 flex items-center justify-between">
+                <Skeleton className="h-4 w-20 rounded-full" />
+                <Skeleton className="w-[46px] h-[28px] rounded-full" />
+              </div>
+              <Skeleton className="h-3 w-3/4 rounded-full bg-cream mx-1" />
+            </div>
+          ))}
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <Skeleton className="h-4 w-24 rounded-full bg-cream" />
+          <Skeleton className="h-3 w-44 rounded-full bg-cream" />
+          <div className="flex flex-wrap gap-2">
+            {['w-16', 'w-20', 'w-16', 'w-28', 'w-24', 'w-20', 'w-20', 'w-24', 'w-20'].map((wClass, idx) => (
+              <Skeleton
+                key={idx}
+                className={`h-[44px] ${wClass} rounded-full bg-cream`}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <Alert
+        variant="tangerine"
+        action={
+          <Button variant="outline" onClick={onRetryLoad} className="min-h-[44px]">
+            Try again
+          </Button>
+        }
+      >
+        {loadError}
+      </Alert>
+    );
+  }
+
+  const extraAllergies = profile.allergies.filter(
+    (a) => !MAJOR_9_IDS.has(normalizeAllergyToChipId(a))
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      {saveError && (
+        <Alert variant="tangerine">{saveError}</Alert>
+      )}
+
+      {/* Section 1: Dietary profile */}
+      <section aria-labelledby="dietary-heading" className="flex flex-col gap-3">
+        <h2
+          id="dietary-heading"
+          className="font-display text-[17px] font-bold tracking-[-0.035em] text-deep-teal"
+        >
+          Dietary profile
+        </h2>
+
+        {/* Diabetic switch row */}
+        <div className="flex flex-col gap-1.5">
+          <div className="rounded-[16px] bg-cream border border-[rgba(11,59,60,0.2)] px-4 py-1.5">
+            <Switch
+              id="profile-switch-diabetic"
+              label="Diabetic"
+              checked={profile.is_diabetic}
+              onChange={onToggleDiabetic}
+              disabled={isSaving}
+            />
+          </div>
+          <p className="font-body text-[13px] leading-5 text-muted-teal px-1">
+            Sugar-related items rise one tier. High stays high.
+          </p>
+        </div>
+
+        {/* Vegan switch row */}
+        <div className="flex flex-col gap-1.5">
+          <div className="rounded-[16px] bg-cream border border-[rgba(11,59,60,0.2)] px-4 py-1.5">
+            <Switch
+              id="profile-switch-vegan"
+              label="Vegan"
+              checked={profile.is_vegan}
+              onChange={onToggleVegan}
+              disabled={isSaving}
+            />
+          </div>
+          <p className="font-body text-[13px] leading-5 text-muted-teal px-1">
+            Animal-derived items add 15 and a Not vegan flag.
+          </p>
+        </div>
+      </section>
+
+      {/* Section 2: Allergy tags */}
+      <section aria-labelledby="allergy-heading" className="flex flex-col gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h2
+            id="allergy-heading"
+            className="font-display text-[17px] font-bold tracking-[-0.035em] text-deep-teal"
+          >
+            Allergy tags
+          </h2>
+          <p className="font-body text-[13px] leading-5 text-muted-teal">
+            A match caps the score at 40.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Allergy tags">
+          {MAJOR_9_ALLERGENS.map((allergy) => (
+            <Chip
+              key={allergy.id}
+              label={allergy.label}
+              variant="allergy"
+              active={isAllergyChipSelected(profile.allergies, allergy.id)}
+              disabled={isSaving}
+              onClick={() => onToggleAllergy(allergy.id)}
+            />
+          ))}
+        </div>
+
+        {extraAllergies.length > 0 && (
+          <p className="font-body text-[12px] text-muted-teal px-1">
+            Other saved tags: {extraAllergies.join(', ')}
+          </p>
+        )}
+      </section>
+
+      {/* Section 3: Privacy line */}
+      <div className="pt-1 flex items-center gap-2 text-muted-teal">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="w-4 h-4 text-deep-teal shrink-0"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+        <span className="font-body text-[14px] text-muted-teal">
+          Your photo is not stored.
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export interface ProfileDrawerFooterProps {
+  isLoading: boolean;
+  loadError: string | null;
+  isDirty: boolean;
+  isSaving: boolean;
+  onSave: () => void;
+  onSignOut: () => void;
+}
+
+export function ProfileDrawerFooter({
+  isLoading,
+  loadError,
+  isDirty,
+  isSaving,
+  onSave,
+  onSignOut,
+}: ProfileDrawerFooterProps) {
+  if (isLoading) {
+    return (
+      <div className="flex flex-col gap-2" aria-hidden="true">
+        <Skeleton className="w-full h-[48px] rounded-full bg-cream" />
+        <Skeleton className="w-24 h-[44px] mx-auto rounded-full bg-cream" />
+      </div>
+    );
+  }
+
+  const saveDisabled = Boolean(loadError) || !isDirty || isSaving;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <button
+        type="button"
+        onClick={onSave}
+        disabled={saveDisabled}
+        aria-busy={isSaving}
+        className={`w-full min-h-[48px] rounded-full font-label text-[18px] leading-6 font-semibold inline-flex items-center justify-center gap-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine ${
+          isSaving
+            ? 'bg-tangerine/80 text-cream cursor-not-allowed'
+            : saveDisabled
+              ? 'bg-sand border border-[rgba(11,59,60,0.2)] text-muted-teal cursor-not-allowed'
+              : 'bg-tangerine text-cream hover:opacity-95 cursor-pointer'
+        }`}
+      >
+        {isSaving && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            className="w-5 h-5 animate-spin motion-reduce:animate-none"
+            fill="none"
+          >
+            <circle
+              cx="12"
+              cy="12"
+              r="9"
+              stroke="currentColor"
+              strokeOpacity="0.3"
+              strokeWidth="2.2"
+            />
+            <path
+              d="M12 3a9 9 0 0 1 9 9"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+          </svg>
+        )}
+        <span>Save</span>
+      </button>
+
+      <button
+        type="button"
+        onClick={onSignOut}
+        disabled={isSaving}
+        className="w-full min-h-[44px] rounded-full font-label text-[15px] font-semibold text-deep-teal hover:bg-cream inline-flex items-center justify-center cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
+      >
+        Sign Out
+      </button>
+    </div>
+  );
+}
+
+export interface ProfileDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onProfileLoaded?: (profile: DietaryProfile) => void;
+  onProfileSaved?: (profile: DietaryProfile) => void;
+}
+
+export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
+  isOpen,
+  onClose,
+  onProfileLoaded,
+  onProfileSaved,
+}) => {
+  const { user, signOut } = useAuth();
+  const [profile, setProfile] = useState<DietaryProfile>(DEFAULT_PROFILE);
+  const [savedSnapshot, setSavedSnapshot] = useState<DietaryProfile | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [showDiscardDialog, setShowDiscardDialog] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const isFetchingRef = useRef(false);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  const resetAllProfileState = useCallback(() => {
+    setProfile(DEFAULT_PROFILE);
+    setSavedSnapshot(null);
+    setIsLoading(false);
+    setLoadError(null);
+    setSaveError(null);
+    setIsSaving(false);
+    setShowDiscardDialog(false);
+    setToastMessage(null);
+    isFetchingRef.current = false;
+  }, []);
+
+  // Clear all profile state and drop unsaved edits immediately on sign-out
   useEffect(() => {
     const handleSignedOut = () => {
-      setProfile(DEFAULT_PROFILE);
+      resetAllProfileState();
+      onClose();
     };
     window.addEventListener('auth:signed-out', handleSignedOut);
     return () => window.removeEventListener('auth:signed-out', handleSignedOut);
-  }, []);
+  }, [onClose, resetAllProfileState]);
+
+  const fetchProfile = useCallback(async () => {
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
+    setIsLoading(true);
+    setLoadError(null);
+    setSaveError(null);
+
+    try {
+      const res = await apiFetch(`${API_BASE}/api/profile`);
+      if (res.status === 401) {
+        if (isMountedRef.current) {
+          onClose();
+        }
+        return;
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data: DietaryProfile = await res.json();
+      const loaded: DietaryProfile = {
+        allergies: Array.isArray(data.allergies) ? data.allergies : [],
+        is_diabetic: Boolean(data.is_diabetic),
+        is_vegan: Boolean(data.is_vegan),
+      };
+      if (isMountedRef.current) {
+        setProfile(loaded);
+        setSavedSnapshot(loaded);
+        onProfileLoaded?.(loaded);
+      }
+    } catch {
+      if (isMountedRef.current) {
+        setLoadError("Couldn't load your profile.");
+      }
+    } finally {
+      isFetchingRef.current = false;
+      if (isMountedRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [onClose, onProfileLoaded]);
 
   useEffect(() => {
     if (isOpen) {
-      apiFetch(`${API_BASE}/api/profile`)
-        .then(async (res) => {
-          if (!res.ok) {
-            if (res.status === 401) {
-              onClose();
-              return DEFAULT_PROFILE;
-            }
-            throw new Error(`Failed to load profile: ${res.status}`);
-          }
-          return res.json();
-        })
-        .then((data) => setProfile(data))
-        .catch((err) => console.error('Failed to load profile:', err));
+      setShowDiscardDialog(false);
+      setSaveError(null);
+      fetchProfile();
     }
-  }, [isOpen, onClose]);
+  }, [isOpen, fetchProfile]);
 
-  const toggleAllergy = (allergyId: string) => {
+  const isDirty = savedSnapshot !== null && !areProfilesEqual(profile, savedSnapshot);
+
+  const toggleAllergy = (chipId: string) => {
+    if (isSaving) return;
     setProfile((prev) => {
-      const exists = prev.allergies.includes(allergyId);
-      const updated = exists
-        ? prev.allergies.filter((a) => a !== allergyId)
-        : [...prev.allergies, allergyId];
+      const selected = isAllergyChipSelected(prev.allergies, chipId);
+      const updated = selected
+        ? prev.allergies.filter((a) => normalizeAllergyToChipId(a) !== chipId)
+        : [...prev.allergies, chipId];
       return { ...prev, allergies: updated };
     });
   };
 
   const handleSave = async () => {
+    if (isSaving || isLoading || loadError || !isDirty) return;
     setIsSaving(true);
+    setSaveError(null);
+
     try {
       const res = await apiFetch(`${API_BASE}/api/profile`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(profile),
       });
-      if (res.ok) {
-        setSavedSuccess(true);
-        setTimeout(() => {
-          setSavedSuccess(false);
+      if (res.status === 401) {
+        if (isMountedRef.current) {
           onClose();
-        }, 800);
-      } else if (res.status === 401) {
-        onClose();
+        }
+        return;
       }
-    } catch (err) {
-      console.error('Failed to save profile:', err);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const saved: DietaryProfile = await res.json();
+      const normalizedSaved: DietaryProfile = {
+        allergies: Array.isArray(saved.allergies) ? saved.allergies : [],
+        is_diabetic: Boolean(saved.is_diabetic),
+        is_vegan: Boolean(saved.is_vegan),
+      };
+      if (isMountedRef.current) {
+        setProfile(normalizedSaved);
+        setSavedSnapshot(normalizedSaved);
+        setToastMessage('Profile saved');
+        onProfileSaved?.(normalizedSaved);
+      }
+    } catch {
+      if (isMountedRef.current) {
+        setSaveError("Couldn't save your profile. Try again.");
+      }
     } finally {
-      setIsSaving(false);
+      if (isMountedRef.current) {
+        setIsSaving(false);
+      }
     }
   };
 
-  if (!isOpen) return null;
+  const handleRequestClose = () => {
+    if (isSaving) return;
+    if (isDirty) {
+      setShowDiscardDialog(true);
+      return;
+    }
+    onClose();
+  };
+
+  const handleConfirmDiscard = () => {
+    setShowDiscardDialog(false);
+    setProfile(savedSnapshot || DEFAULT_PROFILE);
+    setSaveError(null);
+    onClose();
+  };
+
+  const handleSignOut = async () => {
+    if (isSaving) return;
+    resetAllProfileState();
+    await signOut();
+    onClose();
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md animate-spring-in">
-      <div className="w-full max-w-md glass-panel p-6 bg-neutral-900/90 border border-white/10 shadow-2xl">
-        <div className="flex items-center justify-between mb-5">
-          <h3 className="text-lg font-semibold text-white">Dietary Profile</h3>
-          <button onClick={onClose} className="apple-button text-neutral-400 hover:text-white p-1 cursor-pointer">
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+    <>
+      <DrawerSheet
+        isOpen={isOpen}
+        onClose={handleRequestClose}
+        title="Profile"
+        subtitle={user?.email || undefined}
+        closeLabel="Close profile"
+        variant="drawer"
+        footer={
+          <ProfileDrawerFooter
+            isLoading={isLoading}
+            loadError={loadError}
+            isDirty={isDirty}
+            isSaving={isSaving}
+            onSave={() => {
+              void handleSave();
+            }}
+            onSignOut={() => {
+              void handleSignOut();
+            }}
+          />
+        }
+      >
+        <ProfileDrawerContent
+          profile={profile}
+          isLoading={isLoading}
+          loadError={loadError}
+          saveError={saveError}
+          isSaving={isSaving}
+          isDirty={isDirty}
+          onToggleDiabetic={(checked) =>
+            setProfile((p) => ({ ...p, is_diabetic: checked }))
+          }
+          onToggleVegan={(checked) =>
+            setProfile((p) => ({ ...p, is_vegan: checked }))
+          }
+          onToggleAllergy={toggleAllergy}
+          onRetryLoad={() => {
+            void fetchProfile();
+          }}
+        />
+      </DrawerSheet>
 
-        {/* Major 9 Allergies Multi-select */}
-        <div className="mb-6">
-          <label className="text-xs font-semibold uppercase tracking-wider text-neutral-400 block mb-3">
-            Major 9 Allergies
-          </label>
-          <div className="grid grid-cols-3 gap-2">
-            {MAJOR_9_ALLERGENS.map((allergy) => {
-              const selected = profile.allergies.includes(allergy.id);
-              return (
-                <button
-                  key={allergy.id}
-                  type="button"
-                  onClick={() => toggleAllergy(allergy.id)}
-                  className={`apple-button py-2.5 px-2 rounded-xl text-xs font-medium border text-center transition-all cursor-pointer ${
-                    selected
-                      ? 'bg-red-500/20 border-red-500/50 text-red-300'
-                      : 'bg-white/5 border-white/5 text-neutral-300 hover:bg-white/10'
-                  }`}
-                >
-                  {allergy.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      <ConfirmDialog
+        isOpen={showDiscardDialog}
+        title="Discard changes?"
+        description="You have unsaved changes to your dietary profile."
+        confirmText="Discard"
+        cancelText="Keep editing"
+        isDestructive={false}
+        onConfirm={handleConfirmDiscard}
+        onCancel={() => setShowDiscardDialog(false)}
+      />
 
-        {/* Dietary Toggles */}
-        <div className="space-y-4 mb-6 pt-4 border-t border-white/10">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-sm font-medium text-white block">Diabetic Profile</span>
-              <span className="text-xs text-neutral-400">Elevates sugar-related additives by 1 severity tier</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setProfile((p) => ({ ...p, is_diabetic: !p.is_diabetic }))}
-              className={`w-12 h-6 rounded-full p-1 transition-all apple-button cursor-pointer ${
-                profile.is_diabetic ? 'bg-blue-600' : 'bg-neutral-800'
-              }`}
-            >
-              <div
-                className={`w-4 h-4 rounded-full bg-white transition-transform ${
-                  profile.is_diabetic ? 'translate-x-6' : 'translate-x-0'
-                }`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-sm font-medium text-white block">Vegan Profile</span>
-              <span className="text-xs text-neutral-400">Penalizes animal-derived ingredients (+15 penalty)</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setProfile((p) => ({ ...p, is_vegan: !p.is_vegan }))}
-              className={`w-12 h-6 rounded-full p-1 transition-all apple-button cursor-pointer ${
-                profile.is_vegan ? 'bg-green-600' : 'bg-neutral-800'
-              }`}
-            >
-              <div
-                className={`w-4 h-4 rounded-full bg-white transition-transform ${
-                  profile.is_vegan ? 'translate-x-6' : 'translate-x-0'
-                }`}
-              />
-            </button>
-          </div>
-        </div>
-
-        {/* Actions */}
-        <button
-          onClick={handleSave}
-          disabled={isSaving}
-          className="apple-button w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-lg shadow-blue-600/20 disabled:opacity-50 cursor-pointer"
-        >
-          {savedSuccess ? 'Saved Preferences!' : isSaving ? 'Saving...' : 'Save Profile'}
-        </button>
-      </div>
-    </div>
+      <Toast
+        message={toastMessage}
+        onClose={() => setToastMessage(null)}
+        durationMs={4000}
+        variant="deep-teal"
+      />
+    </>
   );
 };

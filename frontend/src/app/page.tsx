@@ -4,11 +4,12 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Header } from './components/Header';
 import { ScannerCard } from './components/ScannerCard';
 import { ResultsView } from './components/ResultsView';
-import { ProfileDrawer } from './components/ProfileDrawer';
+import { ProfileDrawer, areProfilesEqual } from './components/ProfileDrawer';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { AuthSheet } from './components/AuthSheet';
 import { useAuth } from './providers/AuthProvider';
 import { useScanStream } from './useScanStream';
+import { DietaryProfile } from './types';
 
 export default function Home() {
   const { user, signOut, setAuthSheetOpen, signInSuccessCount } = useAuth();
@@ -22,7 +23,10 @@ export default function Home() {
   const [hasPendingFile, setHasPendingFile] = useState(false);
   const [isLiveScan, setIsLiveScan] = useState(false);
   const [initialIngredients, setInitialIngredients] = useState<string[]>([]);
+  const [profileChangedSinceScan, setProfileChangedSinceScan] = useState(false);
   const capturedInitialForScanRef = useRef<string | null>(null);
+  const savedProfileRef = useRef<DietaryProfile | null>(null);
+  const scanTimeProfileRef = useRef<DietaryProfile | null>(null);
 
   const handleScan401 = useCallback(() => {
     scanHad401Ref.current = true;
@@ -65,8 +69,11 @@ export default function Home() {
         capturedInitialForScanRef.current = scanId;
         setInitialIngredients(scanResult.items.map((item) => item.raw_name));
       }
+      if (isLiveScan && !scanTimeProfileRef.current && savedProfileRef.current) {
+        scanTimeProfileRef.current = savedProfileRef.current;
+      }
     }
-  }, [scanResult, scanId]);
+  }, [scanResult, scanId, isLiveScan]);
 
   // Key off signInSuccessCount increment from AuthProvider:
   // Shows Retry banner ONLY when:
@@ -84,7 +91,7 @@ export default function Home() {
     }
   }, [signInSuccessCount]);
 
-  // Clear pending file, 401 flag, and retry state on sign-out
+  // Clear pending file, 401 flag, retry state, and profile/banner state on sign-out
   useEffect(() => {
     const handleSignedOut = () => {
       pendingFileRef.current = null;
@@ -93,6 +100,9 @@ export default function Home() {
       setHasPendingFile(false);
       setProfileOpen(false);
       setHistoryOpen(false);
+      savedProfileRef.current = null;
+      scanTimeProfileRef.current = null;
+      setProfileChangedSinceScan(false);
       reset();
     };
 
@@ -106,6 +116,8 @@ export default function Home() {
     setHasPendingRetry(false);
     setHasPendingFile(true);
     setIsLiveScan(true);
+    setProfileChangedSinceScan(false);
+    scanTimeProfileRef.current = savedProfileRef.current;
     capturedInitialForScanRef.current = null;
     setInitialIngredients([]);
     startScan(file);
@@ -124,6 +136,8 @@ export default function Home() {
       scanHad401Ref.current = false;
       setHasPendingRetry(false);
       setIsLiveScan(true);
+      setProfileChangedSinceScan(false);
+      scanTimeProfileRef.current = savedProfileRef.current;
       capturedInitialForScanRef.current = null;
       setInitialIngredients([]);
       startScan(fileToRetry);
@@ -137,6 +151,8 @@ export default function Home() {
     setHasPendingRetry(false);
     setHasPendingFile(false);
     setIsLiveScan(false);
+    setProfileChangedSinceScan(false);
+    scanTimeProfileRef.current = null;
     capturedInitialForScanRef.current = null;
     setInitialIngredients([]);
     reset();
@@ -145,11 +161,31 @@ export default function Home() {
   const handleSelectHistoryScan = useCallback(
     (id: string) => {
       setIsLiveScan(false);
+      setProfileChangedSinceScan(false);
+      scanTimeProfileRef.current = null;
       capturedInitialForScanRef.current = null;
       setInitialIngredients([]);
       loadScanDetails(id);
     },
     [loadScanDetails]
+  );
+
+  const handleProfileLoaded = useCallback((loaded: DietaryProfile) => {
+    savedProfileRef.current = loaded;
+  }, []);
+
+  const handleProfileSaved = useCallback(
+    (saved: DietaryProfile) => {
+      savedProfileRef.current = saved;
+      if (scanResult || (isProcessing && stage === 'idle')) {
+        if (!isLiveScan || !scanTimeProfileRef.current) {
+          setProfileChangedSinceScan(true);
+        } else if (!areProfilesEqual(saved, scanTimeProfileRef.current)) {
+          setProfileChangedSinceScan(true);
+        }
+      }
+    },
+    [scanResult, isProcessing, stage, isLiveScan]
   );
 
   const handleOpenHistory = () => {
@@ -224,6 +260,7 @@ export default function Home() {
             isLiveScan={isLiveScan}
             createdAt={createdAt}
             initialIngredients={initialIngredients}
+            profileChangedSinceScan={profileChangedSinceScan}
             onPatchIngredients={patchIngredients}
             onUndo={undoPatch}
             onScanAnother={handleCancel}
@@ -232,7 +269,12 @@ export default function Home() {
       </main>
 
       {/* Dietary Profile Drawer */}
-      <ProfileDrawer isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
+      <ProfileDrawer
+        isOpen={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        onProfileLoaded={handleProfileLoaded}
+        onProfileSaved={handleProfileSaved}
+      />
 
       {/* Scan History Drawer */}
       <HistoryDrawer
