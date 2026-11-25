@@ -60,7 +60,8 @@ export const ResultCard: React.FC<ResultCardProps> = ({
     High: 0,
     Moderate: 1,
     Low: 2,
-    'Not in database': 3,
+    Unreviewed: 3,
+    'Not in database': 4,
   };
 
   const sortedItems = [...result.items].sort(

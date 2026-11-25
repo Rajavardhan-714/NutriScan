@@ -190,8 +190,8 @@ export function useScanStream(options?: UseScanStreamOptions) {
     }
   }, [reset]);
 
-  const patchIngredients = useCallback(async (newIngredients: string[]) => {
-    if (!scanId) return;
+  const patchIngredients = useCallback(async (newIngredients: string[]): Promise<boolean> => {
+    if (!scanId) return false;
     try {
       const res = await apiFetch(`${API_BASE}/api/scans/${scanId}/ingredients`, {
         method: 'PATCH',
@@ -202,14 +202,17 @@ export function useScanStream(options?: UseScanStreamOptions) {
         const data = await res.json();
         setScanResult(data.result);
         setExplanations(data.explanations || {});
+        return true;
       }
+      return false;
     } catch (err) {
       console.error('Patch failed:', err);
+      return false;
     }
   }, [scanId]);
 
-  const undoPatch = useCallback(async () => {
-    if (!scanId) return;
+  const undoPatch = useCallback(async (): Promise<boolean> => {
+    if (!scanId) return false;
     try {
       const res = await apiFetch(`${API_BASE}/api/scans/${scanId}/undo`, {
         method: 'POST',
@@ -218,9 +221,12 @@ export function useScanStream(options?: UseScanStreamOptions) {
         const data = await res.json();
         setScanResult(data.result);
         setExplanations(data.explanations || {});
+        return true;
       }
+      return false;
     } catch (err) {
       console.error('Undo failed:', err);
+      return false;
     }
   }, [scanId]);
 

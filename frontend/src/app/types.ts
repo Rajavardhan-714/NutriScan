@@ -1,4 +1,4 @@
-export type SeverityTier = 'Low' | 'Moderate' | 'High' | 'Not in database';
+export type SeverityTier = 'Low' | 'Moderate' | 'High' | 'Unreviewed' | 'Not in database';
 
 export interface ParsedItem {
   raw_name: string;
@@ -11,10 +11,13 @@ export interface ParsedItem {
   flags: string[];
   tier_applied?: SeverityTier | null;
   penalty: number;
+  may_contain_allergens?: boolean | null;
 }
 
 export interface ScanResult {
   score: number;
+  penalty_total?: number;
+  cap_applied?: boolean;
   items: ParsedItem[];
   allergen_alerts: string[];
   incomplete_analysis: boolean;

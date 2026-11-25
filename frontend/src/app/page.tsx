@@ -3,8 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Header } from './components/Header';
 import { ScannerCard } from './components/ScannerCard';
-import { ProgressivePipeline } from './components/ProgressivePipeline';
-import { ResultCard } from './components/ResultCard';
+import { ResultsView } from './components/ResultsView';
 import { ProfileDrawer } from './components/ProfileDrawer';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { AuthSheet } from './components/AuthSheet';
@@ -21,6 +20,9 @@ export default function Home() {
   const prevSignInCountRef = useRef(signInSuccessCount);
   const [hasPendingRetry, setHasPendingRetry] = useState(false);
   const [hasPendingFile, setHasPendingFile] = useState(false);
+  const [isLiveScan, setIsLiveScan] = useState(false);
+  const [initialIngredients, setInitialIngredients] = useState<string[]>([]);
+  const capturedInitialForScanRef = useRef<string | null>(null);
 
   const handleScan401 = useCallback(() => {
     scanHad401Ref.current = true;
@@ -35,8 +37,7 @@ export default function Home() {
 
   const {
     stage,
-    rawText,
-    parsedItems,
+    scanId,
     scanResult,
     explanations,
     retakeMessage,
@@ -52,15 +53,19 @@ export default function Home() {
     onScanNon401Error: handleScanNon401Error,
   });
 
-  // Clear pending file and 401 flag on scan success
+  // Clear pending file and 401 flag on scan success, and capture initial ingredients once per scan
   useEffect(() => {
     if (scanResult) {
       pendingFileRef.current = null;
       scanHad401Ref.current = false;
       setHasPendingRetry(false);
       setHasPendingFile(false);
+      if (scanId && capturedInitialForScanRef.current !== scanId) {
+        capturedInitialForScanRef.current = scanId;
+        setInitialIngredients(scanResult.items.map((item) => item.raw_name));
+      }
     }
-  }, [scanResult]);
+  }, [scanResult, scanId]);
 
   // Key off signInSuccessCount increment from AuthProvider:
   // Shows Retry banner ONLY when:
@@ -99,6 +104,9 @@ export default function Home() {
     scanHad401Ref.current = false;
     setHasPendingRetry(false);
     setHasPendingFile(true);
+    setIsLiveScan(true);
+    capturedInitialForScanRef.current = null;
+    setInitialIngredients([]);
     startScan(file);
   }, [startScan]);
 
@@ -114,6 +122,9 @@ export default function Home() {
       const fileToRetry = pendingFileRef.current;
       scanHad401Ref.current = false;
       setHasPendingRetry(false);
+      setIsLiveScan(true);
+      capturedInitialForScanRef.current = null;
+      setInitialIngredients([]);
       startScan(fileToRetry);
     }
   }, [startScan]);
@@ -124,8 +135,21 @@ export default function Home() {
     scanHad401Ref.current = false;
     setHasPendingRetry(false);
     setHasPendingFile(false);
+    setIsLiveScan(false);
+    capturedInitialForScanRef.current = null;
+    setInitialIngredients([]);
     reset();
   }, [reset]);
+
+  const handleSelectHistoryScan = useCallback(
+    (id: string) => {
+      setIsLiveScan(false);
+      capturedInitialForScanRef.current = null;
+      setInitialIngredients([]);
+      loadScanDetails(id);
+    },
+    [loadScanDetails]
+  );
 
   const handleOpenHistory = () => {
     if (!user) {
@@ -156,8 +180,8 @@ export default function Home() {
 
       {/* Main Content Container (max-w-[1120px] per Stitch) */}
       <main className="flex-1 w-full max-w-[1120px] mx-auto px-4 md:px-8 py-8 md:py-14 flex flex-col gap-10">
-        {/* Section Title Header (When not showing results) */}
-        {!scanResult && (
+        {/* Section Title Header (When not showing results or loading details) */}
+        {!scanResult && !(isProcessing && stage === 'idle') && (
           <section className="flex flex-col gap-3">
             <div className="inline-flex items-center gap-3">
               <span aria-hidden="true" className="w-[24px] h-[1px] bg-deep-teal shrink-0" />
@@ -175,7 +199,7 @@ export default function Home() {
         )}
 
         {/* 1. Scanner Card (Idle, uploading, or error) */}
-        {!scanResult && (
+        {!scanResult && !(isProcessing && stage === 'idle') && (
           <ScannerCard
             onScan={handleScan}
             isProcessing={isProcessing}
@@ -190,28 +214,18 @@ export default function Home() {
           />
         )}
 
-        {/* 2. Progressive Pipeline Reveal during streaming */}
-        {isProcessing && (
-          <div className="w-full">
-            <ProgressivePipeline
-              stage={stage}
-              rawText={rawText}
-              extractedCount={parsedItems.length}
-            />
-          </div>
-        )}
-
-        {/* 3. Comprehensive Result Card (Batch 4 will restyle this completely) */}
-        {scanResult && (
-          <div className="w-full">
-            <ResultCard
-              result={scanResult}
-              explanations={explanations}
-              onPatchIngredients={patchIngredients}
-              onUndo={undoPatch}
-              onReset={reset}
-            />
-          </div>
+        {/* 2. Batch 4a Results View (or Loading Skeleton when loading saved scan details) */}
+        {(scanResult || (isProcessing && stage === 'idle')) && (
+          <ResultsView
+            result={scanResult}
+            explanations={explanations}
+            isLoading={!scanResult && isProcessing}
+            isLiveScan={isLiveScan}
+            initialIngredients={initialIngredients}
+            onPatchIngredients={patchIngredients}
+            onUndo={undoPatch}
+            onScanAnother={handleCancel}
+          />
         )}
       </main>
 
@@ -219,7 +233,7 @@ export default function Home() {
       <ProfileDrawer isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
 
       {/* Scan History Drawer */}
-      <HistoryDrawer isOpen={historyOpen} onClose={() => setHistoryOpen(false)} onSelectScan={loadScanDetails} />
+      <HistoryDrawer isOpen={historyOpen} onClose={() => setHistoryOpen(false)} onSelectScan={handleSelectHistoryScan} />
 
       {/* Apple HIG Auth Sheet */}
       <AuthSheet hasPendingFile={hasPendingFile} />

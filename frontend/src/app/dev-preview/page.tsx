@@ -3,6 +3,11 @@
 import React, { useState, Suspense } from 'react';
 import { notFound, useSearchParams } from 'next/navigation';
 import { Alert } from '../components/ui/Alert';
+import { ResultsView } from '../components/ResultsView';
+import { ScorePanel } from '../components/ScorePanel';
+import { IngredientList } from '../components/IngredientList';
+import { IngredientRow } from '../components/IngredientRow';
+import { ParsedItem, ScanResult } from '../types';
 
 // Exclude from production: Return 404 unless in development
 function DevGuard({ children }: { children: React.ReactNode }) {
@@ -31,7 +36,43 @@ type PreviewState =
   | 'confirmation_sent'
   | 'resend_countdown'
   | 'weak_password'
-  | 'too_many_attempts';
+  | 'too_many_attempts'
+  | 'results_skeleton'
+  | 'results_default_desktop'
+  | 'results_default_mobile'
+  | 'results_row_expanded'
+  | 'results_row_editing'
+  | 'results_edit_toast'
+  | 'results_row_recheck_unknown';
+
+const SAMPLE_ITEMS: ParsedItem[] = [
+  { raw_name: 'Rolled oats', canonical_name: 'rolled oats', tier: 'Low', tier_applied: 'Low', penalty: 2, animal_derived: false, sugar_related: false, flags: [] },
+  { raw_name: 'Cane sugar', canonical_name: 'cane sugar', tier: 'Low', tier_applied: 'Low', penalty: 2, animal_derived: false, sugar_related: true, flags: [] },
+  { raw_name: 'Almonds', canonical_name: 'almonds', tier: 'Moderate', tier_applied: 'Moderate', penalty: 8, allergen_tag: 'Tree Nuts', animal_derived: false, sugar_related: false, flags: [] },
+  { raw_name: 'Honey', canonical_name: 'honey', tier: 'Moderate', tier_applied: 'Moderate', penalty: 8, animal_derived: true, sugar_related: true, flags: [] },
+  { raw_name: 'Soy lecithin', canonical_name: 'soy lecithin', tier: 'Low', tier_applied: 'Low', penalty: 2, allergen_tag: 'Soybeans', animal_derived: false, sugar_related: false, flags: [] },
+  { raw_name: 'Dried milk', canonical_name: 'dried milk', tier: 'Moderate', tier_applied: 'Moderate', penalty: 8, allergen_tag: 'Milk', animal_derived: true, sugar_related: false, flags: [] },
+  { raw_name: 'Wheat flour', canonical_name: 'wheat flour', tier: 'Low', tier_applied: 'Low', penalty: 2, allergen_tag: 'Wheat', animal_derived: false, sugar_related: false, flags: [] },
+  { raw_name: 'Hydrogenated oil', canonical_name: 'hydrogenated oil', tier: 'High', tier_applied: 'High', penalty: 20, animal_derived: false, sugar_related: false, flags: [] },
+  { raw_name: 'Natural flavor', canonical_name: 'natural flavor', tier: 'Unreviewed', tier_applied: 'Unreviewed', penalty: 0, animal_derived: false, sugar_related: false, flags: ['Unreviewed'] },
+  { raw_name: 'Spice extract', canonical_name: 'spice extract', tier: 'Not in database', tier_applied: 'Not in database', penalty: 0, animal_derived: false, sugar_related: false, flags: ['Not in database'] },
+];
+
+const SAMPLE_RESULT: ScanResult = {
+  score: 48,
+  penalty_total: 52,
+  cap_applied: false,
+  allergen_alerts: [],
+  incomplete_analysis: false,
+  items: SAMPLE_ITEMS,
+};
+
+const SAMPLE_EXPLANATIONS: Record<string, string> = {
+  'hydrogenated oil': 'Partially or fully hydrogenated oils are industrially hardened fats linked to trans fatty acids.',
+};
+
+const NOOP_ASYNC = async () => false;
+const NOOP = () => {};
 
 function PreviewContent() {
   const searchParams = useSearchParams();
@@ -44,7 +85,7 @@ function PreviewContent() {
     }
   }, [stateParam]);
 
-  const states: { id: PreviewState; label: string; group: 'Header & Progress' | 'Scanner' | 'Auth' }[] = [
+  const states: { id: PreviewState; label: string; group: 'Header & Progress' | 'Scanner' | 'Auth' | 'Results (4a)' }[] = [
     { id: 'all', label: 'All States', group: 'Header & Progress' },
     { id: 'header_signed_in_desktop', label: 'Screen 3: Signed-In Header (Desktop)', group: 'Header & Progress' },
     { id: 'header_signed_in_mobile', label: 'Screen 4: Signed-In Header (Mobile)', group: 'Header & Progress' },
@@ -64,6 +105,13 @@ function PreviewContent() {
     { id: 'resend_countdown', label: 'Screen 18/19: Resend Countdown', group: 'Auth' },
     { id: 'weak_password', label: 'Screen 22/23: Weak Password Error', group: 'Auth' },
     { id: 'too_many_attempts', label: 'Screen 22/23: Too Many Attempts', group: 'Auth' },
+    { id: 'results_skeleton', label: 'Screen 24: Results Loading Skeleton', group: 'Results (4a)' },
+    { id: 'results_default_desktop', label: 'Screen 25: Results Default (Desktop)', group: 'Results (4a)' },
+    { id: 'results_default_mobile', label: 'Screen 26: Results Default (Mobile)', group: 'Results (4a)' },
+    { id: 'results_row_expanded', label: 'Screen 25: Expanded Row', group: 'Results (4a)' },
+    { id: 'results_row_editing', label: 'Screen 36: Editing Row', group: 'Results (4a)' },
+    { id: 'results_edit_toast', label: 'Screen 36: Edit & Undo Toast', group: 'Results (4a)' },
+    { id: 'results_row_recheck_unknown', label: 'Screen 37/38: Row Recheck & Unknown', group: 'Results (4a)' },
   ];
 
   const show = (id: PreviewState) => selectedState === 'all' || selectedState === id;
@@ -537,6 +585,199 @@ function PreviewContent() {
                 Too many attempts. Try again in a minute.
               </Alert>
             </div>
+          </section>
+        )}
+
+        {/* ===================== BATCH 4A RESULTS STATES ===================== */}
+
+        {/* Screen 24: Results Loading Skeleton */}
+        {show('results_skeleton') && (
+          <section id="results_skeleton" className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 24: Results Loading Skeleton
+            </h2>
+            <ResultsView
+              result={null}
+              explanations={{}}
+              isLoading={true}
+              onPatchIngredients={NOOP_ASYNC}
+              onUndo={NOOP_ASYNC}
+              onScanAnother={NOOP}
+            />
+          </section>
+        )}
+
+        {/* Screen 25: Results Default (Desktop) */}
+        {show('results_default_desktop') && (
+          <section id="results_default_desktop" className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 25: Results Default (Desktop - 1440px)
+            </h2>
+            <ResultsView
+              result={SAMPLE_RESULT}
+              explanations={SAMPLE_EXPLANATIONS}
+              isLiveScan={true}
+              initialIngredients={SAMPLE_ITEMS.map((i) => i.raw_name)}
+              onPatchIngredients={NOOP_ASYNC}
+              onUndo={NOOP_ASYNC}
+              onScanAnother={NOOP}
+            />
+          </section>
+        )}
+
+        {/* Screen 26: Results Default (Mobile - 375px) */}
+        {show('results_default_mobile') && (
+          <section id="results_default_mobile" className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 26: Results Default (Mobile - 375px)
+            </h2>
+            <div className="max-w-[375px] w-full mx-auto flex flex-col gap-5">
+              <ScorePanel result={SAMPLE_RESULT} onScanAnother={NOOP} />
+              <IngredientList
+                items={SAMPLE_ITEMS}
+                explanations={SAMPLE_EXPLANATIONS}
+                expandedIndex={null}
+                editingIndex={null}
+                recheckingIndex={null}
+                isMutating={false}
+                canResetList={false}
+                onToggleExpand={NOOP}
+                onStartEdit={NOOP}
+                onCancelEdit={NOOP}
+                onSaveEdit={NOOP}
+                onRemoveItem={NOOP}
+                onAddUnknown={NOOP}
+                onResetList={NOOP}
+              />
+            </div>
+          </section>
+        )}
+
+        {/* Screen 25: Expanded Row */}
+        {show('results_row_expanded') && (
+          <section id="results_row_expanded" className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 25: Expanded Ingredient Row
+            </h2>
+            <ul className="max-w-[700px] w-full mx-auto flex flex-col gap-2.5">
+              <IngredientRow
+                item={SAMPLE_ITEMS[7]}
+                explanation={SAMPLE_EXPLANATIONS['hydrogenated oil']}
+                isExpanded={true}
+                isEditing={false}
+                isRechecking={false}
+                canRemove={true}
+                isMutating={false}
+                onToggleExpand={NOOP}
+                onStartEdit={NOOP}
+                onCancelEdit={NOOP}
+                onSaveEdit={NOOP}
+                onRemove={NOOP}
+              />
+            </ul>
+          </section>
+        )}
+
+        {/* Screen 36: Editing Row */}
+        {show('results_row_editing') && (
+          <section id="results_row_editing" className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 36: Editing Ingredient Row
+            </h2>
+            <ul className="max-w-[700px] w-full mx-auto flex flex-col gap-2.5">
+              <IngredientRow
+                item={SAMPLE_ITEMS[7]}
+                explanation={SAMPLE_EXPLANATIONS['hydrogenated oil']}
+                isExpanded={false}
+                isEditing={true}
+                isRechecking={false}
+                canRemove={true}
+                isMutating={false}
+                onToggleExpand={NOOP}
+                onStartEdit={NOOP}
+                onCancelEdit={NOOP}
+                onSaveEdit={NOOP}
+                onRemove={NOOP}
+              />
+            </ul>
+          </section>
+        )}
+
+        {/* Screen 36: Edit & Undo Toast */}
+        {show('results_edit_toast') && (
+          <section id="results_edit_toast" className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 36: Edit &amp; Undo Toast
+            </h2>
+            <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 max-w-[420px] mx-auto w-full flex justify-center">
+              <div
+                role="status"
+                className="rounded-full bg-deep-teal text-cream px-5 py-2.5 flex items-center gap-4 border border-cream/15"
+              >
+                <span className="font-label text-[15px] font-medium">Updated.</span>
+                <button
+                  type="button"
+                  className="min-h-[44px] px-2 font-label text-[15px] font-semibold text-cream underline underline-offset-4 rounded-full"
+                >
+                  Undo
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Screen 37/38: Row Recheck & Unknown */}
+        {show('results_row_recheck_unknown') && (
+          <section id="results_row_recheck_unknown" className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 37/38: Row Recheck &amp; Unknown
+            </h2>
+            <ul className="max-w-[700px] w-full mx-auto flex flex-col gap-2.5">
+              <IngredientRow
+                item={{
+                  raw_name: 'Sunflower lecithin',
+                  canonical_name: 'sunflower lecithin',
+                  tier: 'Low',
+                  tier_applied: 'Low',
+                  penalty: 2,
+                  animal_derived: false,
+                  sugar_related: false,
+                  flags: [],
+                }}
+                isExpanded={false}
+                isEditing={false}
+                isRechecking={true}
+                canRemove={true}
+                isMutating={true}
+                onToggleExpand={NOOP}
+                onStartEdit={NOOP}
+                onCancelEdit={NOOP}
+                onSaveEdit={NOOP}
+                onRemove={NOOP}
+              />
+              <IngredientRow
+                item={{
+                  raw_name: 'Monkfruit blend',
+                  canonical_name: 'monkfruit blend',
+                  tier: 'Not in database',
+                  tier_applied: 'Not in database',
+                  penalty: 0,
+                  animal_derived: false,
+                  sugar_related: false,
+                  flags: ['Not in database'],
+                }}
+                isExpanded={false}
+                isEditing={false}
+                isRechecking={false}
+                canRemove={true}
+                isMutating={false}
+                onToggleExpand={NOOP}
+                onStartEdit={NOOP}
+                onCancelEdit={NOOP}
+                onSaveEdit={NOOP}
+                onRemove={NOOP}
+              />
+            </ul>
           </section>
         )}
       </main>

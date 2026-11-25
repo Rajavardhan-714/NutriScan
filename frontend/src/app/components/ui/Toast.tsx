@@ -6,21 +6,29 @@ export interface ToastProps {
   message: string | null;
   actionText?: string;
   onAction?: () => void;
+  actionDisabled?: boolean;
   onClose: () => void;
   durationMs?: number; // 6000 to 8000ms per spec
+  variant?: 'deep-teal' | 'sand';
 }
 
 export const Toast: React.FC<ToastProps> = ({
   message,
   actionText,
   onAction,
+  actionDisabled = false,
   onClose,
   durationMs = 7000,
+  variant = 'deep-teal',
 }) => {
   const [isPaused, setIsPaused] = useState(false);
   const remainingTimeRef = useRef(durationMs);
   const lastStartRef = useRef(Date.now());
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    remainingTimeRef.current = durationMs;
+  }, [message, durationMs]);
 
   useEffect(() => {
     if (!message) return;
@@ -45,10 +53,12 @@ export const Toast: React.FC<ToastProps> = ({
 
   if (!message) return null;
 
+  const isDeepTeal = variant === 'deep-teal';
+
   return (
     <aside
       aria-label="Notification"
-      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 max-w-[90vw] sm:max-w-md w-full px-4 animate-spring-in motion-reduce:animate-none"
+      className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 max-w-[90vw] sm:max-w-md px-4 animate-spring-in motion-reduce:animate-none"
     >
       <div
         role="status"
@@ -58,9 +68,13 @@ export const Toast: React.FC<ToastProps> = ({
         onFocus={() => setIsPaused(true)}
         onBlur={() => setIsPaused(false)}
         tabIndex={0}
-        className="w-full bg-sand border border-[rgba(11,59,60,0.16)] shadow-lg rounded-inner px-4 py-3.5 flex items-center justify-between gap-3 text-deep-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
+        className={
+          isDeepTeal
+            ? 'rounded-full bg-deep-teal text-cream px-5 py-2.5 flex items-center gap-4 border border-cream/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine'
+            : 'w-full bg-sand border border-[rgba(11,59,60,0.16)] rounded-inner px-4 py-3.5 flex items-center justify-between gap-3 text-deep-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine'
+        }
       >
-        <span className="font-body text-[13px] md:text-[14px] font-medium leading-normal flex-1">
+        <span className="font-label text-[15px] font-medium leading-normal">
           {message}
         </span>
 
@@ -68,11 +82,15 @@ export const Toast: React.FC<ToastProps> = ({
           {actionText && onAction && (
             <button
               type="button"
+              disabled={actionDisabled}
               onClick={() => {
                 onAction();
-                onClose();
               }}
-              className="apple-button font-label text-[13px] font-bold text-tangerine hover:opacity-90 min-h-[36px] px-2.5 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
+              className={
+                isDeepTeal
+                  ? 'apple-button min-h-[44px] px-2 font-label text-[15px] font-semibold text-cream underline underline-offset-4 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine rounded-full'
+                  : 'apple-button font-label text-[13px] font-bold text-tangerine hover:opacity-90 min-h-[44px] px-2.5 rounded-full cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine'
+              }
             >
               {actionText}
             </button>
@@ -81,7 +99,11 @@ export const Toast: React.FC<ToastProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Dismiss notification"
-            className="apple-button text-muted-teal hover:text-deep-teal p-1.5 rounded-full hover:bg-cream/60 transition-colors cursor-pointer"
+            className={
+              isDeepTeal
+                ? 'apple-button min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-cream/80 hover:text-cream rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine'
+                : 'apple-button min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-muted-teal hover:text-deep-teal rounded-full hover:bg-cream/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine'
+            }
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
