@@ -51,7 +51,7 @@ export const Switch: React.FC<SwitchProps> = ({
         }`}
       >
         <span
-          className={`pointer-events-none inline-block h-[20px] w-[20px] rounded-full bg-cream shadow-sm transition-transform duration-200 ease-out ${
+          className={`pointer-events-none inline-block h-[20px] w-[20px] rounded-full bg-cream shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none ${
             checked ? 'translate-x-[22px]' : 'translate-x-0'
           }`}
         />

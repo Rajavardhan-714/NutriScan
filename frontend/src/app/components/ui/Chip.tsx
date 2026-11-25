@@ -58,7 +58,7 @@ export const Chip: React.FC<ChipProps> = ({
         onClick={onClick}
         disabled={disabled}
         aria-pressed={active}
-        className={`apple-button min-h-[44px] px-4 rounded-full font-label text-[14px] font-semibold border transition-all inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine ${
+        className={`apple-button min-h-[44px] px-4 rounded-full font-label text-[14px] font-semibold border transition-colors inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine ${
           active
             ? 'bg-deep-teal border-deep-teal text-cream ring-2 ring-inset ring-tangerine'
             : 'bg-cream border-[rgba(11,59,60,0.2)] text-deep-teal hover:bg-sand'

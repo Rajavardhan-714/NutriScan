@@ -190,7 +190,7 @@ export function HistoryDrawerContent({
         >
           {groups.map((group) => (
             <section key={group.label} className="flex flex-col gap-2.5">
-              <h3 className="font-label text-[12px] uppercase tracking-[0.06em] font-semibold text-muted-teal px-1">
+              <h3 className="font-label text-[13px] font-semibold text-muted-teal px-1">
                 {group.label}
               </h3>
               <div className="flex flex-col gap-2.5">

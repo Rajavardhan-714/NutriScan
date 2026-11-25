@@ -265,7 +265,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <div className="h-3.5 w-24 rounded-full bg-cream animate-pulse motion-reduce:animate-none" />
             <div className="flex flex-col items-center gap-4">
               <div className="w-[240px] h-[130px] rounded-t-full bg-cream animate-pulse motion-reduce:animate-none" />
-              <div className="flex gap-2">
+              <div className="flex flex-wrap justify-center gap-2">
                 <div className="h-8 w-28 rounded-full bg-cream animate-pulse motion-reduce:animate-none" />
                 <div className="h-8 w-44 rounded-full bg-cream animate-pulse motion-reduce:animate-none" />
               </div>
@@ -283,7 +283,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               <div className="h-6 w-36 rounded-full bg-cream animate-pulse motion-reduce:animate-none" />
               <div className="h-5 w-20 rounded-full bg-cream animate-pulse motion-reduce:animate-none" />
             </div>
-            <div className="h-4 w-72 rounded-full bg-cream animate-pulse motion-reduce:animate-none" />
+            <div className="h-4 max-w-full w-72 rounded-full bg-cream animate-pulse motion-reduce:animate-none" />
             <div className="flex flex-col gap-2.5 pt-2">
               <div className="h-[72px] w-full rounded-[18px] bg-cream animate-pulse motion-reduce:animate-none" />
               <div className="h-[72px] w-full rounded-[18px] bg-cream animate-pulse motion-reduce:animate-none" />
