@@ -81,6 +81,8 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
   const basePenalty = TIER_BASE_PENALTY[effectiveTier] ?? 0;
   const showRuleChip = item.penalty === basePenalty;
   const formattedPenalty = item.penalty > 0 ? `−${item.penalty}` : '0';
+  const isAllergenConflict = item.flags.some((f) => f.startsWith('Allergen conflict: '));
+  const isDiabeticBumped = item.flags.some((f) => f.startsWith('Diabetic:'));
 
   if (isRechecking) {
     return (
@@ -179,7 +181,9 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
   return (
     <li
       className={`bg-cream border border-[rgba(11,59,60,0.08)] rounded-[18px] flex flex-col ${
-        isExpanded ? 'p-3.5 md:p-4 gap-3' : 'pl-3.5 md:pl-4 pr-1.5 md:pr-2 py-2.5'
+        isAllergenConflict ? 'border-l-4 border-l-tangerine' : ''
+      } ${
+        isExpanded ? 'p-3.5 md:p-4 gap-3' : 'pl-3.5 md:pl-4 pr-1.5 md:pr-2 py-2.5 gap-2.5'
       }`}
     >
       <div className="flex items-start justify-between gap-2 md:gap-3">
@@ -194,7 +198,13 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
                 {tierLabel}
               </span>
               {item.allergen_tag && (
-                <span className="inline-flex items-center px-2 md:px-2.5 py-0.5 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[11px] md:text-[12px] font-medium text-deep-teal">
+                <span
+                  className={`inline-flex items-center px-2 md:px-2.5 py-0.5 rounded-full bg-cream font-label text-[11px] md:text-[12px] text-deep-teal ${
+                    isAllergenConflict
+                      ? 'border-2 border-tangerine font-semibold'
+                      : 'border border-[rgba(11,59,60,0.2)] font-medium'
+                  }`}
+                >
                   {item.allergen_tag}
                 </span>
               )}
@@ -209,6 +219,12 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
                 </span>
               )}
             </div>
+            {isDiabeticBumped && (
+              <p className="font-body text-[13px] font-semibold text-deep-teal inline-flex items-center gap-1.5">
+                <span aria-hidden="true" className="w-2 h-2 rounded-full bg-tangerine shrink-0" />
+                <span>Raised one tier for your diabetic profile</span>
+              </p>
+            )}
             {subtitle && (
               <p className="font-body text-[13px] md:text-[14px] text-muted-teal">{subtitle}</p>
             )}
@@ -243,6 +259,16 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
           </button>
         </div>
       </div>
+
+      {/* may_contain_allergens note (Screens 28, 29) — only when === true; false/null render nothing */}
+      {item.may_contain_allergens === true && (
+        <div className="bg-sand/60 border border-[rgba(11,59,60,0.08)] rounded-[12px] px-3.5 py-2 flex items-center gap-2 mr-1.5 md:mr-2">
+          <span aria-hidden="true" className="w-2 h-2 rounded-full border border-deep-teal shrink-0" />
+          <p className="font-body text-[13px] font-medium text-deep-teal">
+            {item.raw_name} is {effectiveTier === 'Not in database' ? 'unknown' : 'unreviewed'} and may contain allergens.
+          </p>
+        </div>
+      )}
 
       {/* Expanded Sand Inset */}
       {isExpanded && (

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { User } from '@supabase/supabase-js';
 
 export interface HeaderProps {
@@ -18,8 +18,26 @@ export const Header: React.FC<HeaderProps> = ({
   onSignIn,
   onSignOut,
 }) => {
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+
+    const updateHeight = () => {
+      document.documentElement.style.setProperty('--app-header-height', `${el.offsetHeight}px`);
+    };
+    updateHeight();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(updateHeight);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+  }, []);
+
   return (
-    <header className="bg-cream border-b border-[rgba(11,59,60,0.08)] sticky top-0 z-30">
+    <header ref={headerRef} className="bg-cream border-b border-[rgba(11,59,60,0.08)] sticky top-0 z-30">
       <div className="max-w-[1120px] mx-auto px-4 md:px-8 h-[72px] flex items-center justify-between gap-3">
         {/* Brand Logo */}
         <a

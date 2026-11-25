@@ -22,6 +22,7 @@ export function useScanStream(options?: UseScanStreamOptions) {
   const [explanations, setExplanations] = useState<Record<string, string>>({});
   const [retakeMessage, setRetakeMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [createdAt, setCreatedAt] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -38,6 +39,7 @@ export function useScanStream(options?: UseScanStreamOptions) {
     setExplanations({});
     setRetakeMessage(null);
     setErrorMessage(null);
+    setCreatedAt(null);
     setIsProcessing(false);
   }, []);
 
@@ -241,6 +243,7 @@ export function useScanStream(options?: UseScanStreamOptions) {
         setRawText(data.raw_text || '');
         setScanResult(data.result);
         setExplanations(data.explanations || {});
+        setCreatedAt(data.created_at || null);
         setStage('completed');
       }
     } catch (err) {
@@ -259,6 +262,7 @@ export function useScanStream(options?: UseScanStreamOptions) {
     explanations,
     retakeMessage,
     errorMessage,
+    createdAt,
     isProcessing,
     startScan,
     patchIngredients,

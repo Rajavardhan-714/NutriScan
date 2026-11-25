@@ -13,6 +13,7 @@ export interface IngredientListProps {
   recheckingIndex: number | null;
   isMutating: boolean;
   canResetList: boolean;
+  isEmptyList?: boolean;
   onToggleExpand: (originalIndex: number) => void;
   onStartEdit: (originalIndex: number) => void;
   onCancelEdit: () => void;
@@ -20,6 +21,7 @@ export interface IngredientListProps {
   onRemoveItem: (originalIndex: number) => void;
   onAddUnknown: (name: string) => void;
   onResetList: () => void;
+  onScanAnother: () => void;
 }
 
 export const IngredientList: React.FC<IngredientListProps> = ({
@@ -30,6 +32,7 @@ export const IngredientList: React.FC<IngredientListProps> = ({
   recheckingIndex,
   isMutating,
   canResetList,
+  isEmptyList = false,
   onToggleExpand,
   onStartEdit,
   onCancelEdit,
@@ -37,6 +40,7 @@ export const IngredientList: React.FC<IngredientListProps> = ({
   onRemoveItem,
   onAddUnknown,
   onResetList,
+  onScanAnother,
 }) => {
   const [newIngredient, setNewIngredient] = useState('');
 
@@ -46,8 +50,6 @@ export const IngredientList: React.FC<IngredientListProps> = ({
       .map((item, originalIndex) => ({ item, originalIndex }))
       .sort((a, b) => b.item.penalty - a.item.penalty);
   }, [items]);
-
-  const canRemove = items.length > 1;
 
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,33 +77,50 @@ export const IngredientList: React.FC<IngredientListProps> = ({
         </button>
       </div>
 
-      <p className="font-body text-[15px] leading-[1.5] text-muted-teal -mt-2">
-        Removing or adding items recomputes the score. No re-scan.
-      </p>
+      {isEmptyList ? (
+        <div className="bg-cream border border-[rgba(11,59,60,0.08)] rounded-[18px] p-6 md:p-8 flex flex-col items-center text-center gap-4">
+          <p className="font-body text-[16px] md:text-[17px] font-medium text-deep-teal">
+            No ingredients left. Add one or scan again.
+          </p>
+          <button
+            type="button"
+            onClick={onScanAnother}
+            className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[19px] leading-6 font-semibold inline-flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
+          >
+            Scan another
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="font-body text-[15px] leading-[1.5] text-muted-teal -mt-2">
+            Removing or adding items recomputes the score. No re-scan.
+          </p>
 
-      {/* Tier Legend */}
-      <TierLegend />
+          {/* Tier Legend */}
+          <TierLegend />
 
-      {/* Sorted Ingredient Rows */}
-      <ul className="flex flex-col gap-2.5">
-        {sortedEntries.map(({ item, originalIndex }) => (
-          <IngredientRow
-            key={`${originalIndex}-${item.raw_name}`}
-            item={item}
-            explanation={explanations[item.canonical_name]}
-            isExpanded={expandedIndex === originalIndex}
-            isEditing={editingIndex === originalIndex}
-            isRechecking={recheckingIndex === originalIndex}
-            canRemove={canRemove}
-            isMutating={isMutating}
-            onToggleExpand={() => onToggleExpand(originalIndex)}
-            onStartEdit={() => onStartEdit(originalIndex)}
-            onCancelEdit={onCancelEdit}
-            onSaveEdit={(newName) => onSaveEdit(originalIndex, newName)}
-            onRemove={() => onRemoveItem(originalIndex)}
-          />
-        ))}
-      </ul>
+          {/* Sorted Ingredient Rows */}
+          <ul className="flex flex-col gap-2.5">
+            {sortedEntries.map(({ item, originalIndex }) => (
+              <IngredientRow
+                key={`${originalIndex}-${item.raw_name}`}
+                item={item}
+                explanation={explanations[item.canonical_name]}
+                isExpanded={expandedIndex === originalIndex}
+                isEditing={editingIndex === originalIndex}
+                isRechecking={recheckingIndex === originalIndex}
+                canRemove={true}
+                isMutating={isMutating}
+                onToggleExpand={() => onToggleExpand(originalIndex)}
+                onStartEdit={() => onStartEdit(originalIndex)}
+                onCancelEdit={onCancelEdit}
+                onSaveEdit={(newName) => onSaveEdit(originalIndex, newName)}
+                onRemove={() => onRemoveItem(originalIndex)}
+              />
+            ))}
+          </ul>
+        </>
+      )}
 
       {/* Add Unknown Ingredient Form */}
       <form

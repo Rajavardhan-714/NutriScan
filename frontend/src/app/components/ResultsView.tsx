@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScanResult } from '../types';
 import { ScorePanel } from './ScorePanel';
 import { IngredientList } from './IngredientList';
@@ -11,10 +11,27 @@ export interface ResultsViewProps {
   explanations: Record<string, string>;
   isLoading?: boolean;
   isLiveScan?: boolean;
+  createdAt?: string | null;
+  profileChangedSinceScan?: boolean;
   initialIngredients?: string[];
   onPatchIngredients: (ingredients: string[]) => Promise<boolean>;
   onUndo: () => Promise<boolean>;
   onScanAnother: () => void;
+}
+
+const MINI_RING_RADIUS = 10.5;
+const MINI_RING_CIRCUMFERENCE = 2 * Math.PI * MINI_RING_RADIUS; // ~65.97
+
+function formatScannedDate(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
 }
 
 export const ResultsView: React.FC<ResultsViewProps> = ({
@@ -22,6 +39,8 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   explanations,
   isLoading = false,
   isLiveScan = false,
+  createdAt = null,
+  profileChangedSinceScan = false,
   initialIngredients = [],
   onPatchIngredients,
   onUndo,
@@ -32,16 +51,44 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   const [recheckingIndex, setRecheckingIndex] = useState<number | null>(null);
   const [isMutating, setIsMutating] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [profileBannerDismissed, setProfileBannerDismissed] = useState(false);
+
+  // Local empty-list state & undo guard
+  const [isEmptyList, setIsEmptyList] = useState(false);
+  const lastNonEmptyResultRef = useRef<ScanResult | null>(null);
+  const canRestoreLocalEmptyRef = useRef(false);
+
+  // Sticky mobile score chip visibility via IntersectionObserver on gaugeRef
+  const gaugeRef = useRef<HTMLDivElement | null>(null);
+  const [isGaugeVisible, setIsGaugeVisible] = useState(true);
+
+  useEffect(() => {
+    const el = gaugeRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          setIsGaugeVisible(entry.isIntersecting);
+        }
+      },
+      { threshold: 0.1 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [result, isEmptyList, isLoading]);
 
   const handleToggleExpand = useCallback((idx: number) => {
     setExpandedIndex((prev) => (prev === idx ? null : idx));
   }, []);
 
-  const handleStartEdit = useCallback((idx: number) => {
-    if (isMutating) return;
-    setEditingIndex(idx);
-    setExpandedIndex(null);
-  }, [isMutating]);
+  const handleStartEdit = useCallback(
+    (idx: number) => {
+      if (isMutating) return;
+      setEditingIndex(idx);
+      setExpandedIndex(null);
+    },
+    [isMutating]
+  );
 
   const handleCancelEdit = useCallback(() => {
     setEditingIndex(null);
@@ -63,6 +110,9 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
       try {
         const ok = await onPatchIngredients(updatedNames);
         if (ok) {
+          canRestoreLocalEmptyRef.current = false;
+          lastNonEmptyResultRef.current = null;
+          setIsEmptyList(false);
           setToastMessage('Updated.');
         }
       } finally {
@@ -75,9 +125,18 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
   const handleRemoveItem = useCallback(
     async (originalIndex: number) => {
-      if (!result || isMutating) return;
-      // Never send PATCH that would leave zero ingredients
-      if (result.items.length <= 1) return;
+      if (!result || isMutating || isEmptyList) return;
+
+      // Empty list (Screens 34, 35): removing the last ingredient is LOCAL (never send empty PATCH)
+      if (result.items.length === 1) {
+        lastNonEmptyResultRef.current = result;
+        canRestoreLocalEmptyRef.current = true;
+        setIsEmptyList(true);
+        setExpandedIndex(null);
+        setEditingIndex(null);
+        setToastMessage('Updated.');
+        return;
+      }
 
       const updatedNames = result.items
         .filter((_, idx) => idx !== originalIndex)
@@ -90,13 +149,15 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
       try {
         const ok = await onPatchIngredients(updatedNames);
         if (ok) {
+          canRestoreLocalEmptyRef.current = false;
+          lastNonEmptyResultRef.current = null;
           setToastMessage('Updated.');
         }
       } finally {
         setIsMutating(false);
       }
     },
-    [result, isMutating, onPatchIngredients]
+    [result, isMutating, isEmptyList, onPatchIngredients]
   );
 
   const handleAddUnknown = useCallback(
@@ -105,12 +166,19 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
       const trimmed = name.trim();
       if (!trimmed) return;
 
-      const updatedNames = [...result.items.map((item) => item.raw_name), trimmed];
+      // When empty locally, send PATCH with exactly that one name
+      const updatedNames = isEmptyList
+        ? [trimmed]
+        : [...result.items.map((item) => item.raw_name), trimmed];
+
       setIsMutating(true);
-      setRecheckingIndex(result.items.length);
+      setRecheckingIndex(isEmptyList ? 0 : result.items.length);
       try {
         const ok = await onPatchIngredients(updatedNames);
         if (ok) {
+          canRestoreLocalEmptyRef.current = false;
+          lastNonEmptyResultRef.current = null;
+          setIsEmptyList(false);
           setToastMessage('Updated.');
         }
       } finally {
@@ -118,7 +186,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         setIsMutating(false);
       }
     },
-    [result, isMutating, onPatchIngredients]
+    [result, isMutating, isEmptyList, onPatchIngredients]
   );
 
   const handleResetList = useCallback(async () => {
@@ -129,6 +197,9 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
     try {
       const ok = await onPatchIngredients(initialIngredients);
       if (ok) {
+        canRestoreLocalEmptyRef.current = false;
+        lastNonEmptyResultRef.current = null;
+        setIsEmptyList(false);
         setToastMessage('Updated.');
       }
     } finally {
@@ -138,16 +209,29 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
 
   const handleUndo = useCallback(async () => {
     if (isMutating) return;
+
+    // Local restore ONLY while no server request has completed since emptying
+    if (isEmptyList && canRestoreLocalEmptyRef.current && lastNonEmptyResultRef.current) {
+      canRestoreLocalEmptyRef.current = false;
+      lastNonEmptyResultRef.current = null;
+      setIsEmptyList(false);
+      setToastMessage(null);
+      return;
+    }
+
     setIsMutating(true);
     try {
       const ok = await onUndo();
       if (ok) {
+        canRestoreLocalEmptyRef.current = false;
+        lastNonEmptyResultRef.current = null;
+        setIsEmptyList(false);
         setToastMessage(null);
       }
     } finally {
       setIsMutating(false);
     }
-  }, [isMutating, onUndo]);
+  }, [isMutating, isEmptyList, onUndo]);
 
   // Loading Skeleton (Screen 24: results_loading_skeleton)
   if (isLoading || !result) {
@@ -177,7 +261,6 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         </div>
 
         <div className="flex flex-col lg:flex-row gap-6 items-start">
-          {/* Left Skeleton Panel */}
           <aside className="w-full lg:w-[390px] shrink-0 bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 md:p-7 flex flex-col gap-5">
             <div className="h-3.5 w-24 rounded-full bg-cream animate-pulse motion-reduce:animate-none" />
             <div className="flex flex-col items-center gap-4">
@@ -195,7 +278,6 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             <div className="h-12 w-full rounded-full bg-cream animate-pulse motion-reduce:animate-none" />
           </aside>
 
-          {/* Right Skeleton Panel */}
           <section className="flex-1 min-w-0 max-w-[700px] w-full bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 md:p-7 flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <div className="h-6 w-36 rounded-full bg-cream animate-pulse motion-reduce:animate-none" />
@@ -215,15 +297,75 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
     );
   }
 
-  const currentNames = result.items.map((item) => item.raw_name);
+  const currentNames = isEmptyList ? [] : result.items.map((item) => item.raw_name);
   const canResetList =
     initialIngredients.length > 0 &&
-    (initialIngredients.length !== currentNames.length ||
+    (isEmptyList ||
+      initialIngredients.length !== currentNames.length ||
       initialIngredients.some((name, idx) => name !== currentNames[idx]));
+
+  const formattedReopenedDate = !isLiveScan ? formatScannedDate(createdAt) : null;
+
+  // Sticky mobile chip summary text
+  const clampedScore = Math.max(0, Math.min(100, result.score));
+  const miniDashOffset = MINI_RING_CIRCUMFERENCE * (1 - clampedScore / 100);
+  let stickySummaryText = '';
+  if (result.allergen_alerts.length > 0 && result.cap_applied) {
+    stickySummaryText = 'Capped at 40';
+  } else if (typeof result.penalty_total === 'number' && result.penalty_total > 100 && result.score === 0) {
+    stickySummaryText = `100 − ${result.penalty_total} → 0`;
+  } else if (typeof result.penalty_total === 'number' && 100 - result.penalty_total === result.score) {
+    stickySummaryText = `100 − ${result.penalty_total} = ${result.score}`;
+  }
 
   return (
     <div className="w-full flex flex-col gap-5 md:gap-6 pb-20">
-      {/* Back Link & Conditional Live Scan Metadata Line */}
+      {/* Compact Sticky Mobile Score Chip (Screen 26) — hidden on lg+, aria-hidden="true" */}
+      {!isGaugeVisible && !isEmptyList && (
+        <div
+          aria-hidden="true"
+          className="sticky top-[var(--app-header-height,72px)] z-20 lg:hidden -mx-4 px-4 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] bg-cream border-y border-[rgba(11,59,60,0.08)] flex items-center justify-between motion-reduce:transition-none"
+        >
+          <div className="inline-flex items-center gap-2.5">
+            <svg viewBox="0 0 28 28" className="w-7 h-7" aria-hidden="true">
+              <circle
+                cx="14"
+                cy="14"
+                r={MINI_RING_RADIUS}
+                fill="none"
+                stroke="var(--color-deep-teal)"
+                strokeOpacity={0.2}
+                strokeWidth={3.5}
+              />
+              {clampedScore > 0 && (
+                <circle
+                  cx="14"
+                  cy="14"
+                  r={MINI_RING_RADIUS}
+                  fill="none"
+                  stroke="var(--color-honey-yellow)"
+                  strokeWidth={3.5}
+                  strokeLinecap="round"
+                  strokeDasharray={MINI_RING_CIRCUMFERENCE.toFixed(2)}
+                  strokeDashoffset={miniDashOffset.toFixed(2)}
+                  transform="rotate(-90 14 14)"
+                />
+              )}
+            </svg>
+            <span className="font-display text-[18px] font-bold text-deep-teal tabular-nums">
+              {clampedScore}
+            </span>
+            <span className="font-body text-[13px] text-muted-teal">Safety Score</span>
+          </div>
+          {stickySummaryText && (
+            <span className="font-body text-[12px] text-muted-teal tabular-nums">
+              {stickySummaryText}
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Back Link & Live/Reopened Metadata Line */}
       <div className="flex flex-wrap items-center justify-between gap-2 md:gap-3">
         <button
           type="button"
@@ -247,7 +389,31 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         {isLiveScan && (
           <p className="font-body text-[14px] text-muted-teal">Label scan · just now</p>
         )}
+        {!isLiveScan && formattedReopenedDate && (
+          <p className="font-body text-[13px] md:text-[14px] text-muted-teal tabular-nums">
+            Scanned {formattedReopenedDate}
+          </p>
+        )}
       </div>
+
+      {/* Profile-Changed Banner (Screens 39, 40) — Dismiss only, truthful wording */}
+      {profileChangedSinceScan && !profileBannerDismissed && (
+        <div
+          role="status"
+          className="bg-cream border border-[rgba(11,59,60,0.2)] rounded-[18px] md:rounded-[20px] p-4 md:px-5 md:py-3.5 flex flex-wrap items-center justify-between gap-3 md:gap-4"
+        >
+          <p className="font-body text-[15px] font-semibold text-deep-teal">
+            Your dietary profile changed after this scan. This score uses the profile from when you scanned.
+          </p>
+          <button
+            type="button"
+            onClick={() => setProfileBannerDismissed(true)}
+            className="apple-button min-h-[44px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] font-semibold inline-flex items-center justify-center hover:bg-sand cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Two-Column Layout: Sticky Score Panel (390px) + Fluid Ingredient List */}
       <div className="flex flex-col lg:flex-row gap-5 md:gap-6 items-start">
@@ -255,7 +421,12 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           aria-label="Safety Score"
           className="w-full lg:w-[390px] shrink-0 lg:sticky lg:top-[96px]"
         >
-          <ScorePanel result={result} onScanAnother={onScanAnother} />
+          <ScorePanel
+            result={result}
+            isEmptyList={isEmptyList}
+            gaugeRef={gaugeRef}
+            onScanAnother={onScanAnother}
+          />
         </aside>
 
         <IngredientList
@@ -266,6 +437,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           recheckingIndex={recheckingIndex}
           isMutating={isMutating}
           canResetList={canResetList}
+          isEmptyList={isEmptyList}
           onToggleExpand={handleToggleExpand}
           onStartEdit={handleStartEdit}
           onCancelEdit={handleCancelEdit}
@@ -273,6 +445,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           onRemoveItem={handleRemoveItem}
           onAddUnknown={handleAddUnknown}
           onResetList={handleResetList}
+          onScanAnother={onScanAnother}
         />
       </div>
 

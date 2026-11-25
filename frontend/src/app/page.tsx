@@ -42,6 +42,7 @@ export default function Home() {
     explanations,
     retakeMessage,
     errorMessage,
+    createdAt,
     isProcessing,
     startScan,
     patchIngredients,
@@ -214,13 +215,14 @@ export default function Home() {
           />
         )}
 
-        {/* 2. Batch 4a Results View (or Loading Skeleton when loading saved scan details) */}
+        {/* 2. Batch 4 Results View (or Loading Skeleton when loading saved scan details) */}
         {(scanResult || (isProcessing && stage === 'idle')) && (
           <ResultsView
             result={scanResult}
             explanations={explanations}
             isLoading={!scanResult && isProcessing}
             isLiveScan={isLiveScan}
+            createdAt={createdAt}
             initialIngredients={initialIngredients}
             onPatchIngredients={patchIngredients}
             onUndo={undoPatch}
