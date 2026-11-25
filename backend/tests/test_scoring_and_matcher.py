@@ -188,3 +188,99 @@ def test_precautionary_allergen_statement():
     precautionary_item = next(item for item in result.items if "peanut" in item.raw_name.lower())
     assert "Precautionary / Traces" in precautionary_item.flags
 
+
+def test_score_floor_six_high_items_returns_zero_and_unclamped_penalty_total():
+    """Six High items (6 x 20 = 120) must clamp score to 0 and return penalty_total = 120."""
+    kb = KnowledgeBase()
+    parser = IngredientParser(kb)
+    engine = ScoringEngine(kb)
+
+    for i in range(1, 7):
+        kb.register(CanonicalIngredient(
+            id=f"test-floor-high-{i}",
+            canonical_name=f"high risk floor {i}",
+            tier=SeverityTier.HIGH,
+        ))
+
+    items = [parser.parse_item(f"high risk floor {i}") for i in range(1, 7)]
+    result = engine.calculate_score(items, profile=DietaryProfile())
+
+    assert result.score == 0
+    assert result.penalty_total == 120
+
+
+def test_allergen_cap_not_applied_when_precapped_score_at_or_below_40():
+    """Pre-cap score of 31 with an allergen match -> score 31, cap_applied False, alert kept."""
+    kb = KnowledgeBase()
+    parser = IngredientParser(kb)
+    engine = ScoringEngine(kb)
+
+    # 3 High (60) + 1 Moderate (8) -> 68; wait: 2 High (40) + 1 Moderate vegan (23) + 2 Low (4) + soy lecithin (2) = 69 -> 100 - 69 = 31
+    for i in range(1, 3):
+        kb.register(CanonicalIngredient(id=f"c2-high-{i}", canonical_name=f"c2 high {i}", tier=SeverityTier.HIGH))
+    kb.register(CanonicalIngredient(id="c2-mod-vegan", canonical_name="c2 mod vegan", tier=SeverityTier.MODERATE, animal_derived=True))
+    kb.register(CanonicalIngredient(id="c2-low-1", canonical_name="c2 low 1", tier=SeverityTier.LOW))
+    kb.register(CanonicalIngredient(id="c2-low-2", canonical_name="c2 low 2", tier=SeverityTier.LOW))
+
+    items = [parser.parse_item(n) for n in ["c2 high 1", "c2 high 2", "c2 mod vegan", "c2 low 1", "c2 low 2", "soy lecithin"]]
+    result = engine.calculate_score(items, profile=DietaryProfile(allergies=["soy"], is_vegan=True))
+
+    assert result.penalty_total == 69
+    assert result.score == 31
+    assert result.cap_applied is False
+    assert "soy" in result.allergen_alerts
+
+
+def test_allergen_cap_applied_when_precapped_score_above_40():
+    """Pre-cap score of 55 with an allergen match -> score 40, cap_applied True."""
+    kb = KnowledgeBase()
+    parser = IngredientParser(kb)
+    engine = ScoringEngine(kb)
+
+    # 1 High (20) + 1 Moderate vegan (8 + 15 = 23) + soy lecithin (2) = 45 penalty -> pre-cap 55
+    kb.register(CanonicalIngredient(id="c2-55-high", canonical_name="c2 55 high", tier=SeverityTier.HIGH))
+    kb.register(CanonicalIngredient(id="c2-55-mod", canonical_name="c2 55 mod", tier=SeverityTier.MODERATE, animal_derived=True))
+
+    items = [parser.parse_item(n) for n in ["c2 55 high", "c2 55 mod", "soy lecithin"]]
+    result = engine.calculate_score(items, profile=DietaryProfile(allergies=["soy"], is_vegan=True))
+
+    assert result.penalty_total == 45
+    assert result.score == 40
+    assert result.cap_applied is True
+    assert "soy" in result.allergen_alerts
+
+
+def test_empty_ingredient_list_raises_no_ingredients():
+    """Zero ingredients must raise ValueError('no_ingredients') and never return 100."""
+    kb = KnowledgeBase()
+    engine = ScoringEngine(kb)
+
+    with pytest.raises(ValueError, match="no_ingredients"):
+        engine.calculate_score([], profile=DietaryProfile())
+
+
+def test_unreviewed_item_may_contain_allergens_with_and_without_allergy_tag():
+    """Unreviewed/Unknown items set may_contain_allergens=True iff user has >=1 non-empty allergy tag."""
+    kb = KnowledgeBase()
+    parser = IngredientParser(kb)
+    engine = ScoringEngine(kb)
+
+    kb.register(CanonicalIngredient(id="c4-unrev", canonical_name="unreviewed gum", tier=SeverityTier.UNCURATED))
+    items = [parser.parse_item("unreviewed gum"), parser.parse_item("sugar")]
+
+    res_with_allergy = engine.calculate_score(items, profile=DietaryProfile(allergies=["peanut"]))
+    unrev_with = next(i for i in res_with_allergy.items if i.canonical_name == "unreviewed gum")
+    sugar_with = next(i for i in res_with_allergy.items if i.canonical_name == "sugar")
+    assert unrev_with.may_contain_allergens is True
+    assert unrev_with.penalty == 0
+    assert unrev_with.tier_applied == SeverityTier.UNCURATED
+    assert sugar_with.may_contain_allergens is False
+
+    res_no_allergy = engine.calculate_score(items, profile=DietaryProfile(allergies=[]))
+    assert all(i.may_contain_allergens is False for i in res_no_allergy.items)
+
+    res_blank_allergy = engine.calculate_score(items, profile=DietaryProfile(allergies=["   "]))
+    assert all(i.may_contain_allergens is False for i in res_blank_allergy.items)
+
+
+

@@ -208,8 +208,13 @@ class SupabaseScanRepository:
 
                     scan_result = None
                     if row.get("score") is not None or items:
+                        penalty_total = sum(i.penalty for i in items)
+                        base_score = max(0, min(100, 100 - penalty_total))
+                        cap_applied = bool(allergen_alerts and base_score > 40)
                         scan_result = ScanResult(
                             score=int(row.get("score") or 0),
+                            penalty_total=penalty_total,
+                            cap_applied=cap_applied,
                             items=items,
                             allergen_alerts=sorted(list(allergen_alerts)),
                         )

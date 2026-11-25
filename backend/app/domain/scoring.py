@@ -18,12 +18,16 @@ class ScoringEngine:
         items: List[ParsedItem],
         profile: Optional[DietaryProfile] = None,
     ) -> ScanResult:
+        if not items:
+            raise ValueError("no_ingredients")
+
         if profile is None:
             profile = DietaryProfile()
 
         total_penalties = 0
         allergen_alerts = set()
-        user_allergies = [a.strip().lower() for a in profile.allergies]
+        user_allergies = [a.strip().lower() for a in profile.allergies if a.strip()]
+        has_user_allergies = len(user_allergies) > 0
 
         processed_items: List[ParsedItem] = []
         unknown_count = 0
@@ -62,6 +66,9 @@ class ScoringEngine:
                 if f"Allergen conflict: {item.allergen_tag}" not in item.flags:
                     item.flags.append(f"Allergen conflict: {item.allergen_tag}")
 
+            item.may_contain_allergens = bool(
+                has_user_allergies and applied_tier in (SeverityTier.UNCURATED, SeverityTier.UNKNOWN)
+            )
             item.penalty = item_penalty
             total_penalties += item_penalty
             processed_items.append(item)
@@ -70,10 +77,8 @@ class ScoringEngine:
         base_score = max(0, min(100, 100 - total_penalties))
 
         # Allergy cap: Non-inflating cap min(40, max(0, 100 - penalties))
-        if allergen_alerts:
-            final_score = min(40, base_score)
-        else:
-            final_score = base_score
+        cap_applied = bool(allergen_alerts and base_score > 40)
+        final_score = 40 if cap_applied else base_score
 
         # Incomplete analysis check: >= 30% unknown
         incomplete_analysis = False
@@ -84,6 +89,8 @@ class ScoringEngine:
 
         return ScanResult(
             score=final_score,
+            penalty_total=total_penalties,
+            cap_applied=cap_applied,
             items=processed_items,
             allergen_alerts=sorted(list(allergen_alerts)),
             incomplete_analysis=incomplete_analysis,

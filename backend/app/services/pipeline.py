@@ -105,7 +105,19 @@ class ScanPipeline:
             )
 
             # Stage 4: Deterministic scoring
-            scan_result = self.scoring_engine.calculate_score(parsed_items, profile=active_profile)
+            try:
+                scan_result = self.scoring_engine.calculate_score(parsed_items, profile=active_profile)
+            except ValueError as ve:
+                if str(ve) == "no_ingredients":
+                    yield PipelineEvent(
+                        event_type="retake_prompt",
+                        data={
+                            "message": "No ingredients were detected. Please retake a clearer photo of the ingredient list.",
+                            "raw_text": raw_text,
+                        },
+                    )
+                    return
+                raise
             yield PipelineEvent(
                 event_type="score_computed",
                 data=scan_result.model_dump(),

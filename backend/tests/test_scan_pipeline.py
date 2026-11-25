@@ -158,3 +158,27 @@ async def test_scan_pipeline_direct_interface(mock_gemini):
     # Verify zero-storage invariant: image bytes discarded
     assert scan.image_bytes is None
     assert scan.status == "completed"
+
+
+@pytest.mark.anyio
+async def test_sse_stream_zero_ingredients_emits_retake_prompt(mock_gemini, monkeypatch):
+    """Zero extracted ingredients must produce retake_prompt, never 500 or score 100."""
+    mock_gemini.extract_ingredients = AsyncMock(return_value={
+        "raw_text": "",
+        "extracted_ingredients": [],
+    })
+    monkeypatch.setattr("backend.app.api.scans.gemini_client", mock_gemini)
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        fake_image = io.BytesIO(b"\xff\xd8\xff\xe0\x00\x10JFIF" + b"blank_image")
+        files = {"file": ("blank.jpg", fake_image, "image/jpeg")}
+        up_res = await ac.post("/api/scans", files=files)
+        scan_id = up_res.json()["scan_id"]
+
+        stream_res = await ac.get(f"/api/scans/{scan_id}/stream")
+        assert stream_res.status_code == 200
+        assert "event: retake_prompt" in stream_res.text
+        assert "event: score_computed" not in stream_res.text
+        assert "event: error" not in stream_res.text
+

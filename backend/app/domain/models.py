@@ -59,10 +59,13 @@ class ParsedItem(BaseModel):
     flags: List[str] = Field(default_factory=list)
     tier_applied: Optional[SeverityTier] = None
     penalty: int = 0
+    may_contain_allergens: Optional[bool] = None
 
 
 class ScanResult(BaseModel):
     score: int
+    penalty_total: int = 0
+    cap_applied: bool = False
     items: List[ParsedItem]
     allergen_alerts: List[str] = Field(default_factory=list)
     incomplete_analysis: bool = False

@@ -106,3 +106,32 @@ async def test_undo_when_stack_empty_returns_400():
         undo_res = await ac.post(f"/api/scans/{scan_id}/undo")
         assert undo_res.status_code == 400
         assert "Nothing to undo" in undo_res.json()["detail"]
+
+
+@pytest.mark.anyio
+async def test_patch_empty_ingredients_returns_no_ingredients_error(mock_gemini, monkeypatch):
+    """Removing all ingredients via PATCH returns 400 no_ingredients (never 100) and keeps undo_stack intact."""
+    monkeypatch.setattr("backend.app.api.scans.gemini_client", mock_gemini)
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        fake_image = io.BytesIO(b"\xff\xd8\xff\xe0\x00\x10JFIF" + b"img")
+        files = {"file": ("label.jpg", fake_image, "image/jpeg")}
+        up_res = await ac.post("/api/scans", files=files)
+        scan_id = up_res.json()["scan_id"]
+        await ac.get(f"/api/scans/{scan_id}/stream")
+
+        patch_res = await ac.patch(
+            f"/api/scans/{scan_id}/ingredients",
+            json={"ingredients": []},
+        )
+        assert patch_res.status_code == 400
+        assert patch_res.json()["detail"] == {
+            "code": "no_ingredients",
+            "message": "At least one ingredient is required.",
+        }
+
+        # Undo stack must remain empty since no valid edit occurred
+        undo_res = await ac.post(f"/api/scans/{scan_id}/undo")
+        assert undo_res.status_code == 400
+

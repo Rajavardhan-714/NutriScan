@@ -120,15 +120,20 @@ async def patch_ingredients(
 ):
     scan = _find_scan(scan_id, user.user_id)
 
-    # 1. Save current snapshot to undo stack
+    # 1. Parse new ingredients list synchronously in-memory before mutating undo_stack
+    new_items = [parser.parse_item(name) for name in payload.ingredients if name.strip()]
+    if not new_items:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={"code": "no_ingredients", "message": "At least one ingredient is required."},
+        )
+
+    # 2. Save current snapshot to undo stack
     if scan.result:
         scan.undo_stack.append({
             "result": scan.result.model_copy(deep=True),
             "explanations": dict(scan.explanations),
         })
-
-    # 2. Parse new ingredients list synchronously in-memory
-    new_items = [parser.parse_item(name) for name in payload.ingredients if name.strip()]
 
     # 3. Calculate deterministic score synchronously in-memory with user profile
     user_profile = profile_repository.get_profile(user.user_id)
