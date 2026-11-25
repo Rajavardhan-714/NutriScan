@@ -235,7 +235,13 @@ export default function Home() {
       <ProfileDrawer isOpen={profileOpen} onClose={() => setProfileOpen(false)} />
 
       {/* Scan History Drawer */}
-      <HistoryDrawer isOpen={historyOpen} onClose={() => setHistoryOpen(false)} onSelectScan={handleSelectHistoryScan} />
+      <HistoryDrawer
+        isOpen={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        onSelectScan={handleSelectHistoryScan}
+        activeScanId={scanId}
+        onActiveScanDeleted={handleCancel}
+      />
 
       {/* Apple HIG Auth Sheet */}
       <AuthSheet hasPendingFile={hasPendingFile} />

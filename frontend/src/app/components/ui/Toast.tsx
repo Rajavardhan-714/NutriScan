@@ -23,7 +23,7 @@ export const Toast: React.FC<ToastProps> = ({
 }) => {
   const [isPaused, setIsPaused] = useState(false);
   const remainingTimeRef = useRef(durationMs);
-  const lastStartRef = useRef(Date.now());
+  const lastStartRef = useRef<number>(0);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {

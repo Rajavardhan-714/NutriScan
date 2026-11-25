@@ -7,6 +7,8 @@ import { ResultsView } from '../components/ResultsView';
 import { ScorePanel } from '../components/ScorePanel';
 import { IngredientList } from '../components/IngredientList';
 import { IngredientRow } from '../components/IngredientRow';
+import { HistoryDrawerContent } from '../components/HistoryDrawer';
+import { HistoryScanItem } from '../components/HistoryRow';
 import { ParsedItem, ScanResult } from '../types';
 
 // Exclude from production: Return 404 unless in development
@@ -53,7 +55,13 @@ type PreviewState =
   | 'results_empty_list'
   | 'results_reopened_header'
   | 'results_profile_changed'
-  | 'results_sticky_mobile_chip';
+  | 'results_sticky_mobile_chip'
+  | 'history_default'
+  | 'history_loading'
+  | 'history_empty'
+  | 'history_error'
+  | 'history_delete_swipe'
+  | 'history_deleted_empty_undo';
 
 const SAMPLE_ITEMS: ParsedItem[] = [
   { raw_name: 'Rolled oats', canonical_name: 'rolled oats', tier: 'Low', tier_applied: 'Low', penalty: 2, animal_derived: false, sugar_related: false, flags: [] },
@@ -1722,6 +1730,200 @@ function PreviewContent() {
                 <span className="font-body text-[12px] text-muted-teal tabular-nums">
                   100 − 52 = 48
                 </span>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ===================== BATCH 5: HISTORY DRAWER STATES ===================== */}
+
+        {/* Screen 41/42: History Default (Desktop & Mobile) */}
+        {show('history_default') && (() => {
+          const now = new Date();
+          const todayIso = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 14, 14).toISOString();
+          const yesterdayIso = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 18, 40).toISOString();
+          const earlierIso = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 3, 16, 52).toISOString();
+          const sampleHistory: HistoryScanItem[] = [
+            {
+              scan_id: 'hist-1',
+              created_at: todayIso,
+              status: 'completed',
+              score: 48,
+              ingredient_count: 10,
+              allergen_alerts: ['Milk'],
+            },
+            {
+              scan_id: 'hist-2',
+              created_at: yesterdayIso,
+              status: 'completed',
+              score: 72,
+              ingredient_count: 1,
+              allergen_alerts: [],
+            },
+            {
+              scan_id: 'hist-3',
+              created_at: earlierIso,
+              status: 'completed',
+              score: 31,
+              ingredient_count: 14,
+              allergen_alerts: [],
+            },
+          ];
+          return (
+            <section id="history_default" className="flex flex-col gap-2">
+              <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+                Screen 41/42: History Default (Today, Yesterday, Earlier this week)
+              </h2>
+              <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 max-w-[440px] mx-auto w-full">
+                <HistoryDrawerContent
+                  items={sampleHistory}
+                  loading={false}
+                  error={null}
+                  deleteError={null}
+                  swipedScanId={null}
+                  onSwipeOpenChange={NOOP}
+                  onRetry={NOOP}
+                  onScanLabel={NOOP}
+                  onSelectScan={NOOP}
+                  onRequestDelete={NOOP}
+                  onSwipeDelete={NOOP}
+                />
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* Screen 43: History Loading */}
+        {show('history_loading') && (
+          <section id="history_loading" className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 43: History Loading Skeleton
+            </h2>
+            <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 max-w-[440px] mx-auto w-full">
+              <HistoryDrawerContent
+                items={[]}
+                loading={true}
+                error={null}
+                deleteError={null}
+                swipedScanId={null}
+                onSwipeOpenChange={NOOP}
+                onRetry={NOOP}
+                onScanLabel={NOOP}
+                onSelectScan={NOOP}
+                onRequestDelete={NOOP}
+                onSwipeDelete={NOOP}
+              />
+            </div>
+          </section>
+        )}
+
+        {/* Screen 44: History Empty */}
+        {show('history_empty') && (
+          <section id="history_empty" className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 44: History Empty State
+            </h2>
+            <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 max-w-[440px] mx-auto w-full">
+              <HistoryDrawerContent
+                items={[]}
+                loading={false}
+                error={null}
+                deleteError={null}
+                swipedScanId={null}
+                onSwipeOpenChange={NOOP}
+                onRetry={NOOP}
+                onScanLabel={NOOP}
+                onSelectScan={NOOP}
+                onRequestDelete={NOOP}
+                onSwipeDelete={NOOP}
+              />
+            </div>
+          </section>
+        )}
+
+        {/* Screen 45: History Error */}
+        {show('history_error') && (
+          <section id="history_error" className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 45: History Error State
+            </h2>
+            <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 max-w-[440px] mx-auto w-full">
+              <HistoryDrawerContent
+                items={[]}
+                loading={false}
+                error="Couldn't load your history."
+                deleteError={null}
+                swipedScanId={null}
+                onSwipeOpenChange={NOOP}
+                onRetry={NOOP}
+                onScanLabel={NOOP}
+                onSelectScan={NOOP}
+                onRequestDelete={NOOP}
+                onSwipeDelete={NOOP}
+              />
+            </div>
+          </section>
+        )}
+
+        {/* Screen 49: History Swipe-Left Delete Revealed */}
+        {show('history_delete_swipe') && (() => {
+          const sampleSwipe: HistoryScanItem[] = [
+            {
+              scan_id: 'swipe-1',
+              created_at: new Date().toISOString(),
+              status: 'completed',
+              score: 72,
+              ingredient_count: 6,
+              allergen_alerts: [],
+            },
+          ];
+          return (
+            <section id="history_delete_swipe" className="flex flex-col gap-2">
+              <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+                Screen 49: History Swipe-Left Delete Action
+              </h2>
+              <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 max-w-[440px] mx-auto w-full">
+                <HistoryDrawerContent
+                  items={sampleSwipe}
+                  loading={false}
+                  error={null}
+                  deleteError={null}
+                  swipedScanId="swipe-1"
+                  onSwipeOpenChange={NOOP}
+                  onRetry={NOOP}
+                  onScanLabel={NOOP}
+                  onSelectScan={NOOP}
+                  onRequestDelete={NOOP}
+                  onSwipeDelete={NOOP}
+                />
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* Screen 50/51: History Deleted Empty + Undo Toast */}
+        {show('history_deleted_empty_undo') && (
+          <section id="history_deleted_empty_undo" className="flex flex-col gap-2">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Screen 50/51: History Deleted Empty + Undo Toast
+            </h2>
+            <div className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 max-w-[440px] mx-auto w-full flex flex-col gap-4">
+              <HistoryDrawerContent
+                items={[]}
+                loading={false}
+                error={null}
+                deleteError={null}
+                swipedScanId={null}
+                onSwipeOpenChange={NOOP}
+                onRetry={NOOP}
+                onScanLabel={NOOP}
+                onSelectScan={NOOP}
+                onRequestDelete={NOOP}
+                onSwipeDelete={NOOP}
+              />
+              <div className="bg-deep-teal text-cream rounded-full px-5 py-3 flex items-center justify-between gap-4 shadow-lg">
+                <span className="font-body text-[14px] font-medium">Scan deleted.</span>
+                <span className="font-label text-[14px] font-semibold text-tangerine">Undo</span>
               </div>
             </div>
           </section>
