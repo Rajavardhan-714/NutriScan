@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Chip } from './ui/Chip';
 
 export interface HistoryScanItem {
@@ -43,12 +43,15 @@ export function HistoryRow({
 }: HistoryRowProps) {
   const [dragOffset, setDragOffset] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [timeLabel, setTimeLabel] = useState('');
 
   const pointerStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const horizontalLockedRef = useRef(false);
   const didSwipeRef = useRef(false);
 
-  const timeLabel = formatHistoryTime(item.created_at);
+  useEffect(() => {
+    setTimeLabel(formatHistoryTime(item.created_at));
+  }, [item.created_at]);
   const ingredientLabel =
     item.ingredient_count === 1 ? '1 ingredient' : `${item.ingredient_count} ingredients`;
   const hasAllergenAlert = item.allergen_alerts && item.allergen_alerts.length > 0;
@@ -195,7 +198,10 @@ export function HistoryRow({
               )}
             </div>
             {timeLabel && (
-              <span className="font-body text-[13px] text-muted-teal tabular-nums">
+              <span
+                suppressHydrationWarning
+                className="font-body text-[13px] text-muted-teal tabular-nums"
+              >
                 {timeLabel}
               </span>
             )}

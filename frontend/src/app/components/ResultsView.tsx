@@ -390,7 +390,10 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
           <p className="font-body text-[14px] text-muted-teal">Label scan · just now</p>
         )}
         {!isLiveScan && formattedReopenedDate && (
-          <p className="font-body text-[13px] md:text-[14px] text-muted-teal tabular-nums">
+          <p
+            suppressHydrationWarning
+            className="font-body text-[13px] md:text-[14px] text-muted-teal tabular-nums"
+          >
             Scanned {formattedReopenedDate}
           </p>
         )}
