@@ -16,3 +16,4 @@
   5. `test_user_isolation_scans_and_profiles`: Verified User A cannot access, stream, details, or delete User B's scan (403 Forbidden). Verified profile isolation between users.
 - Repository layers: `SupabaseProfileRepository` and `SupabaseScanRepository` wired and functioning with in-memory dev/test fallback.
 - Image zero-storage invariant preserved.
+
