@@ -1,0 +1,165 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="400" height="400" name="Artboard" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- Artboard background: Cream #FFF8EC -->
+        <Fill name="Background">
+            <SolidColor colorValue="FFFFF8EC" name="Color"/>
+        </Fill>
+
+        <!-- ════════════════════════════════════════════════════════
+             SHAPES — declared front→back (first = on top)
+             ════════════════════════════════════════════════════════ -->
+
+        <!-- 1. CHECK MARK — front-most; ✓ chevron via StraightVertex
+                 Vertices are relative to the shape's local origin.
+                 Shape x=200 y=200 centers it on the artboard. -->
+        <Shape name="CheckMark" x="200" y="200" id="0:20">
+            <PointsPath isClosed="false" id="0:21">
+                <StraightVertex x="-20" y="2"   id="0:23"/>
+                <StraightVertex x="-7"  y="18"  id="0:24"/>
+                <StraightVertex x="20"  y="-14" id="0:25"/>
+            </PointsPath>
+            <Stroke thickness="6" cap="1" join="1" name="LeafStroke" id="0:22">
+                <SolidColor colorValue="FF4A7C59" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- 2. SCAN BEAM — thin bar sweeping top→bottom of card.
+                 x=200 centers it; y is animated 80→310. -->
+        <Shape name="ScanBeam" x="200" y="130" id="0:30">
+            <Rectangle width="186" height="5" id="0:31"/>
+            <Fill name="BeamFill" id="0:32">
+                <!-- Tangerine E4572E at ~90% alpha = E6 -->
+                <SolidColor colorValue="E6E4572E" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- 3. SCORE RING — ellipse outline with TrimPath inside its Stroke.
+                 x=200 y=200 centers it; TrimPath.end is animated 0→0.75. -->
+        <Shape name="ScoreRing" x="200" y="200" id="0:40">
+            <Ellipse width="150" height="150" id="0:43"/>
+            <Stroke thickness="6" cap="1" join="1" name="RingStroke" id="0:44">
+                <SolidColor colorValue="FFE8C547" name="Color"/>
+                <TrimPath modeValue="1" start="0" end="0" id="0:41"/>
+            </Stroke>
+        </Shape>
+
+        <!-- 4. TEXT LINE SKELETONS — Muted Teal pill bars inside the card -->
+        <Shape name="TextLine1" x="200" y="148" id="0:51">
+            <Rectangle width="130" height="8"
+                       cornerRadiusTL="4" cornerRadiusTR="4"
+                       cornerRadiusBL="4" cornerRadiusBR="4" id="0:54"/>
+            <Fill name="LineFill1" id="0:55">
+                <SolidColor colorValue="FF4A7C80" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <Shape name="TextLine2" x="200" y="168" id="0:52">
+            <Rectangle width="100" height="8"
+                       cornerRadiusTL="4" cornerRadiusTR="4"
+                       cornerRadiusBL="4" cornerRadiusBR="4" id="0:56"/>
+            <Fill name="LineFill2" id="0:57">
+                <SolidColor colorValue="FF4A7C80" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <Shape name="TextLine3" x="200" y="188" id="0:53">
+            <Rectangle width="115" height="8"
+                       cornerRadiusTL="4" cornerRadiusTR="4"
+                       cornerRadiusBL="4" cornerRadiusBR="4" id="0:58"/>
+            <Fill name="LineFill3" id="0:59">
+                <SolidColor colorValue="FF4A7C80" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- 5. LABEL CARD — back-most; Sand fill, Deep Teal border -->
+        <Shape name="LabelCard" x="200" y="200" id="0:50">
+            <Rectangle width="200" height="260"
+                       cornerRadiusTL="16" cornerRadiusTR="16"
+                       cornerRadiusBL="16" cornerRadiusBR="16" id="0:60"/>
+            <Fill name="CardFill" id="0:61">
+                <SolidColor colorValue="FFF3E9D2" name="Color"/>
+            </Fill>
+            <Stroke thickness="1.5" cap="0" join="0" name="CardBorder" id="0:62">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- ════════════════════════════════════════════════════════
+             STATE MACHINE
+             ════════════════════════════════════════════════════════ -->
+        <StateMachine name="State Machine 1" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- ════════════════════════════════════════════════════════
+             LINEAR ANIMATION — 150 frames @ 60 fps = 2.5 s loop
+             ════════════════════════════════════════════════════════ -->
+        <LinearAnimation duration="150" fps="60" loopValue="loop" name="Animation 1" id="0:6">
+
+            <!-- ScanBeam (0:30): y sweeps 80→310, opacity pulses -->
+            <KeyedObject objectId="0:30" id="0:100">
+                <!-- y key=14 -->
+                <KeyedProperty propertyKey="14" id="0:101">
+                    <KeyFrameDouble frame="0"   value="80"  interpolationType="1" id="0:102"/>
+                    <KeyFrameDouble frame="90"  value="310" interpolationType="1" id="0:103"/>
+                    <KeyFrameDouble frame="150" value="80"  interpolationType="1" id="0:104"/>
+                </KeyedProperty>
+                <!-- opacity key=18 -->
+                <KeyedProperty propertyKey="18" id="0:105">
+                    <KeyFrameDouble frame="0"   value="0.9" interpolationType="1" id="0:106"/>
+                    <KeyFrameDouble frame="45"  value="0.6" interpolationType="1" id="0:107"/>
+                    <KeyFrameDouble frame="90"  value="0.9" interpolationType="1" id="0:108"/>
+                    <KeyFrameDouble frame="150" value="0.9" interpolationType="1" id="0:109"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- CheckMark (0:20): invisible until frame 90, fade in + scale punch -->
+            <KeyedObject objectId="0:20" id="0:110">
+                <!-- opacity key=18 -->
+                <KeyedProperty propertyKey="18" id="0:111">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="0" id="0:112"/>
+                    <KeyFrameDouble frame="89"  value="0" interpolationType="0" id="0:113"/>
+                    <KeyFrameDouble frame="90"  value="1" interpolationType="1" id="0:114"/>
+                    <KeyFrameDouble frame="120" value="1" interpolationType="1" id="0:115"/>
+                    <KeyFrameDouble frame="150" value="0" interpolationType="1" id="0:116"/>
+                </KeyedProperty>
+                <!-- scaleX key=16 -->
+                <KeyedProperty propertyKey="16" id="0:117">
+                    <KeyFrameDouble frame="0"   value="1"    interpolationType="0" id="0:118"/>
+                    <KeyFrameDouble frame="90"  value="0.8"  interpolationType="1" id="0:119"/>
+                    <KeyFrameDouble frame="100" value="1.15" interpolationType="1" id="0:120"/>
+                    <KeyFrameDouble frame="110" value="1.0"  interpolationType="1" id="0:121"/>
+                </KeyedProperty>
+                <!-- scaleY key=17 -->
+                <KeyedProperty propertyKey="17" id="0:122">
+                    <KeyFrameDouble frame="0"   value="1"    interpolationType="0" id="0:123"/>
+                    <KeyFrameDouble frame="90"  value="0.8"  interpolationType="1" id="0:124"/>
+                    <KeyFrameDouble frame="100" value="1.15" interpolationType="1" id="0:125"/>
+                    <KeyFrameDouble frame="110" value="1.0"  interpolationType="1" id="0:126"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- TrimPath (0:41): end animates 0→0.75 over 90 frames, holds, resets -->
+            <KeyedObject objectId="0:41" id="0:130">
+                <!-- TrimPath.end key=115 -->
+                <KeyedProperty propertyKey="115" id="0:131">
+                    <KeyFrameDouble frame="0"   value="0"    interpolationType="1" id="0:132"/>
+                    <KeyFrameDouble frame="90"  value="0.75" interpolationType="0" id="0:133"/>
+                    <KeyFrameDouble frame="120" value="0.75" interpolationType="1" id="0:134"/>
+                    <KeyFrameDouble frame="150" value="0"    interpolationType="1" id="0:135"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+        </LinearAnimation>
+
+    </Artboard>
+</Rive>
