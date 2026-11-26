@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { API_BASE_URL as API_BASE } from '../config';
 import { apiFetch } from '../../lib/apiFetch';
 import { DrawerSheet } from './ui/DrawerSheet';
 import { ConfirmDialog } from './ui/ConfirmDialog';
@@ -190,7 +191,7 @@ export function HistoryDrawerContent({
         >
           {groups.map((group) => (
             <section key={group.label} className="flex flex-col gap-2.5">
-              <h3 className="font-label text-[13px] font-semibold text-muted-teal px-1">
+              <h3 className="font-label text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-teal px-1">
                 {group.label}
               </h3>
               <div className="flex flex-col gap-2.5">
@@ -268,7 +269,7 @@ export function HistoryDrawer({
     setError(null);
     setDeleteError(null);
     try {
-      const res = await apiFetch('/api/scans');
+      const res = await apiFetch(`${API_BASE}/api/scans`);
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
@@ -298,7 +299,7 @@ export function HistoryDrawer({
 
     try {
       const res = await apiFetch(
-        `/api/scans/${pending.item.scan_id}`,
+        `${API_BASE}/api/scans/${pending.item.scan_id}`,
         { method: 'DELETE' }
       );
       if (!res.ok) {
