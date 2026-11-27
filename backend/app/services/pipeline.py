@@ -1,3 +1,4 @@
+import asyncio
 from typing import AsyncGenerator, Dict, List, Optional
 from pydantic import BaseModel
 
@@ -99,6 +100,39 @@ class ScanPipeline:
                 else:
                     parsed_items.append(self.parser.parse_item(raw_name))
 
+            # Stage 3b: Classify any remaining Unreviewed/Unknown items via Gemini once,
+            # then persist to KnowledgeBase + Supabase so repeated scans reuse the exact same tier.
+            needs_review = [
+                it for it in parsed_items
+                if it.tier in (SeverityTier.UNCURATED, SeverityTier.UNKNOWN)
+                and "Precautionary / Traces" not in it.flags
+            ]
+            if needs_review:
+                unique_unknown_names = list({it.canonical_name for it in needs_review})
+                cls_sem = asyncio.Semaphore(5)
+
+                async def _classify_one(name: str):
+                    async with cls_sem:
+                        return name, await self.gemini_client.classify_ingredient(name)
+
+                cls_results = dict(await asyncio.gather(*[_classify_one(n) for n in unique_unknown_names]))
+                for it in needs_review:
+                    res = cls_results.get(it.canonical_name)
+                    if isinstance(res, dict) and res.get("tier") in ("Low", "Moderate", "High"):
+                        tier_enum = SeverityTier(res["tier"])
+                        saved = self.kb.save_gemini_classification(
+                            canonical_name=it.canonical_name,
+                            tier=tier_enum,
+                            sugar_related=bool(res.get("sugar_related")),
+                            animal_derived=bool(res.get("animal_derived")),
+                            allergen_tag=res.get("allergen_tag"),
+                        )
+                        it.tier = saved.tier
+                        it.sugar_related = saved.sugar_related
+                        it.animal_derived = saved.animal_derived
+                        if saved.allergen_tag and not it.allergen_tag:
+                            it.allergen_tag = saved.allergen_tag
+
             yield PipelineEvent(
                 event_type="ingredients_parsed",
                 data={"items": [item.model_dump() for item in parsed_items]},
@@ -129,21 +163,50 @@ class ScanPipeline:
                 if matched_ing:
                     self.kb.increment_scan_frequency(matched_ing.id)
 
-            # Stage 5: Explain flagged ingredients (Moderate or High)
+            # Stage 5: Explain all unique ingredients + overall product summary
             explanations: Dict[str, str] = {}
+            unique_items: List[ParsedItem] = []
+            seen_names = set()
             for item in scan_result.items:
-                if item.tier in (SeverityTier.MODERATE, SeverityTier.HIGH):
-                    if item.canonical_name not in explanations:
-                        expl = await self.gemini_client.explain_ingredient(item.canonical_name, item.tier.value)
-                        explanations[item.canonical_name] = expl
-                        yield PipelineEvent(
-                            event_type="explanation_generated",
-                            data={
-                                "ingredient": item.canonical_name,
-                                "tier": item.tier.value,
-                                "explanation": expl,
-                            },
-                        )
+                if item.canonical_name not in seen_names:
+                    seen_names.add(item.canonical_name)
+                    unique_items.append(item)
+
+            sem = asyncio.Semaphore(5)
+
+            async def _explain_one(item: ParsedItem):
+                tier_val = (item.tier_applied or item.tier).value
+                async with sem:
+                    expl = await self.gemini_client.explain_ingredient(item.canonical_name, tier_val)
+                return item.canonical_name, tier_val, expl
+
+            expl_results = await asyncio.gather(*[_explain_one(it) for it in unique_items])
+            for ing_name, tier_val, expl in expl_results:
+                explanations[ing_name] = expl
+                yield PipelineEvent(
+                    event_type="explanation_generated",
+                    data={
+                        "ingredient": ing_name,
+                        "tier": tier_val,
+                        "explanation": expl,
+                    },
+                )
+
+            product_summary = await self.gemini_client.explain_product(
+                score=scan_result.score,
+                items=[i.model_dump() for i in scan_result.items],
+                allergen_alerts=scan_result.allergen_alerts,
+                profile=active_profile.model_dump(),
+            )
+            explanations["__product_summary__"] = product_summary
+            yield PipelineEvent(
+                event_type="explanation_generated",
+                data={
+                    "ingredient": "__product_summary__",
+                    "tier": "Product",
+                    "explanation": product_summary,
+                },
+            )
 
             # Stage 6: Update scan record & complete
             scan.status = "completed"

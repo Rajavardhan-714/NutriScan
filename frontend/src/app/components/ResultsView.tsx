@@ -426,6 +426,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
         >
           <ScorePanel
             result={result}
+            productSummary={explanations['__product_summary__'] ?? null}
             isEmptyList={isEmptyList}
             gaugeRef={gaugeRef}
             onScanAnother={onScanAnother}

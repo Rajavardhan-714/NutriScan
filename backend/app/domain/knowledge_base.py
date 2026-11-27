@@ -282,6 +282,60 @@ class KnowledgeBase:
         if ingredient_id in self._ingredients:
             self._ingredients[ingredient_id].scan_frequency += count
 
+    def save_gemini_classification(
+        self,
+        canonical_name: str,
+        tier: SeverityTier,
+        sugar_related: bool = False,
+        animal_derived: bool = False,
+        allergen_tag: Optional[str] = None,
+    ) -> CanonicalIngredient:
+        """Persist a Gemini-reviewed ingredient tier in memory and Supabase so repeated scans reuse it."""
+        import hashlib
+
+        existing = self.find_ingredient(canonical_name)
+        if existing:
+            existing.tier = tier
+            if sugar_related:
+                existing.sugar_related = True
+            if animal_derived:
+                existing.animal_derived = True
+            if allergen_tag and not existing.allergen_tag:
+                existing.allergen_tag = allergen_tag
+            target = existing
+        else:
+            slug = re.sub(r"[^a-z0-9]+", "-", canonical_name.strip().lower()).strip("-")[:32] or "item"
+            digest = hashlib.sha1(canonical_name.strip().lower().encode("utf-8")).hexdigest()[:6]
+            target = CanonicalIngredient(
+                id=f"ing-{slug}-{digest}",
+                canonical_name=canonical_name.strip().lower(),
+                tier=tier,
+                allergen_tag=allergen_tag,
+                animal_derived=animal_derived,
+                sugar_related=sugar_related,
+                aliases=[],
+            )
+            self.register(target)
+
+        url = os.environ.get("SUPABASE_URL")
+        key = os.environ.get("SUPABASE_SERVICE_KEY")
+        if url and key:
+            try:
+                from supabase import create_client
+                client = create_client(url, key)
+                client.table("ingredients").upsert({
+                    "id": target.id,
+                    "canonical_name": target.canonical_name,
+                    "tier": tier.value,
+                    "allergen_tag": target.allergen_tag,
+                    "animal_derived": target.animal_derived,
+                    "sugar_related": target.sugar_related,
+                }).execute()
+            except Exception:
+                pass
+
+        return target
+
     # Backward-compatible alias
     lookup = find_ingredient
 

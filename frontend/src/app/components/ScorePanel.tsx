@@ -5,6 +5,7 @@ import { ScanResult, SeverityTier } from '../types';
 
 export interface ScorePanelProps {
   result: ScanResult | null;
+  productSummary?: string | null;
   isEmptyList?: boolean;
   gaugeRef?: React.RefObject<HTMLDivElement | null>;
   onScanAnother: () => void;
@@ -15,6 +16,7 @@ const GAUGE_ARC_LENGTH = Math.PI * GAUGE_RADIUS; // ~301.59
 
 export const ScorePanel: React.FC<ScorePanelProps> = ({
   result,
+  productSummary = null,
   isEmptyList = false,
   gaugeRef,
   onScanAnother,
@@ -447,6 +449,21 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
             </div>
           </div>
         </details>
+      )}
+
+      {/* AI Product Summary Card */}
+      {!isEmptyList && productSummary && (
+        <div className="bg-cream border border-[rgba(11,59,60,0.1)] rounded-[16px] p-4 flex flex-col gap-1.5">
+          <span className="font-label text-[11px] uppercase tracking-[0.14em] font-semibold text-muted-teal">
+            AI Product Breakdown
+          </span>
+          <p className="font-body text-[14px] leading-[1.55] text-deep-teal whitespace-pre-line">
+            {productSummary}
+          </p>
+          <p className="font-body text-[12px] text-muted-teal pt-0.5">
+            Written by the AI. It does not change the score.
+          </p>
+        </div>
       )}
 
       {/* Primary Tangerine Pill, Full Width */}

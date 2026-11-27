@@ -2,9 +2,10 @@ import io
 import time
 import pytest
 from httpx import AsyncClient, ASGITransport
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 from backend.app.main import app
+from backend.app.domain.models import DietaryProfile
 from backend.app.services.gemini import GeminiVisionClient
 
 
@@ -20,12 +21,19 @@ def mock_gemini():
         ]
     })
     client.explain_ingredient = AsyncMock(return_value="Flavor enhancer explanation.")
+    client.explain_product = AsyncMock(return_value="Mock product summary.")
+    client.classify_ingredient = AsyncMock(return_value=None)
     return client
 
 
 @pytest.mark.anyio
 async def test_patch_ingredients_recalculates_under_50ms(mock_gemini, monkeypatch):
     monkeypatch.setattr("backend.app.api.scans.gemini_client", mock_gemini)
+    # Bypass Supabase profile lookup so PATCH handler stays in-memory
+    monkeypatch.setattr(
+        "backend.app.api.scans.profile_repository.get_profile",
+        lambda user_id: DietaryProfile(),
+    )
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:

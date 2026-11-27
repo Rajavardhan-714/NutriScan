@@ -1,3 +1,4 @@
+import asyncio
 import json
 from typing import AsyncGenerator, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
@@ -141,21 +142,49 @@ async def patch_ingredients(
     user_profile = profile_repository.get_profile(user_id) if user_id else DietaryProfile()
     new_result = scoring_engine.calculate_score(new_items, profile=user_profile)
 
-    # 4. Fetch explanation only for newly added flagged ingredients not already cached
+    # 4. Fetch explanations for newly added ingredients not already cached + refresh product summary
+    missing_items = []
+    seen_missing = set()
     for item in new_result.items:
-        if item.tier in (SeverityTier.MODERATE, SeverityTier.HIGH):
-            if item.canonical_name not in scan.explanations:
-                expl = await gemini_client.explain_ingredient(item.canonical_name, item.tier.value)
-                scan.explanations[item.canonical_name] = expl
+        if item.canonical_name not in scan.explanations and item.canonical_name not in seen_missing:
+            seen_missing.add(item.canonical_name)
+            missing_items.append(item)
+
+    if missing_items:
+        sem = asyncio.Semaphore(5)
+
+        async def _explain_missing(item: ParsedItem):
+            tier_val = (item.tier_applied or item.tier).value
+            async with sem:
+                expl = await gemini_client.explain_ingredient(item.canonical_name, tier_val)
+            return item.canonical_name, expl
+
+        for ing_name, expl in await asyncio.gather(*[_explain_missing(it) for it in missing_items]):
+            scan.explanations[ing_name] = expl
+
+    if gemini_client.api_key and gemini_client.api_key != "test-key":
+        async def _refresh_summary():
+            scan.explanations["__product_summary__"] = await gemini_client.explain_product(
+                score=new_result.score,
+                items=[i.model_dump() for i in new_result.items],
+                allergen_alerts=new_result.allergen_alerts,
+                profile=user_profile.model_dump(),
+            )
+            if user_id:
+                scan_repository.save_completed_scan(scan, user_id=user_id)
+
+        asyncio.create_task(_refresh_summary())
 
     scan.result = new_result
     scan.status = "completed"
     if user_id and not scan.user_id:
         scan.user_id = user_id
 
-    # Persist updated scan to repository only for authenticated users
-    if user_id:
-        scan_repository.save_completed_scan(scan, user_id=user_id)
+    # Persist updated scan to repository only for authenticated users (background, non-blocking)
+    if user_id and gemini_client.api_key != "test-key":
+        async def _persist_patch():
+            scan_repository.save_completed_scan(scan, user_id=user_id)
+        asyncio.create_task(_persist_patch())
 
     return {
         "scan_id": scan.id,

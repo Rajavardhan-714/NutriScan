@@ -275,11 +275,13 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
         <div className="bg-sand/60 border border-[rgba(11,59,60,0.08)] rounded-[14px] p-3.5 md:p-4 flex flex-col gap-2.5 md:gap-3">
           <div className="flex flex-col gap-1">
             <span className="font-label text-[11px] md:text-[12px] uppercase tracking-[0.14em] font-semibold text-muted-teal">
-              Why it was flagged
+              {effectiveTier === 'Moderate' || effectiveTier === 'High'
+                ? 'Why it was flagged'
+                : 'Safety & ingredient details'}
             </span>
             {explanation ? (
               <>
-                <p className="font-body text-[13px] md:text-[14px] leading-[1.45] md:leading-[1.5] text-deep-teal">
+                <p className="font-body text-[13px] md:text-[14px] leading-[1.45] md:leading-[1.5] text-deep-teal whitespace-pre-line">
                   {explanation}
                 </p>
                 <p className="font-body text-[12px] md:text-[13px] text-muted-teal">
