@@ -37,25 +37,30 @@ export const Switch: React.FC<SwitchProps> = ({
         )}
       </div>
 
-      <button
-        id={switchId}
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        disabled={disabled}
-        onClick={() => onChange(!checked)}
-        className={`apple-button relative inline-flex h-[28px] w-[50px] shrink-0 items-center rounded-full p-1 border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
-          checked
-            ? 'bg-deep-teal border-deep-teal'
-            : 'bg-sand border-[rgba(11,59,60,0.2)]'
-        }`}
-      >
-        <span
-          className={`pointer-events-none inline-block h-[20px] w-[20px] rounded-full bg-cream shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none ${
-            checked ? 'translate-x-[22px]' : 'translate-x-0'
+      <div className="flex items-center gap-2.5 shrink-0">
+        <span aria-hidden="true" className="font-label text-[13px] font-medium text-muted-teal">
+          {checked ? 'On' : 'Off'}
+        </span>
+        <button
+          id={switchId}
+          type="button"
+          role="switch"
+          aria-checked={checked}
+          disabled={disabled}
+          onClick={() => onChange(!checked)}
+          className={`apple-button relative inline-flex h-[28px] w-[50px] shrink-0 items-center rounded-full p-1 border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
+            checked
+              ? 'bg-deep-teal border-deep-teal'
+              : 'bg-sand border-[rgba(11,59,60,0.2)]'
           }`}
-        />
-      </button>
+        >
+          <span
+            className={`pointer-events-none inline-block h-[20px] w-[20px] rounded-full bg-cream shadow-sm transition-transform duration-200 ease-out motion-reduce:transition-none ${
+              checked ? 'translate-x-[22px]' : 'translate-x-0'
+            }`}
+          />
+        </button>
+      </div>
     </div>
   );
 };

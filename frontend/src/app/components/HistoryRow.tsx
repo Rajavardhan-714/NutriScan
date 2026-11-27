@@ -26,6 +26,13 @@ const SWIPE_ACTIVATE_PX = 10;
 const SWIPE_OPEN_THRESHOLD_PX = 48;
 const SWIPE_ACTION_WIDTH_PX = 92;
 
+export function getScoreRingBorderClass(score: number | null): string {
+  if (score === null) return 'border-deep-teal/30';
+  if (score >= 70) return 'border-leaf';
+  if (score >= 40) return 'border-honey-yellow';
+  return 'border-tangerine';
+}
+
 export function formatHistoryTime(isoString: string): string {
   const date = new Date(isoString);
   if (Number.isNaN(date.getTime())) return '';
@@ -171,32 +178,20 @@ export function HistoryRow({
           disabled={disabled}
           className="flex-1 min-w-0 min-h-[44px] flex items-center gap-3 text-left rounded-[12px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
         >
-          {/* Neutral Deep Teal score ring (Stitch does not specify numeric ring thresholds) */}
+          {/* Score-tier colored ring matching Stitch (Leaf >=70, Honey Yellow 40-69, Tangerine <40) */}
           <div
             aria-label={item.score !== null ? `Score ${item.score}` : 'Score unavailable'}
-            className={`w-12 h-12 rounded-full border-[3px] ${
-              item.score !== null ? 'border-deep-teal' : 'border-deep-teal/30'
-            } bg-cream flex items-center justify-center shrink-0`}
+            className={`w-12 h-12 rounded-full border-[3px] ${getScoreRingBorderClass(item.score)} bg-cream flex items-center justify-center shrink-0`}
           >
             <span className="font-display text-[17px] font-bold text-deep-teal tabular-nums">
               {item.score !== null ? item.score : '--'}
             </span>
           </div>
 
-          <div className="min-w-0 flex-1 flex flex-col gap-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-body text-[15px] font-semibold text-deep-teal truncate">
-                {ingredientLabel}
-              </span>
-              {hasAllergenAlert && (
-                <Chip
-                  label="Allergen alert"
-                  variant="severity"
-                  severity="high"
-                  className="text-[11px] px-2 py-0.5"
-                />
-              )}
-            </div>
+          <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+            <span className="font-body text-[15px] font-semibold text-deep-teal truncate">
+              {ingredientLabel}
+            </span>
             {timeLabel && (
               <span
                 suppressHydrationWarning
@@ -204,6 +199,16 @@ export function HistoryRow({
               >
                 {timeLabel}
               </span>
+            )}
+            {hasAllergenAlert && (
+              <div className="pt-0.5">
+                <Chip
+                  label="Allergen alert"
+                  variant="severity"
+                  severity="high"
+                  className="text-[11px] px-2 py-0.5"
+                />
+              </div>
             )}
           </div>
 
