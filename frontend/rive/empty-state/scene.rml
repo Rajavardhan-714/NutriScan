@@ -1,0 +1,155 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="400" height="400" name="Artboard" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- Artboard background: Cream #FFF8EC -->
+        <Fill name="Background">
+            <SolidColor colorValue="FFFFF8EC" name="Color"/>
+        </Fill>
+
+        <!-- ════════════════════════════════════════════════════════
+             SHAPES — front → back (first declared = on top)
+             ════════════════════════════════════════════════════════ -->
+
+        <!-- 1. BADGE ACCENT — Honey Yellow circle with Deep Teal border -->
+        <Shape name="BadgeCircle" x="258" y="108" id="0:20">
+            <Ellipse width="42" height="42" id="0:21"/>
+            <Fill name="BadgeFill" id="0:22">
+                <SolidColor colorValue="FFE8C547" name="Color"/>
+            </Fill>
+            <Stroke thickness="2" cap="0" join="0" name="BadgeBorder" id="0:23">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- 2. SKELETON TEXT LINES — Muted Teal inside floating card -->
+        <Shape name="Line1" x="200" y="150" id="0:30">
+            <Rectangle width="96" height="8"
+                       cornerRadiusTL="4" cornerRadiusTR="4"
+                       cornerRadiusBL="4" cornerRadiusBR="4" id="0:31"/>
+            <Fill name="L1Fill" id="0:32">
+                <SolidColor colorValue="FF4A7C80" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <Shape name="Line2" x="200" y="172" id="0:33">
+            <Rectangle width="72" height="8"
+                       cornerRadiusTL="4" cornerRadiusTR="4"
+                       cornerRadiusBL="4" cornerRadiusBR="4" id="0:34"/>
+            <Fill name="L2Fill" id="0:35">
+                <SolidColor colorValue="FF4A7C80" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <Shape name="Line3" x="200" y="194" id="0:36">
+            <Rectangle width="84" height="8"
+                       cornerRadiusTL="4" cornerRadiusTR="4"
+                       cornerRadiusBL="4" cornerRadiusBR="4" id="0:37"/>
+            <Fill name="L3Fill" id="0:38">
+                <SolidColor colorValue="FF4A7C80" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- 3. FLOATING LABEL CARD — Sand fill, Deep Teal border -->
+        <Shape name="FloatingCard" x="200" y="182" id="0:40">
+            <Rectangle width="150" height="190"
+                       cornerRadiusTL="16" cornerRadiusTR="16"
+                       cornerRadiusBL="16" cornerRadiusBR="16" id="0:41"/>
+            <Fill name="CardFill" id="0:42">
+                <SolidColor colorValue="FFF3E9D2" name="Color"/>
+            </Fill>
+            <Stroke thickness="1.5" cap="0" join="0" name="CardBorder" id="0:43">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- 4. GROUND SHADOW — shrinks as card floats upward -->
+        <Shape name="GroundShadow" x="200" y="312" opacity="0.7" id="0:50">
+            <Ellipse width="126" height="16" id="0:51"/>
+            <Fill name="ShadowFill" id="0:52">
+                <SolidColor colorValue="FFD4C4A8" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- ════════════════════════════════════════════════════════
+             STATE MACHINE
+             ════════════════════════════════════════════════════════ -->
+        <StateMachine name="State Machine 1" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- ════════════════════════════════════════════════════════
+             LINEAR ANIMATION — 150 frames @ 60 fps = 2.5 s gentle float
+             ════════════════════════════════════════════════════════ -->
+        <LinearAnimation duration="150" fps="60" loopValue="loop" name="Animation 1" id="0:6">
+
+            <!-- FloatingCard (0:40): y 182 -> 170 -> 182 -->
+            <KeyedObject objectId="0:40" id="0:100">
+                <KeyedProperty propertyKey="14" id="0:101">
+                    <KeyFrameDouble frame="0"   value="182" interpolationType="1" id="0:102"/>
+                    <KeyFrameDouble frame="75"  value="170" interpolationType="1" id="0:103"/>
+                    <KeyFrameDouble frame="150" value="182" interpolationType="1" id="0:104"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Line1 (0:30): y 150 -> 138 -> 150 -->
+            <KeyedObject objectId="0:30" id="0:110">
+                <KeyedProperty propertyKey="14" id="0:111">
+                    <KeyFrameDouble frame="0"   value="150" interpolationType="1" id="0:112"/>
+                    <KeyFrameDouble frame="75"  value="138" interpolationType="1" id="0:113"/>
+                    <KeyFrameDouble frame="150" value="150" interpolationType="1" id="0:114"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Line2 (0:33): y 172 -> 160 -> 172 -->
+            <KeyedObject objectId="0:33" id="0:120">
+                <KeyedProperty propertyKey="14" id="0:121">
+                    <KeyFrameDouble frame="0"   value="172" interpolationType="1" id="0:122"/>
+                    <KeyFrameDouble frame="75"  value="160" interpolationType="1" id="0:123"/>
+                    <KeyFrameDouble frame="150" value="172" interpolationType="1" id="0:124"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Line3 (0:36): y 194 -> 182 -> 194 -->
+            <KeyedObject objectId="0:36" id="0:130">
+                <KeyedProperty propertyKey="14" id="0:131">
+                    <KeyFrameDouble frame="0"   value="194" interpolationType="1" id="0:132"/>
+                    <KeyFrameDouble frame="75"  value="182" interpolationType="1" id="0:133"/>
+                    <KeyFrameDouble frame="150" value="194" interpolationType="1" id="0:134"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- BadgeCircle (0:20): y 108 -> 94 -> 108 (slightly lighter float) -->
+            <KeyedObject objectId="0:20" id="0:140">
+                <KeyedProperty propertyKey="14" id="0:141">
+                    <KeyFrameDouble frame="0"   value="108" interpolationType="1" id="0:142"/>
+                    <KeyFrameDouble frame="75"  value="94"  interpolationType="1" id="0:143"/>
+                    <KeyFrameDouble frame="150" value="108" interpolationType="1" id="0:144"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- GroundShadow (0:50): shrinks & fades as card rises -->
+            <KeyedObject objectId="0:50" id="0:150">
+                <KeyedProperty propertyKey="16" id="0:151">
+                    <KeyFrameDouble frame="0"   value="1.0"  interpolationType="1" id="0:152"/>
+                    <KeyFrameDouble frame="75"  value="0.82" interpolationType="1" id="0:153"/>
+                    <KeyFrameDouble frame="150" value="1.0"  interpolationType="1" id="0:154"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="18" id="0:155">
+                    <KeyFrameDouble frame="0"   value="0.75" interpolationType="1" id="0:156"/>
+                    <KeyFrameDouble frame="75"  value="0.45" interpolationType="1" id="0:157"/>
+                    <KeyFrameDouble frame="150" value="0.75" interpolationType="1" id="0:158"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+        </LinearAnimation>
+
+    </Artboard>
+</Rive>

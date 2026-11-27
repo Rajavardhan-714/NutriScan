@@ -1,0 +1,244 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="400" height="400" name="Artboard" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- Artboard background: Cream #FFF8EC -->
+        <Fill name="Background">
+            <SolidColor colorValue="FFFFF8EC" name="Color"/>
+        </Fill>
+
+        <!-- ════════════════════════════════════════════════════════
+             SHAPES — front → back (first declared = on top)
+             ════════════════════════════════════════════════════════ -->
+
+        <!-- 1. BASELINE AXIS — Deep Teal -->
+        <Shape name="Baseline" x="200" y="286" id="0:15">
+            <Rectangle width="256" height="3"
+                       cornerRadiusTL="1.5" cornerRadiusTR="1.5"
+                       cornerRadiusBL="1.5" cornerRadiusBR="1.5" id="0:16"/>
+            <Fill name="BaselineFill" id="0:17">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- 2. FIVE NUTRIENT BARS — grow upward via TrimPath (0,0) -> (0,-H) -->
+        <!-- Bar 1: Protein (Deep Teal) -->
+        <Shape name="BarProtein" x="104" y="270" id="0:20">
+            <PointsPath isClosed="false" id="0:21">
+                <StraightVertex x="0" y="0"    id="0:22"/>
+                <StraightVertex x="0" y="-140" id="0:23"/>
+            </PointsPath>
+            <Stroke thickness="26" cap="1" join="1" name="ProteinStroke" id="0:24">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+                <TrimPath modeValue="1" start="0" end="0" id="0:25"/>
+            </Stroke>
+        </Shape>
+
+        <!-- Bar 2: Carbs (Honey Yellow) -->
+        <Shape name="BarCarbs" x="152" y="270" id="0:30">
+            <PointsPath isClosed="false" id="0:31">
+                <StraightVertex x="0" y="0"    id="0:32"/>
+                <StraightVertex x="0" y="-170" id="0:33"/>
+            </PointsPath>
+            <Stroke thickness="26" cap="1" join="1" name="CarbsStroke" id="0:34">
+                <SolidColor colorValue="FFE8C547" name="Color"/>
+                <TrimPath modeValue="1" start="0" end="0" id="0:35"/>
+            </Stroke>
+        </Shape>
+
+        <!-- Bar 3: Fat (Muted Teal) -->
+        <Shape name="BarFat" x="200" y="270" id="0:40">
+            <PointsPath isClosed="false" id="0:41">
+                <StraightVertex x="0" y="0"    id="0:42"/>
+                <StraightVertex x="0" y="-105" id="0:43"/>
+            </PointsPath>
+            <Stroke thickness="26" cap="1" join="1" name="FatStroke" id="0:44">
+                <SolidColor colorValue="FF4A7C80" name="Color"/>
+                <TrimPath modeValue="1" start="0" end="0" id="0:45"/>
+            </Stroke>
+        </Shape>
+
+        <!-- Bar 4: Fiber (Leaf) -->
+        <Shape name="BarFiber" x="248" y="270" id="0:50">
+            <PointsPath isClosed="false" id="0:51">
+                <StraightVertex x="0" y="0"    id="0:52"/>
+                <StraightVertex x="0" y="-130" id="0:53"/>
+            </PointsPath>
+            <Stroke thickness="26" cap="1" join="1" name="FiberStroke" id="0:54">
+                <SolidColor colorValue="FF4A7C59" name="Color"/>
+                <TrimPath modeValue="1" start="0" end="0" id="0:55"/>
+            </Stroke>
+        </Shape>
+
+        <!-- Bar 5: Sugar (Tangerine) -->
+        <Shape name="BarSugar" x="296" y="270" id="0:60">
+            <PointsPath isClosed="false" id="0:61">
+                <StraightVertex x="0" y="0"   id="0:62"/>
+                <StraightVertex x="0" y="-75" id="0:63"/>
+            </PointsPath>
+            <Stroke thickness="26" cap="1" join="1" name="SugarStroke" id="0:64">
+                <SolidColor colorValue="FFE4572E" name="Color"/>
+                <TrimPath modeValue="1" start="0" end="0" id="0:65"/>
+            </Stroke>
+        </Shape>
+
+        <!-- 3. LABEL PILLS BELOW BASELINE -->
+        <Shape name="Label1" x="104" y="302" id="0:70">
+            <Rectangle width="24" height="6" cornerRadiusTL="3" cornerRadiusTR="3" cornerRadiusBL="3" cornerRadiusBR="3" id="0:71"/>
+            <Fill name="L1Fill" id="0:72"><SolidColor colorValue="FF4A7C80" name="Color"/></Fill>
+        </Shape>
+        <Shape name="Label2" x="152" y="302" id="0:73">
+            <Rectangle width="24" height="6" cornerRadiusTL="3" cornerRadiusTR="3" cornerRadiusBL="3" cornerRadiusBR="3" id="0:74"/>
+            <Fill name="L2Fill" id="0:75"><SolidColor colorValue="FF4A7C80" name="Color"/></Fill>
+        </Shape>
+        <Shape name="Label3" x="200" y="302" id="0:76">
+            <Rectangle width="24" height="6" cornerRadiusTL="3" cornerRadiusTR="3" cornerRadiusBL="3" cornerRadiusBR="3" id="0:77"/>
+            <Fill name="L3Fill" id="0:78"><SolidColor colorValue="FF4A7C80" name="Color"/></Fill>
+        </Shape>
+        <Shape name="Label4" x="248" y="302" id="0:79">
+            <Rectangle width="24" height="6" cornerRadiusTL="3" cornerRadiusTR="3" cornerRadiusBL="3" cornerRadiusBR="3" id="0:80"/>
+            <Fill name="L4Fill" id="0:81"><SolidColor colorValue="FF4A7C80" name="Color"/></Fill>
+        </Shape>
+        <Shape name="Label5" x="296" y="302" id="0:82">
+            <Rectangle width="24" height="6" cornerRadiusTL="3" cornerRadiusTR="3" cornerRadiusBL="3" cornerRadiusBR="3" id="0:83"/>
+            <Fill name="L5Fill" id="0:84"><SolidColor colorValue="FF4A7C80" name="Color"/></Fill>
+        </Shape>
+
+        <!-- 4. CHART CARD BACKDROP — back-most Sand card -->
+        <Shape name="ChartCard" x="200" y="200" id="0:90">
+            <Rectangle width="320" height="270"
+                       cornerRadiusTL="18" cornerRadiusTR="18"
+                       cornerRadiusBL="18" cornerRadiusBR="18" id="0:91"/>
+            <Fill name="CardFill" id="0:92">
+                <SolidColor colorValue="FFF3E9D2" name="Color"/>
+            </Fill>
+            <Stroke thickness="1.5" cap="0" join="0" name="CardBorder" id="0:93">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- ════════════════════════════════════════════════════════
+             STATE MACHINE
+             ════════════════════════════════════════════════════════ -->
+        <StateMachine name="State Machine 1" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- ════════════════════════════════════════════════════════
+             LINEAR ANIMATION — 180 frames @ 60 fps = 3 s loop
+             Staggered TrimPath.end 0→1 across 5 bars (frames 0–85),
+             hold at peak (85–145), reset (145–180)
+             ════════════════════════════════════════════════════════ -->
+        <LinearAnimation duration="180" fps="60" loopValue="loop" name="Animation 1" id="0:6">
+
+            <!-- Bar 1 Protein TrimPath (0:25): 0 -> 45 -->
+            <KeyedObject objectId="0:25" id="0:100">
+                <KeyedProperty propertyKey="115" id="0:101">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="1" id="0:102"/>
+                    <KeyFrameDouble frame="45"  value="1" interpolationType="0" id="0:103"/>
+                    <KeyFrameDouble frame="145" value="1" interpolationType="1" id="0:104"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:105"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Bar 2 Carbs TrimPath (0:35): 10 -> 55 -->
+            <KeyedObject objectId="0:35" id="0:110">
+                <KeyedProperty propertyKey="115" id="0:111">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="0" id="0:112"/>
+                    <KeyFrameDouble frame="10"  value="0" interpolationType="1" id="0:113"/>
+                    <KeyFrameDouble frame="55"  value="1" interpolationType="0" id="0:114"/>
+                    <KeyFrameDouble frame="145" value="1" interpolationType="1" id="0:115"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:116"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Bar 3 Fat TrimPath (0:45): 20 -> 65 -->
+            <KeyedObject objectId="0:45" id="0:120">
+                <KeyedProperty propertyKey="115" id="0:121">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="0" id="0:122"/>
+                    <KeyFrameDouble frame="20"  value="0" interpolationType="1" id="0:123"/>
+                    <KeyFrameDouble frame="65"  value="1" interpolationType="0" id="0:124"/>
+                    <KeyFrameDouble frame="145" value="1" interpolationType="1" id="0:125"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:126"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Bar 4 Fiber TrimPath (0:55): 30 -> 75 -->
+            <KeyedObject objectId="0:55" id="0:130">
+                <KeyedProperty propertyKey="115" id="0:131">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="0" id="0:132"/>
+                    <KeyFrameDouble frame="30"  value="0" interpolationType="1" id="0:133"/>
+                    <KeyFrameDouble frame="75"  value="1" interpolationType="0" id="0:134"/>
+                    <KeyFrameDouble frame="145" value="1" interpolationType="1" id="0:135"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:136"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Bar 5 Sugar TrimPath (0:65): 40 -> 85 -->
+            <KeyedObject objectId="0:65" id="0:140">
+                <KeyedProperty propertyKey="115" id="0:141">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="0" id="0:142"/>
+                    <KeyFrameDouble frame="40"  value="0" interpolationType="1" id="0:143"/>
+                    <KeyFrameDouble frame="85"  value="1" interpolationType="0" id="0:144"/>
+                    <KeyFrameDouble frame="145" value="1" interpolationType="1" id="0:145"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:146"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Labels fade in staggered -->
+            <KeyedObject objectId="0:70" id="0:150">
+                <KeyedProperty propertyKey="18" id="0:151">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="1" id="0:152"/>
+                    <KeyFrameDouble frame="20"  value="1" interpolationType="0" id="0:153"/>
+                    <KeyFrameDouble frame="145" value="1" interpolationType="1" id="0:154"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:155"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:73" id="0:160">
+                <KeyedProperty propertyKey="18" id="0:161">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="0" id="0:162"/>
+                    <KeyFrameDouble frame="10"  value="0" interpolationType="1" id="0:163"/>
+                    <KeyFrameDouble frame="30"  value="1" interpolationType="0" id="0:164"/>
+                    <KeyFrameDouble frame="145" value="1" interpolationType="1" id="0:165"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:166"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:76" id="0:170">
+                <KeyedProperty propertyKey="18" id="0:171">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="0" id="0:172"/>
+                    <KeyFrameDouble frame="20"  value="0" interpolationType="1" id="0:173"/>
+                    <KeyFrameDouble frame="40"  value="1" interpolationType="0" id="0:174"/>
+                    <KeyFrameDouble frame="145" value="1" interpolationType="1" id="0:175"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:176"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:79" id="0:180">
+                <KeyedProperty propertyKey="18" id="0:181">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="0" id="0:182"/>
+                    <KeyFrameDouble frame="30"  value="0" interpolationType="1" id="0:183"/>
+                    <KeyFrameDouble frame="50"  value="1" interpolationType="0" id="0:184"/>
+                    <KeyFrameDouble frame="145" value="1" interpolationType="1" id="0:185"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:186"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:82" id="0:190">
+                <KeyedProperty propertyKey="18" id="0:191">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="0" id="0:192"/>
+                    <KeyFrameDouble frame="40"  value="0" interpolationType="1" id="0:193"/>
+                    <KeyFrameDouble frame="60"  value="1" interpolationType="0" id="0:194"/>
+                    <KeyFrameDouble frame="145" value="1" interpolationType="1" id="0:195"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:196"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+        </LinearAnimation>
+
+    </Artboard>
+</Rive>

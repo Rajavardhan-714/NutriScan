@@ -1,0 +1,154 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="400" height="400" name="Artboard" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- Artboard background: Cream #FFF8EC -->
+        <Fill name="Background">
+            <SolidColor colorValue="FFFFF8EC" name="Color"/>
+        </Fill>
+
+        <!-- ════════════════════════════════════════════════════════
+             SHAPES — front → back (first declared = on top)
+             ════════════════════════════════════════════════════════ -->
+
+        <!-- 1. DOT 1 — Deep Teal -->
+        <Shape name="Dot1" x="148" y="200" opacity="0.7" id="0:20">
+            <Ellipse width="24" height="24" id="0:21"/>
+            <Fill name="Dot1Fill" id="0:22">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- 2. DOT 2 — Muted Teal -->
+        <Shape name="Dot2" x="200" y="200" opacity="0.7" id="0:30">
+            <Ellipse width="24" height="24" id="0:31"/>
+            <Fill name="Dot2Fill" id="0:32">
+                <SolidColor colorValue="FF4A7C80" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- 3. DOT 3 — Tangerine -->
+        <Shape name="Dot3" x="252" y="200" opacity="0.7" id="0:40">
+            <Ellipse width="24" height="24" id="0:41"/>
+            <Fill name="Dot3Fill" id="0:42">
+                <SolidColor colorValue="FFE4572E" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- 4. PILL BACKDROP — Sand pill with Deep Teal border -->
+        <Shape name="PillBackdrop" x="200" y="200" id="0:50">
+            <Rectangle width="210" height="92"
+                       cornerRadiusTL="46" cornerRadiusTR="46"
+                       cornerRadiusBL="46" cornerRadiusBR="46" id="0:51"/>
+            <Fill name="PillFill" id="0:52">
+                <SolidColor colorValue="FFF3E9D2" name="Color"/>
+            </Fill>
+            <Stroke thickness="1.5" cap="0" join="0" name="PillBorder" id="0:53">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- ════════════════════════════════════════════════════════
+             STATE MACHINE
+             ════════════════════════════════════════════════════════ -->
+        <StateMachine name="State Machine 1" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- ════════════════════════════════════════════════════════
+             LINEAR ANIMATION — 90 frames @ 60 fps = 1.5 s loop
+             Staggered bounce + scale + opacity wave
+             ════════════════════════════════════════════════════════ -->
+        <LinearAnimation duration="90" fps="60" loopValue="loop" name="Animation 1" id="0:6">
+
+            <!-- Dot 1 (0:20): peaks at frame 15 -->
+            <KeyedObject objectId="0:20" id="0:100">
+                <KeyedProperty propertyKey="14" id="0:101">
+                    <KeyFrameDouble frame="0"  value="200" interpolationType="1" id="0:102"/>
+                    <KeyFrameDouble frame="15" value="182" interpolationType="1" id="0:103"/>
+                    <KeyFrameDouble frame="30" value="200" interpolationType="0" id="0:104"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="16" id="0:105">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="1" id="0:106"/>
+                    <KeyFrameDouble frame="15" value="1.35" interpolationType="1" id="0:107"/>
+                    <KeyFrameDouble frame="30" value="1.0"  interpolationType="0" id="0:108"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17" id="0:109">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="1" id="0:110"/>
+                    <KeyFrameDouble frame="15" value="1.35" interpolationType="1" id="0:111"/>
+                    <KeyFrameDouble frame="30" value="1.0"  interpolationType="0" id="0:112"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="18" id="0:113">
+                    <KeyFrameDouble frame="0"  value="0.65" interpolationType="1" id="0:114"/>
+                    <KeyFrameDouble frame="15" value="1.0"  interpolationType="1" id="0:115"/>
+                    <KeyFrameDouble frame="30" value="0.65" interpolationType="0" id="0:116"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Dot 2 (0:30): peaks at frame 30 -->
+            <KeyedObject objectId="0:30" id="0:120">
+                <KeyedProperty propertyKey="14" id="0:121">
+                    <KeyFrameDouble frame="0"  value="200" interpolationType="0" id="0:122"/>
+                    <KeyFrameDouble frame="15" value="200" interpolationType="1" id="0:123"/>
+                    <KeyFrameDouble frame="30" value="182" interpolationType="1" id="0:124"/>
+                    <KeyFrameDouble frame="45" value="200" interpolationType="0" id="0:125"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="16" id="0:126">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="0" id="0:127"/>
+                    <KeyFrameDouble frame="15" value="1.0"  interpolationType="1" id="0:128"/>
+                    <KeyFrameDouble frame="30" value="1.35" interpolationType="1" id="0:129"/>
+                    <KeyFrameDouble frame="45" value="1.0"  interpolationType="0" id="0:130"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17" id="0:131">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="0" id="0:132"/>
+                    <KeyFrameDouble frame="15" value="1.0"  interpolationType="1" id="0:133"/>
+                    <KeyFrameDouble frame="30" value="1.35" interpolationType="1" id="0:134"/>
+                    <KeyFrameDouble frame="45" value="1.0"  interpolationType="0" id="0:135"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="18" id="0:136">
+                    <KeyFrameDouble frame="0"  value="0.65" interpolationType="0" id="0:137"/>
+                    <KeyFrameDouble frame="15" value="0.65" interpolationType="1" id="0:138"/>
+                    <KeyFrameDouble frame="30" value="1.0"  interpolationType="1" id="0:139"/>
+                    <KeyFrameDouble frame="45" value="0.65" interpolationType="0" id="0:140"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- Dot 3 (0:40): peaks at frame 45 -->
+            <KeyedObject objectId="0:40" id="0:150">
+                <KeyedProperty propertyKey="14" id="0:151">
+                    <KeyFrameDouble frame="0"  value="200" interpolationType="0" id="0:152"/>
+                    <KeyFrameDouble frame="30" value="200" interpolationType="1" id="0:153"/>
+                    <KeyFrameDouble frame="45" value="182" interpolationType="1" id="0:154"/>
+                    <KeyFrameDouble frame="60" value="200" interpolationType="0" id="0:155"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="16" id="0:156">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="0" id="0:157"/>
+                    <KeyFrameDouble frame="30" value="1.0"  interpolationType="1" id="0:158"/>
+                    <KeyFrameDouble frame="45" value="1.35" interpolationType="1" id="0:159"/>
+                    <KeyFrameDouble frame="60" value="1.0"  interpolationType="0" id="0:160"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17" id="0:161">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="0" id="0:162"/>
+                    <KeyFrameDouble frame="30" value="1.0"  interpolationType="1" id="0:163"/>
+                    <KeyFrameDouble frame="45" value="1.35" interpolationType="1" id="0:164"/>
+                    <KeyFrameDouble frame="60" value="1.0"  interpolationType="0" id="0:165"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="18" id="0:166">
+                    <KeyFrameDouble frame="0"  value="0.65" interpolationType="0" id="0:167"/>
+                    <KeyFrameDouble frame="30" value="0.65" interpolationType="1" id="0:168"/>
+                    <KeyFrameDouble frame="45" value="1.0"  interpolationType="1" id="0:169"/>
+                    <KeyFrameDouble frame="60" value="0.65" interpolationType="0" id="0:170"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+        </LinearAnimation>
+
+    </Artboard>
+</Rive>

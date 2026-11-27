@@ -1,0 +1,264 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="400" height="400" name="Artboard" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- Artboard background: Cream #FFF8EC -->
+        <Fill name="Background">
+            <SolidColor colorValue="FFFFF8EC" name="Color"/>
+        </Fill>
+
+        <!-- ════════════════════════════════════════════════════════
+             SHAPES — front → back (first declared = on top)
+             ════════════════════════════════════════════════════════ -->
+
+        <!-- 1. LOCK-ON LEAF OVERLAY — appears when brackets lock at frame 48 -->
+        <Shape name="LockBrackets" x="200" y="200" opacity="0" id="0:60">
+            <!-- Top-Left -->
+            <PointsPath isClosed="false" id="0:61">
+                <StraightVertex x="-96" y="-82" id="0:62"/>
+                <StraightVertex x="-96" y="-116" id="0:63"/>
+                <StraightVertex x="-62" y="-116" id="0:64"/>
+            </PointsPath>
+            <!-- Top-Right -->
+            <PointsPath isClosed="false" id="0:65">
+                <StraightVertex x="62" y="-116" id="0:66"/>
+                <StraightVertex x="96" y="-116" id="0:67"/>
+                <StraightVertex x="96" y="-82" id="0:68"/>
+            </PointsPath>
+            <!-- Bottom-Right -->
+            <PointsPath isClosed="false" id="0:69">
+                <StraightVertex x="96" y="82" id="0:70"/>
+                <StraightVertex x="96" y="116" id="0:71"/>
+                <StraightVertex x="62" y="116" id="0:72"/>
+            </PointsPath>
+            <!-- Bottom-Left -->
+            <PointsPath isClosed="false" id="0:73">
+                <StraightVertex x="-62" y="116" id="0:74"/>
+                <StraightVertex x="-96" y="116" id="0:75"/>
+                <StraightVertex x="-96" y="82" id="0:76"/>
+            </PointsPath>
+            <Stroke thickness="7" cap="1" join="1" name="LeafBracketStroke" id="0:77">
+                <SolidColor colorValue="FF4A7C59" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- 2. FOCUS RETICLE RING — subtle Leaf ring that pulses on lock -->
+        <Shape name="FocusReticle" x="200" y="200" opacity="0" id="0:80">
+            <Ellipse width="54" height="54" id="0:81"/>
+            <Stroke thickness="3" cap="1" join="1" name="ReticleStroke" id="0:82">
+                <SolidColor colorValue="FF4A7C59" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- 3. TANGERINE FOCUS DOT — pulsing center aim dot during search -->
+        <Shape name="AimDot" x="200" y="200" id="0:85">
+            <Ellipse width="10" height="10" id="0:86"/>
+            <Fill name="AimDotFill" id="0:87">
+                <SolidColor colorValue="FFE4572E" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- 4. FOUR ANIMATED DEEP TEAL BRACKETS — converge inward to lock on -->
+        <!-- Top-Left Bracket -->
+        <Shape name="BracketTL" x="75" y="55" id="0:20">
+            <PointsPath isClosed="false" id="0:21">
+                <StraightVertex x="0" y="34" id="0:22"/>
+                <StraightVertex x="0" y="0" id="0:23"/>
+                <StraightVertex x="34" y="0" id="0:24"/>
+            </PointsPath>
+            <Stroke thickness="7" cap="1" join="1" name="TLStroke" id="0:25">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- Top-Right Bracket -->
+        <Shape name="BracketTR" x="325" y="55" id="0:30">
+            <PointsPath isClosed="false" id="0:31">
+                <StraightVertex x="-34" y="0" id="0:32"/>
+                <StraightVertex x="0" y="0" id="0:33"/>
+                <StraightVertex x="0" y="34" id="0:34"/>
+            </PointsPath>
+            <Stroke thickness="7" cap="1" join="1" name="TRStroke" id="0:35">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- Bottom-Right Bracket -->
+        <Shape name="BracketBR" x="325" y="345" id="0:40">
+            <PointsPath isClosed="false" id="0:41">
+                <StraightVertex x="0" y="-34" id="0:42"/>
+                <StraightVertex x="0" y="0" id="0:43"/>
+                <StraightVertex x="-34" y="0" id="0:44"/>
+            </PointsPath>
+            <Stroke thickness="7" cap="1" join="1" name="BRStroke" id="0:45">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- Bottom-Left Bracket -->
+        <Shape name="BracketBL" x="75" y="345" id="0:50">
+            <PointsPath isClosed="false" id="0:51">
+                <StraightVertex x="34" y="0" id="0:52"/>
+                <StraightVertex x="0" y="0" id="0:53"/>
+                <StraightVertex x="0" y="-34" id="0:54"/>
+            </PointsPath>
+            <Stroke thickness="7" cap="1" join="1" name="BLStroke" id="0:55">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- 5. TARGET LABEL SILHOUETTE — back-most Sand card with Muted Teal lines -->
+        <Shape name="LabelCard" x="200" y="200" id="0:90">
+            <Rectangle width="160" height="200"
+                       cornerRadiusTL="14" cornerRadiusTR="14"
+                       cornerRadiusBL="14" cornerRadiusBR="14" id="0:91"/>
+            <Fill name="CardFill" id="0:92">
+                <SolidColor colorValue="FFF3E9D2" name="Color"/>
+            </Fill>
+            <Stroke thickness="1.5" cap="0" join="0" name="CardBorder" id="0:93">
+                <SolidColor colorValue="FF4A7C80" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- ════════════════════════════════════════════════════════
+             STATE MACHINE
+             ════════════════════════════════════════════════════════ -->
+        <StateMachine name="State Machine 1" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- ════════════════════════════════════════════════════════
+             LINEAR ANIMATION — 150 frames @ 60 fps = 2.5 s loop
+             0–48:   Brackets converge from (±125, ±145) → (±96, ±116)
+             48–105: Lock-on Leaf green overlay + FocusReticle pop
+             105–150: Release back to wide search stance
+             ════════════════════════════════════════════════════════ -->
+        <LinearAnimation duration="150" fps="60" loopValue="loop" name="Animation 1" id="0:6">
+
+            <!-- BracketTL (0:20): (75,55) -> (108,88) -> (104,84) -->
+            <KeyedObject objectId="0:20" id="0:100">
+                <KeyedProperty propertyKey="13" id="0:101">
+                    <KeyFrameDouble frame="0"   value="75"  interpolationType="1" id="0:102"/>
+                    <KeyFrameDouble frame="38"  value="108" interpolationType="1" id="0:103"/>
+                    <KeyFrameDouble frame="48"  value="104" interpolationType="0" id="0:104"/>
+                    <KeyFrameDouble frame="105" value="104" interpolationType="1" id="0:105"/>
+                    <KeyFrameDouble frame="150" value="75"  interpolationType="1" id="0:106"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="14" id="0:107">
+                    <KeyFrameDouble frame="0"   value="55" interpolationType="1" id="0:108"/>
+                    <KeyFrameDouble frame="38"  value="88" interpolationType="1" id="0:109"/>
+                    <KeyFrameDouble frame="48"  value="84" interpolationType="0" id="0:110"/>
+                    <KeyFrameDouble frame="105" value="84" interpolationType="1" id="0:111"/>
+                    <KeyFrameDouble frame="150" value="55" interpolationType="1" id="0:112"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- BracketTR (0:30): (325,55) -> (292,88) -> (296,84) -->
+            <KeyedObject objectId="0:30" id="0:120">
+                <KeyedProperty propertyKey="13" id="0:121">
+                    <KeyFrameDouble frame="0"   value="325" interpolationType="1" id="0:122"/>
+                    <KeyFrameDouble frame="38"  value="292" interpolationType="1" id="0:123"/>
+                    <KeyFrameDouble frame="48"  value="296" interpolationType="0" id="0:124"/>
+                    <KeyFrameDouble frame="105" value="296" interpolationType="1" id="0:125"/>
+                    <KeyFrameDouble frame="150" value="325" interpolationType="1" id="0:126"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="14" id="0:127">
+                    <KeyFrameDouble frame="0"   value="55" interpolationType="1" id="0:128"/>
+                    <KeyFrameDouble frame="38"  value="88" interpolationType="1" id="0:129"/>
+                    <KeyFrameDouble frame="48"  value="84" interpolationType="0" id="0:130"/>
+                    <KeyFrameDouble frame="105" value="84" interpolationType="1" id="0:131"/>
+                    <KeyFrameDouble frame="150" value="55" interpolationType="1" id="0:132"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- BracketBR (0:40): (325,345) -> (292,312) -> (296,316) -->
+            <KeyedObject objectId="0:40" id="0:140">
+                <KeyedProperty propertyKey="13" id="0:141">
+                    <KeyFrameDouble frame="0"   value="325" interpolationType="1" id="0:142"/>
+                    <KeyFrameDouble frame="38"  value="292" interpolationType="1" id="0:143"/>
+                    <KeyFrameDouble frame="48"  value="296" interpolationType="0" id="0:144"/>
+                    <KeyFrameDouble frame="105" value="296" interpolationType="1" id="0:145"/>
+                    <KeyFrameDouble frame="150" value="325" interpolationType="1" id="0:146"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="14" id="0:147">
+                    <KeyFrameDouble frame="0"   value="345" interpolationType="1" id="0:148"/>
+                    <KeyFrameDouble frame="38"  value="312" interpolationType="1" id="0:149"/>
+                    <KeyFrameDouble frame="48"  value="316" interpolationType="0" id="0:150"/>
+                    <KeyFrameDouble frame="105" value="316" interpolationType="1" id="0:151"/>
+                    <KeyFrameDouble frame="150" value="345" interpolationType="1" id="0:152"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- BracketBL (0:50): (75,345) -> (108,312) -> (104,316) -->
+            <KeyedObject objectId="0:50" id="0:160">
+                <KeyedProperty propertyKey="13" id="0:161">
+                    <KeyFrameDouble frame="0"   value="75"  interpolationType="1" id="0:162"/>
+                    <KeyFrameDouble frame="38"  value="108" interpolationType="1" id="0:163"/>
+                    <KeyFrameDouble frame="48"  value="104" interpolationType="0" id="0:164"/>
+                    <KeyFrameDouble frame="105" value="104" interpolationType="1" id="0:165"/>
+                    <KeyFrameDouble frame="150" value="75"  interpolationType="1" id="0:166"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="14" id="0:167">
+                    <KeyFrameDouble frame="0"   value="345" interpolationType="1" id="0:168"/>
+                    <KeyFrameDouble frame="38"  value="312" interpolationType="1" id="0:169"/>
+                    <KeyFrameDouble frame="48"  value="316" interpolationType="0" id="0:170"/>
+                    <KeyFrameDouble frame="105" value="316" interpolationType="1" id="0:171"/>
+                    <KeyFrameDouble frame="150" value="345" interpolationType="1" id="0:172"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- LockBrackets (0:60): Leaf green flash on lock -->
+            <KeyedObject objectId="0:60" id="0:180">
+                <KeyedProperty propertyKey="18" id="0:181">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="0" id="0:182"/>
+                    <KeyFrameDouble frame="47"  value="0" interpolationType="1" id="0:183"/>
+                    <KeyFrameDouble frame="54"  value="1" interpolationType="0" id="0:184"/>
+                    <KeyFrameDouble frame="105" value="1" interpolationType="1" id="0:185"/>
+                    <KeyFrameDouble frame="125" value="0" interpolationType="1" id="0:186"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- FocusReticle (0:80): Leaf ring pops in on lock -->
+            <KeyedObject objectId="0:80" id="0:190">
+                <KeyedProperty propertyKey="18" id="0:191">
+                    <KeyFrameDouble frame="0"   value="0"   interpolationType="0" id="0:192"/>
+                    <KeyFrameDouble frame="48"  value="0"   interpolationType="1" id="0:193"/>
+                    <KeyFrameDouble frame="56"  value="0.9" interpolationType="0" id="0:194"/>
+                    <KeyFrameDouble frame="105" value="0.9" interpolationType="1" id="0:195"/>
+                    <KeyFrameDouble frame="125" value="0"   interpolationType="1" id="0:196"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="16" id="0:197">
+                    <KeyFrameDouble frame="48"  value="0.6"  interpolationType="1" id="0:198"/>
+                    <KeyFrameDouble frame="60"  value="1.15" interpolationType="1" id="0:199"/>
+                    <KeyFrameDouble frame="70"  value="1.0"  interpolationType="1" id="0:200"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17" id="0:201">
+                    <KeyFrameDouble frame="48"  value="0.6"  interpolationType="1" id="0:202"/>
+                    <KeyFrameDouble frame="60"  value="1.15" interpolationType="1" id="0:203"/>
+                    <KeyFrameDouble frame="70"  value="1.0"  interpolationType="1" id="0:204"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- AimDot (0:85): Tangerine dot pulses while searching, fades on lock -->
+            <KeyedObject objectId="0:85" id="0:210">
+                <KeyedProperty propertyKey="18" id="0:211">
+                    <KeyFrameDouble frame="0"   value="0.9" interpolationType="1" id="0:212"/>
+                    <KeyFrameDouble frame="24"  value="0.4" interpolationType="1" id="0:213"/>
+                    <KeyFrameDouble frame="47"  value="0.9" interpolationType="1" id="0:214"/>
+                    <KeyFrameDouble frame="55"  value="0"   interpolationType="0" id="0:215"/>
+                    <KeyFrameDouble frame="120" value="0"   interpolationType="1" id="0:216"/>
+                    <KeyFrameDouble frame="145" value="0.9" interpolationType="1" id="0:217"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+        </LinearAnimation>
+
+    </Artboard>
+</Rive>

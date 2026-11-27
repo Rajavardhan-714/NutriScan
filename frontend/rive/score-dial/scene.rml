@@ -1,0 +1,137 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="400" height="400" name="Artboard" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- Artboard background: Cream #FFF8EC -->
+        <Fill name="Background">
+            <SolidColor colorValue="FFFFF8EC" name="Color"/>
+        </Fill>
+
+        <!-- ════════════════════════════════════════════════════════
+             SHAPES — front → back (first declared = on top)
+             ════════════════════════════════════════════════════════
+
+             Design: Speedometer-style dial, 240° arc.
+             Both arcs share rotation=-150 so the gap sits at the bottom.
+             Track arc covers full 240° (TrimPath end=0.667 static).
+             Active arc TrimPath.end animates 0 → 0.5 (= score 75/100
+             of the 240° range: 0.75 × 0.667 ≈ 0.5).
+             ════════════════════════════════════════════════════════ -->
+
+        <!-- 1. SCORE VALUE placeholder — large pill rectangle, Deep Teal -->
+        <Shape name="ScoreValue" x="200" y="182" id="0:20">
+            <Rectangle width="84" height="52"
+                       cornerRadiusTL="10" cornerRadiusTR="10"
+                       cornerRadiusBL="10" cornerRadiusBR="10" id="0:21"/>
+            <Fill name="ScoreValueFill" id="0:22">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- 2. SCORE LABEL placeholder — small pill, Muted Teal -->
+        <Shape name="ScoreLabel" x="200" y="248" id="0:25">
+            <Rectangle width="52" height="10"
+                       cornerRadiusTL="5" cornerRadiusTR="5"
+                       cornerRadiusBL="5" cornerRadiusBR="5" id="0:26"/>
+            <Fill name="ScoreLabelFill" id="0:27">
+                <SolidColor colorValue="FF4A7C80" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- 3. ACTIVE ARC — Honey Yellow, animates 0 → 0.5
+                 rotation=-2.0944 rad (-120°) starts the arc at 8 o'clock -->
+        <Shape name="ActiveArc" x="200" y="200" rotation="-2.0944" id="0:30">
+            <Ellipse width="240" height="240" id="0:31"/>
+            <Stroke thickness="18" cap="1" join="1" name="ActiveStroke" id="0:32">
+                <SolidColor colorValue="FFE8C547" name="Color"/>
+                <TrimPath modeValue="1" start="0" end="0" id="0:33"/>
+            </Stroke>
+        </Shape>
+
+        <!-- 4. TRACK ARC — Sand, full 240° static backdrop
+                 TrimPath end=0.667 covers 240/360 of the circle -->
+        <Shape name="TrackArc" x="200" y="200" rotation="-2.0944" id="0:40">
+            <Ellipse width="240" height="240" id="0:41"/>
+            <Stroke thickness="18" cap="1" join="1" name="TrackStroke" id="0:42">
+                <SolidColor colorValue="FFD4C4A8" name="Color"/>
+                <TrimPath modeValue="1" start="0" end="0.667" id="0:43"/>
+            </Stroke>
+        </Shape>
+
+        <!-- ════════════════════════════════════════════════════════
+             STATE MACHINE
+             ════════════════════════════════════════════════════════ -->
+        <StateMachine name="State Machine 1" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- ════════════════════════════════════════════════════════
+             LINEAR ANIMATION — 180 frames @ 60 fps = 3 s loop
+             Phase 1 (0–90):  Arc fills in, score value bounces in
+             Phase 2 (90–150): Hold at peak score
+             Phase 3 (150–180): Reset
+             ════════════════════════════════════════════════════════ -->
+        <LinearAnimation duration="180" fps="60" loopValue="loop" name="Animation 1" id="0:6">
+
+            <!-- Active arc TrimPath (0:33) — end sweeps 0 → 0.5 → hold → reset -->
+            <KeyedObject objectId="0:33" id="0:100">
+                <!-- TrimPath.end key=115 -->
+                <KeyedProperty propertyKey="115" id="0:101">
+                    <KeyFrameDouble frame="0"   value="0"    interpolationType="1" id="0:102"/>
+                    <KeyFrameDouble frame="90"  value="0.5"  interpolationType="0" id="0:103"/>
+                    <KeyFrameDouble frame="150" value="0.5"  interpolationType="1" id="0:104"/>
+                    <KeyFrameDouble frame="180" value="0"    interpolationType="1" id="0:105"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- ScoreValue (0:20) — scales in from zero, bounces slightly -->
+            <KeyedObject objectId="0:20" id="0:110">
+                <!-- scaleX key=16 -->
+                <KeyedProperty propertyKey="16" id="0:111">
+                    <KeyFrameDouble frame="0"   value="0.05" interpolationType="1" id="0:112"/>
+                    <KeyFrameDouble frame="70"  value="1.08" interpolationType="1" id="0:113"/>
+                    <KeyFrameDouble frame="85"  value="0.96" interpolationType="1" id="0:114"/>
+                    <KeyFrameDouble frame="95"  value="1.0"  interpolationType="1" id="0:115"/>
+                    <KeyFrameDouble frame="150" value="1.0"  interpolationType="1" id="0:116"/>
+                    <KeyFrameDouble frame="180" value="0.05" interpolationType="1" id="0:117"/>
+                </KeyedProperty>
+                <!-- scaleY key=17 -->
+                <KeyedProperty propertyKey="17" id="0:118">
+                    <KeyFrameDouble frame="0"   value="0.05" interpolationType="1" id="0:119"/>
+                    <KeyFrameDouble frame="70"  value="1.08" interpolationType="1" id="0:120"/>
+                    <KeyFrameDouble frame="85"  value="0.96" interpolationType="1" id="0:121"/>
+                    <KeyFrameDouble frame="95"  value="1.0"  interpolationType="1" id="0:122"/>
+                    <KeyFrameDouble frame="150" value="1.0"  interpolationType="1" id="0:123"/>
+                    <KeyFrameDouble frame="180" value="0.05" interpolationType="1" id="0:124"/>
+                </KeyedProperty>
+                <!-- opacity key=18 -->
+                <KeyedProperty propertyKey="18" id="0:125">
+                    <KeyFrameDouble frame="0"  value="0" interpolationType="1" id="0:126"/>
+                    <KeyFrameDouble frame="40" value="1" interpolationType="1" id="0:127"/>
+                    <KeyFrameDouble frame="150" value="1" interpolationType="1" id="0:128"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:129"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- ScoreLabel (0:25) — fades in slightly after the value -->
+            <KeyedObject objectId="0:25" id="0:130">
+                <!-- opacity key=18 -->
+                <KeyedProperty propertyKey="18" id="0:131">
+                    <KeyFrameDouble frame="0"   value="0" interpolationType="1" id="0:132"/>
+                    <KeyFrameDouble frame="55"  value="1" interpolationType="1" id="0:133"/>
+                    <KeyFrameDouble frame="150" value="1" interpolationType="1" id="0:134"/>
+                    <KeyFrameDouble frame="175" value="0" interpolationType="1" id="0:135"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+        </LinearAnimation>
+
+    </Artboard>
+</Rive>

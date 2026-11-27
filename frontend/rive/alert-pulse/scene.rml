@@ -1,0 +1,139 @@
+<Rive version="1" kind="fragment">
+    <Artboard defaultStateMachineId="0:7" styleId="0:5" width="400" height="400" name="Artboard" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+
+        <!-- Artboard background: Cream #FFF8EC -->
+        <Fill name="Background">
+            <SolidColor colorValue="FFFFF8EC" name="Color"/>
+        </Fill>
+
+        <!-- ════════════════════════════════════════════════════════
+             SHAPES — front → back (first declared = on top)
+             ════════════════════════════════════════════════════════ -->
+
+        <!-- 1. EXCLAMATION BAR — Deep Teal -->
+        <Shape name="ExclaimBar" x="200" y="200" id="0:20">
+            <PointsPath isClosed="false" id="0:21">
+                <StraightVertex x="0" y="-28" id="0:22"/>
+                <StraightVertex x="0" y="8"   id="0:23"/>
+            </PointsPath>
+            <Stroke thickness="10" cap="1" join="1" name="ExclaimStroke" id="0:24">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- 2. EXCLAMATION DOT — Deep Teal -->
+        <Shape name="ExclaimDot" x="200" y="226" id="0:25">
+            <Ellipse width="11" height="11" id="0:26"/>
+            <Fill name="DotFill" id="0:27">
+                <SolidColor colorValue="FF0B3B3C" name="Color"/>
+            </Fill>
+        </Shape>
+
+        <!-- 3. WARNING TRIANGLE — Sand fill, Tangerine rounded stroke -->
+        <Shape name="WarningTriangle" x="200" y="200" id="0:30">
+            <PointsPath isClosed="true" id="0:31">
+                <StraightVertex x="0"   y="-78" id="0:32"/>
+                <StraightVertex x="84"  y="58"  id="0:33"/>
+                <StraightVertex x="-84" y="58"  id="0:34"/>
+            </PointsPath>
+            <Fill name="TriangleFill" id="0:35">
+                <SolidColor colorValue="FFF3E9D2" name="Color"/>
+            </Fill>
+            <Stroke thickness="10" cap="1" join="1" name="TriangleStroke" id="0:36">
+                <SolidColor colorValue="FFE4572E" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- 4. EXPANDING PULSE RING — Tangerine aura behind triangle -->
+        <Shape name="PulseRing" x="200" y="206" opacity="0.6" id="0:40">
+            <Ellipse width="190" height="190" id="0:41"/>
+            <Stroke thickness="4" cap="1" join="1" name="PulseStroke" id="0:42">
+                <SolidColor colorValue="FFE4572E" name="Color"/>
+            </Stroke>
+        </Shape>
+
+        <!-- ════════════════════════════════════════════════════════
+             STATE MACHINE
+             ════════════════════════════════════════════════════════ -->
+        <StateMachine name="State Machine 1" id="0:7">
+            <StateMachineLayer name="Layer 1" id="0:8">
+                <AnyState x="200" y="-120"/>
+                <ExitState x="400" y="-120"/>
+                <EntryState>
+                    <StateTransition stateToId="0:12"/>
+                </EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- ════════════════════════════════════════════════════════
+             LINEAR ANIMATION — 90 frames @ 60 fps = 1.5 s loop
+             ════════════════════════════════════════════════════════ -->
+        <LinearAnimation duration="90" fps="60" loopValue="loop" name="Animation 1" id="0:6">
+
+            <!-- PulseRing (0:40): expands 0.85 -> 1.38 and fades out -->
+            <KeyedObject objectId="0:40" id="0:100">
+                <KeyedProperty propertyKey="16" id="0:101">
+                    <KeyFrameDouble frame="0"  value="0.85" interpolationType="1" id="0:102"/>
+                    <KeyFrameDouble frame="75" value="1.38" interpolationType="0" id="0:103"/>
+                    <KeyFrameDouble frame="90" value="0.85" interpolationType="0" id="0:104"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17" id="0:105">
+                    <KeyFrameDouble frame="0"  value="0.85" interpolationType="1" id="0:106"/>
+                    <KeyFrameDouble frame="75" value="1.38" interpolationType="0" id="0:107"/>
+                    <KeyFrameDouble frame="90" value="0.85" interpolationType="0" id="0:108"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="18" id="0:109">
+                    <KeyFrameDouble frame="0"  value="0.7" interpolationType="1" id="0:110"/>
+                    <KeyFrameDouble frame="75" value="0"   interpolationType="0" id="0:111"/>
+                    <KeyFrameDouble frame="90" value="0.7" interpolationType="0" id="0:112"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- WarningTriangle (0:30): subtle heartbeat scale 1.0 -> 1.07 -> 1.0 -->
+            <KeyedObject objectId="0:30" id="0:120">
+                <KeyedProperty propertyKey="16" id="0:121">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="1" id="0:122"/>
+                    <KeyFrameDouble frame="18" value="1.07" interpolationType="1" id="0:123"/>
+                    <KeyFrameDouble frame="36" value="1.0"  interpolationType="0" id="0:124"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17" id="0:125">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="1" id="0:126"/>
+                    <KeyFrameDouble frame="18" value="1.07" interpolationType="1" id="0:127"/>
+                    <KeyFrameDouble frame="36" value="1.0"  interpolationType="0" id="0:128"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- ExclaimBar (0:20): subtle pulse matching triangle -->
+            <KeyedObject objectId="0:20" id="0:130">
+                <KeyedProperty propertyKey="16" id="0:131">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="1" id="0:132"/>
+                    <KeyFrameDouble frame="18" value="1.07" interpolationType="1" id="0:133"/>
+                    <KeyFrameDouble frame="36" value="1.0"  interpolationType="0" id="0:134"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17" id="0:135">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="1" id="0:136"/>
+                    <KeyFrameDouble frame="18" value="1.07" interpolationType="1" id="0:137"/>
+                    <KeyFrameDouble frame="36" value="1.0"  interpolationType="0" id="0:138"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+            <!-- ExclaimDot (0:25): subtle pulse matching triangle -->
+            <KeyedObject objectId="0:25" id="0:140">
+                <KeyedProperty propertyKey="16" id="0:141">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="1" id="0:142"/>
+                    <KeyFrameDouble frame="18" value="1.07" interpolationType="1" id="0:143"/>
+                    <KeyFrameDouble frame="36" value="1.0"  interpolationType="0" id="0:144"/>
+                </KeyedProperty>
+                <KeyedProperty propertyKey="17" id="0:145">
+                    <KeyFrameDouble frame="0"  value="1.0"  interpolationType="1" id="0:146"/>
+                    <KeyFrameDouble frame="18" value="1.07" interpolationType="1" id="0:147"/>
+                    <KeyFrameDouble frame="36" value="1.0"  interpolationType="0" id="0:148"/>
+                </KeyedProperty>
+            </KeyedObject>
+
+        </LinearAnimation>
+
+    </Artboard>
+</Rive>
