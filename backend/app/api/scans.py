@@ -1,12 +1,12 @@
 import json
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Optional
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from backend.app.auth import AuthenticatedUser, get_current_user
+from backend.app.auth import AuthenticatedUser, get_current_user, get_optional_user
 from backend.app.domain.knowledge_base import default_knowledge_base
-from backend.app.domain.models import ParsedItem, SeverityTier
+from backend.app.domain.models import DietaryProfile, ParsedItem, SeverityTier
 from backend.app.domain.parser import IngredientParser
 from backend.app.domain.scoring import ScoringEngine
 from backend.app.repositories.profile_repository import profile_repository
@@ -36,7 +36,7 @@ ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/jpg"}
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 
-def _find_scan(scan_id: str, user_id: str) -> ScanRecord:
+def _find_scan(scan_id: str, user_id: Optional[str]) -> ScanRecord:
     """Helper to locate scan in scan_store or scan_repository and enforce user isolation."""
     scan = scan_store.get_scan(scan_id) or scan_repository.get_scan(scan_id)
     if not scan:
@@ -49,7 +49,7 @@ def _find_scan(scan_id: str, user_id: str) -> ScanRecord:
 @router.post("", status_code=status.HTTP_200_OK)
 async def upload_scan(
     file: UploadFile = File(...),
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: Optional[AuthenticatedUser] = Depends(get_optional_user),
 ):
     # 1. Validate MIME type
     if file.content_type not in ALLOWED_MIME_TYPES:
@@ -70,7 +70,7 @@ async def upload_scan(
     scan = scan_store.create_scan(
         image_bytes=content,
         mime_type=file.content_type,
-        user_id=user.user_id,
+        user_id=user.user_id if user else None,
     )
     return {"scan_id": scan.id, "status": scan.status}
 
@@ -78,11 +78,12 @@ async def upload_scan(
 @router.get("/{scan_id}/stream")
 async def stream_scan(
     scan_id: str,
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: Optional[AuthenticatedUser] = Depends(get_optional_user),
 ):
-    scan = _find_scan(scan_id, user.user_id)
+    user_id = user.user_id if user else None
+    scan = _find_scan(scan_id, user_id)
 
-    user_profile = profile_repository.get_profile(user.user_id)
+    user_profile = profile_repository.get_profile(user_id) if user_id else DietaryProfile()
 
     pipeline = ScanPipeline(
         scan_store=scan_store,
@@ -97,7 +98,7 @@ async def stream_scan(
         async for event in pipeline.stream_scan(
             scan_id,
             profile=user_profile,
-            user_id=user.user_id,
+            user_id=user_id,
         ):
             yield f"event: {event.event_type}\ndata: {json.dumps(event.data)}\n\n"
 
@@ -116,9 +117,10 @@ class PatchIngredientsRequest(BaseModel):
 async def patch_ingredients(
     scan_id: str,
     payload: PatchIngredientsRequest,
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: Optional[AuthenticatedUser] = Depends(get_optional_user),
 ):
-    scan = _find_scan(scan_id, user.user_id)
+    user_id = user.user_id if user else None
+    scan = _find_scan(scan_id, user_id)
 
     # 1. Parse new ingredients list synchronously in-memory before mutating undo_stack
     new_items = [parser.parse_item(name) for name in payload.ingredients if name.strip()]
@@ -136,7 +138,7 @@ async def patch_ingredients(
         })
 
     # 3. Calculate deterministic score synchronously in-memory with user profile
-    user_profile = profile_repository.get_profile(user.user_id)
+    user_profile = profile_repository.get_profile(user_id) if user_id else DietaryProfile()
     new_result = scoring_engine.calculate_score(new_items, profile=user_profile)
 
     # 4. Fetch explanation only for newly added flagged ingredients not already cached
@@ -148,11 +150,12 @@ async def patch_ingredients(
 
     scan.result = new_result
     scan.status = "completed"
-    if not scan.user_id:
-        scan.user_id = user.user_id
+    if user_id and not scan.user_id:
+        scan.user_id = user_id
 
-    # Persist updated scan to repository
-    scan_repository.save_completed_scan(scan, user_id=user.user_id)
+    # Persist updated scan to repository only for authenticated users
+    if user_id:
+        scan_repository.save_completed_scan(scan, user_id=user_id)
 
     return {
         "scan_id": scan.id,
@@ -164,9 +167,10 @@ async def patch_ingredients(
 @router.post("/{scan_id}/undo")
 async def undo_patch(
     scan_id: str,
-    user: AuthenticatedUser = Depends(get_current_user),
+    user: Optional[AuthenticatedUser] = Depends(get_optional_user),
 ):
-    scan = _find_scan(scan_id, user.user_id)
+    user_id = user.user_id if user else None
+    scan = _find_scan(scan_id, user_id)
 
     if not scan.undo_stack:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Nothing to undo")
@@ -175,8 +179,9 @@ async def undo_patch(
     scan.result = snapshot["result"]
     scan.explanations = snapshot["explanations"]
 
-    # Persist updated scan to repository
-    scan_repository.save_completed_scan(scan, user_id=user.user_id)
+    # Persist updated scan to repository only for authenticated users
+    if user_id:
+        scan_repository.save_completed_scan(scan, user_id=user_id)
 
     return {
         "scan_id": scan.id,

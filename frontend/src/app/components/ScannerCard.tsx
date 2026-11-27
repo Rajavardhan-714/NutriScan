@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { useAuth } from '../providers/AuthProvider';
 import { PipelineStage } from '../types';
 import { Alert } from './ui/Alert';
 
@@ -30,19 +29,10 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
   onRetryScan,
   onFileSelected,
 }) => {
-  const { user, setAuthSheetOpen } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const [dragActive, setDragActive] = useState(false);
   const [fileValidationError, setFileValidationError] = useState<string | null>(null);
-
-  const ensureAuthenticated = (): boolean => {
-    if (!user) {
-      setAuthSheetOpen(true);
-      return false;
-    }
-    return true;
-  };
 
   const validateAndProcess = (file: File) => {
     setFileValidationError(null);
@@ -64,10 +54,6 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       onFileSelected?.(file);
-      if (!ensureAuthenticated()) {
-        e.target.value = '';
-        return;
-      }
       validateAndProcess(file);
     }
   };
@@ -89,14 +75,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       const file = e.dataTransfer.files[0];
       onFileSelected?.(file);
-      if (!ensureAuthenticated()) return;
       validateAndProcess(file);
-    }
-  };
-
-  const handleInputClick = (e: React.MouseEvent<HTMLInputElement>) => {
-    if (!ensureAuthenticated()) {
-      e.preventDefault();
     }
   };
 
@@ -137,9 +116,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
                 type="button"
                 onClick={() => {
                   onReset();
-                  if (ensureAuthenticated()) {
-                    fileInputRef.current?.click();
-                  }
+                  fileInputRef.current?.click();
                 }}
                 className="apple-button min-h-[48px] px-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] md:text-[16px] font-semibold inline-flex items-center justify-center hover:bg-sand cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
               >
@@ -221,7 +198,6 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
         type="file"
         accept="image/jpeg,image/png,image/jpg"
         className="hidden"
-        onClick={handleInputClick}
         onChange={handleFileChange}
       />
       <input
@@ -230,7 +206,6 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
         accept="image/*"
         capture="environment"
         className="hidden"
-        onClick={handleInputClick}
         onChange={handleFileChange}
       />
 
@@ -324,9 +299,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (ensureAuthenticated()) {
-                  cameraInputRef.current?.click();
-                }
+                cameraInputRef.current?.click();
               }}
               className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[16px] md:text-[19px] leading-6 font-semibold inline-flex items-center justify-center gap-2.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer shadow-sm"
             >
@@ -340,9 +313,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
             <button
               type="button"
               onClick={() => {
-                if (ensureAuthenticated()) {
-                  fileInputRef.current?.click();
-                }
+                fileInputRef.current?.click();
               }}
               className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] md:text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer"
             >

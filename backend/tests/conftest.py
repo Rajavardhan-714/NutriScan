@@ -1,6 +1,6 @@
 import pytest
 from backend.app.api.scans import scan_store
-from backend.app.auth import AuthenticatedUser, get_current_user
+from backend.app.auth import AuthenticatedUser, get_current_user, get_optional_user
 from backend.app.domain.models import DietaryProfile
 from backend.app.main import app
 from backend.app.repositories.profile_repository import profile_repository
@@ -22,6 +22,7 @@ def mock_get_current_user() -> AuthenticatedUser:
 @pytest.fixture(autouse=True)
 def reset_stores_and_auth():
     app.dependency_overrides[get_current_user] = mock_get_current_user
+    app.dependency_overrides[get_optional_user] = mock_get_current_user
     profile_store._profile = DietaryProfile()
     scan_store._scans.clear()
     profile_repository._fallback.clear()

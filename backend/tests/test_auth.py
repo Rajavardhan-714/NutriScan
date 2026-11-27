@@ -2,7 +2,7 @@ import io
 import pytest
 from httpx import AsyncClient, ASGITransport
 
-from backend.app.auth import create_access_token, get_current_user
+from backend.app.auth import create_access_token, get_current_user, get_optional_user
 from backend.app.main import app
 
 
@@ -10,8 +10,10 @@ from backend.app.main import app
 def clean_auth():
     """Remove dependency overrides so real JWT verification executes."""
     app.dependency_overrides.pop(get_current_user, None)
+    app.dependency_overrides.pop(get_optional_user, None)
     yield
     app.dependency_overrides.pop(get_current_user, None)
+    app.dependency_overrides.pop(get_optional_user, None)
 
 
 @pytest.mark.anyio
@@ -124,4 +126,19 @@ async def test_user_isolation_scans_and_profiles(clean_auth):
         del_a = await ac.delete(f"/api/scans/{scan_id}", headers=headers_a)
         assert del_a.status_code == 200
         assert del_a.json()["deleted"] is True
+
+
+@pytest.mark.anyio
+async def test_guest_upload_scan_without_auth_returns_200(clean_auth):
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        fake_img = io.BytesIO(b"\xff\xd8\xff\xe0\x00\x10JFIF" + b"guest_image_content")
+        files = {"file": ("label.jpg", fake_img, "image/jpeg")}
+        up_res = await ac.post("/api/scans", files=files)
+        assert up_res.status_code == 200
+        assert "scan_id" in up_res.json()
+
+        # History and profile still require authentication
+        assert (await ac.get("/api/scans")).status_code == 401
+        assert (await ac.get("/api/profile")).status_code == 401
 

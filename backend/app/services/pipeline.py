@@ -153,7 +153,7 @@ class ScanPipeline:
             if effective_user_id and not getattr(scan, "user_id", None):
                 scan.user_id = effective_user_id
 
-            if self.scan_repository:
+            if self.scan_repository and effective_user_id:
                 self.scan_repository.save_completed_scan(scan, user_id=effective_user_id)
 
             yield PipelineEvent(

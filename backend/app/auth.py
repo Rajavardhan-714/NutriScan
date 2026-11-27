@@ -42,18 +42,8 @@ def create_access_token(
     return jwt.encode(payload, signing_secret, algorithm="HS256")
 
 
-async def get_current_user(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
-) -> AuthenticatedUser:
-    """FastAPI dependency to verify Supabase JWT token and extract authenticated user."""
-    if not credentials or not credentials.credentials:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing or empty authorization header",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
-
-    token = credentials.credentials
+def _decode_user(token: str) -> AuthenticatedUser:
+    """Decode and validate a Supabase JWT token, returning AuthenticatedUser."""
     secret = get_jwt_secret()
 
     try:
@@ -89,3 +79,25 @@ async def get_current_user(
         email=payload.get("email"),
         role=payload.get("role", "authenticated"),
     )
+
+
+async def get_current_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
+) -> AuthenticatedUser:
+    """FastAPI dependency to verify Supabase JWT token and extract authenticated user."""
+    if not credentials or not credentials.credentials:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing or empty authorization header",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return _decode_user(credentials.credentials)
+
+
+async def get_optional_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
+) -> Optional[AuthenticatedUser]:
+    """FastAPI dependency that returns AuthenticatedUser if a valid token is present, or None for guests."""
+    if not credentials or not credentials.credentials:
+        return None
+    return _decode_user(credentials.credentials)
