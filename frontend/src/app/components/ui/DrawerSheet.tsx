@@ -126,7 +126,7 @@ export const DrawerSheet: React.FC<DrawerSheetProps> = ({
         </div>
 
         {/* Header */}
-        <div className="px-6 py-4 md:py-5 flex items-start justify-between gap-3 border-b border-[rgba(11,59,60,0.08)] shrink-0">
+        <div className={`px-6 ${variant === 'modal' ? 'pt-5 pb-2' : 'py-4 md:py-5 border-b border-[rgba(11,59,60,0.08)]'} flex items-center justify-between gap-3 shrink-0`}>
           <div className="min-w-0 flex flex-col gap-0.5">
             <h3
               id="drawer-sheet-title"
@@ -144,7 +144,7 @@ export const DrawerSheet: React.FC<DrawerSheetProps> = ({
             type="button"
             onClick={onClose}
             aria-label={closeLabel || `Close ${title}`}
-            className="apple-button w-[44px] h-[44px] rounded-full text-muted-teal hover:text-deep-teal inline-flex items-center justify-center hover:bg-cream/60 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
+            className="apple-button w-[40px] h-[40px] rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal inline-flex items-center justify-center hover:bg-cream/80 transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" />

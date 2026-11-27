@@ -25,13 +25,35 @@ export const Alert: React.FC<AlertProps> = ({
     info: 'border-l-4 border-l-deep-teal',
   }[variant];
 
+  const defaultIcon =
+    variant === 'leaf' ? (
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5 text-leaf" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+    ) : variant === 'info' ? (
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5 text-deep-teal" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <line x1="12" y1="11" x2="12" y2="16" />
+        <circle cx="12" cy="8" r="0.5" fill="currentColor" />
+      </svg>
+    ) : (
+      <svg aria-hidden="true" viewBox="0 0 24 24" className={`w-5 h-5 ${variant === 'honey-yellow' ? 'text-honey-yellow' : 'text-tangerine'}`} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <circle cx="12" cy="16" r="0.5" fill="currentColor" />
+      </svg>
+    );
+
+  const resolvedIcon = icon !== undefined ? icon : defaultIcon;
+
   return (
     <div
       role="alert"
-      className={`bg-sand border-y border-r border-[rgba(11,59,60,0.08)] rounded-r-inner rounded-l-[4px] p-4 flex items-start gap-3.5 ${borderClasses} ${className}`}
+      className={`bg-cream border-y border-r border-[rgba(11,59,60,0.08)] rounded-r-inner rounded-l-[4px] p-4 flex ${title ? 'items-start' : 'items-center'} gap-3 ${borderClasses} ${className}`}
       {...props}
     >
-      {icon && <div className="shrink-0 mt-0.5 text-deep-teal">{icon}</div>}
+      {resolvedIcon && <div className={`shrink-0 ${title ? 'mt-0.5' : ''} text-deep-teal`}>{resolvedIcon}</div>}
       <div className="flex-1 min-w-0">
         {title && (
           <h4 className="font-display text-[15px] md:text-[16px] font-semibold text-deep-teal mb-0.5">

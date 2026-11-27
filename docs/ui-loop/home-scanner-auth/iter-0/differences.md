@@ -1,0 +1,15 @@
+# Iteration 0 Visual Differences — `home + scanner + auth`
+
+| Screen | Viewport | Category | What differs | Likely file & class | Severity |
+|---|---|---|---|---|---|
+| `scan_camera_file_errors`, `scan_network_rate_errors`, `app_auth_modal_sign_in_error`, `app_auth_modal_account_created`, `auth_email_confirm_rate_limit`, `auth_session_expired`, `auth_weak_password` | 1440, 375 | color token / icon | App `Alert` has a muted/transparent background blending into Sand and no leading status icon (exclamation/check circle); Stitch alerts have crisp `bg-cream` surface and a leading status icon. | `frontend/src/app/components/ui/Alert.tsx` | major |
+| `app_auth_modal_sign_in_desktop`, `app_auth_sheet_sign_in_mobile`, `app_auth_modal_create_account` | 1440, 375 | layout / border | Modal/sheet Close (`×`) button in App is bare text/icon without a circular button container; Stitch renders a circular `bg-cream` button with subtle border (`rounded-full`). | `frontend/src/app/components/ui/DrawerSheet.tsx` | major |
+| `scan_network_rate_errors_desktop`, `scan_network_rate_errors_mobile` | 1440, 375 | layout / color token | `"Try again"` action inside `connection_lost` alert is plain tangerine text in App; Stitch renders a `bg-cream` pill button with `border` and `text-deep-teal`. | `frontend/src/app/dev-preview/page.tsx` (`#connection_lost`, `#server_busy`) / `ScannerCard.tsx` | moderate |
+| `app_auth_modal_create_account` | 1440 | copy / spacing | App shows `"Use at least 8 characters."` helper text below Password and placeholder `"Enter your password"`; Stitch uses `"At least 8 characters"` as placeholder with no helper line below. | `frontend/src/app/components/AuthSheet.tsx` | moderate |
+| `app_auth_modal_sign_in_desktop`, `app_auth_sheet_sign_in_mobile` | 1440, 375 | color token / border | App email input shows a thick `2px` tangerine focus border on initial open due to autofocus; Stitch shows a `1px` `deep-teal` border. | `frontend/src/app/components/AuthSheet.tsx` | minor |
+| `app_home_signed_in_desktop` | 1440 | typography / layout | Stitch truncates the email pill (`priya.nair@fastmail...`) with a max-width; App displays the full email pill. | `frontend/src/app/components/Header.tsx`, `frontend/src/app/dev-preview/page.tsx` | minor |
+| `app_home_signed_out_desktop`, `app_home_signed_out_mobile` | 1440, 375 | typography | `"Drop a label photo here"` is `font-normal` / `text-muted-teal` in App vs `font-semibold` / `text-deep-teal` in Stitch. | `frontend/src/app/components/ScannerCard.tsx` | minor |
+| `scan_could_not_read_desktop`, `scan_could_not_read_mobile` | 1440, 375 | typography / spacing | App heading `"We couldn't read this label"` and buttons (`Try again`, `Upload Image`) are slightly larger than Stitch (`text-[24px]/text-[28px]` vs `text-[20px]/text-[22px]`, `min-h-[48px]` vs `min-h-[44px]`). | `frontend/src/app/dev-preview/page.tsx`, `frontend/src/app/components/ScannerCard.tsx` | minor |
+
+## Needs Design Decision
+- None in this group (Stitch screens are explicit; note that `app_auth_modal_sign_in_desktop` autofocus on email input is an accessibility feature vs static Stitch visual).

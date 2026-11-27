@@ -236,7 +236,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
                   <circle cx="12" cy="13" r="3.5" />
                 </svg>
               </div>
-              <p className="font-display text-card-title text-deep-teal">
+              <p className="font-display text-[17px] font-semibold text-deep-teal">
                 Drop a label photo here
               </p>
             </div>
@@ -274,7 +274,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
                 <button
                   type="button"
                   onClick={onReset}
-                  className="apple-button font-label text-[13px] font-bold text-tangerine hover:opacity-90 cursor-pointer"
+                  className="apple-button min-h-[36px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[13px] font-semibold text-deep-teal hover:bg-sand cursor-pointer"
                 >
                   Try again
                 </button>

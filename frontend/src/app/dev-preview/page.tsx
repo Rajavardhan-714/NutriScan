@@ -460,7 +460,7 @@ function PreviewContent() {
               <Alert
                 variant="tangerine"
                 action={
-                  <button type="button" className="font-label text-[13px] font-bold text-tangerine hover:opacity-90">
+                  <button type="button" className="min-h-[36px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[13px] font-semibold text-deep-teal hover:bg-sand">
                     Try again
                   </button>
                 }
@@ -481,7 +481,7 @@ function PreviewContent() {
               <Alert
                 variant="tangerine"
                 action={
-                  <button type="button" className="font-label text-[13px] font-bold text-tangerine hover:opacity-90">
+                  <button type="button" className="min-h-[36px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[13px] font-semibold text-deep-teal hover:bg-sand">
                     Try again
                   </button>
                 }

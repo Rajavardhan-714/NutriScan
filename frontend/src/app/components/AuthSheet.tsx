@@ -275,7 +275,7 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({ hasPendingFile = false }) 
                 autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
+                placeholder={mode === 'signup' ? 'At least 8 characters' : 'Enter your password'}
                 required
                 className={`h-[48px] w-full rounded-inner bg-cream px-4 pr-16 text-[16px] text-deep-teal placeholder:text-muted-teal focus:border-tangerine focus:ring-2 focus:ring-tangerine focus:outline-none ${
                   errorCode === 'weak_password' ? 'border-2 border-tangerine' : 'border border-deep-teal'
@@ -302,9 +302,6 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({ hasPendingFile = false }) 
                 )}
               </button>
             </div>
-            {mode === 'signup' && (
-              <p className="font-body text-[13px] text-muted-teal">Use at least 8 characters.</p>
-            )}
             {errorCode === 'weak_password' && (
               <div role="alert" className="bg-cream border border-[rgba(11,59,60,0.08)] border-l-4 border-l-tangerine rounded-r-inner rounded-l-[4px] px-3 py-2 flex items-center gap-2 mt-1">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4 text-tangerine shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8">
