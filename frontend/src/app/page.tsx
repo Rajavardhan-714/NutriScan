@@ -220,12 +220,6 @@ export default function Home() {
         {/* Section Title Header (When not showing results or loading details) */}
         {!scanResult && !(isProcessing && stage === 'idle') && (
           <section className="flex flex-col gap-3">
-            <div className="inline-flex items-center gap-3">
-              <span aria-hidden="true" className="w-[24px] h-[1px] bg-deep-teal shrink-0" />
-              <span className="font-label text-eyebrow uppercase text-muted-teal tracking-[0.14em] text-[12px] font-semibold">
-                Scan
-              </span>
-            </div>
             <h1 className="font-display text-[32px] md:text-[55px] leading-[36px] md:leading-[60px] font-bold tracking-[-0.035em] text-deep-teal">
               Scan a label
             </h1>

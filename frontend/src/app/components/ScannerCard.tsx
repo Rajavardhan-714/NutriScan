@@ -217,10 +217,8 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
             onDragLeave={handleDrag}
             onDragOver={handleDrag}
             onDrop={handleDrop}
-            className={`relative min-h-[240px] md:min-h-[320px] rounded-inner bg-cream border transition-colors flex flex-col items-center justify-center p-6 text-center ${
-              dragActive
-                ? 'border-tangerine bg-sand/40'
-                : 'border-[rgba(11,59,60,0.08)] md:border-dashed md:border-[rgba(11,59,60,0.2)]'
+            className={`relative min-h-[240px] md:min-h-[320px] transition-colors flex flex-col items-center justify-center p-6 text-center ${
+              dragActive ? 'bg-cream/60' : ''
             }`}
           >
             {/* 4 Corner Registration Brackets */}

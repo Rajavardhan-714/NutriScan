@@ -163,9 +163,6 @@ function PreviewContent() {
       <header className="max-w-[1120px] mx-auto mb-8 border-b border-deep-teal/10 pb-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <span className="font-label text-eyebrow uppercase text-muted-teal tracking-[0.14em] font-semibold">
-              Dev Only Preview Harness
-            </span>
             <h1 className="font-display text-[28px] md:text-[36px] font-bold text-deep-teal">
               Batch 1–3 Error & Auth States
             </h1>
@@ -1936,7 +1933,7 @@ function PreviewContent() {
               />
               <div className="bg-deep-teal text-cream rounded-full px-5 py-3 flex items-center justify-between gap-4 shadow-lg">
                 <span className="font-body text-[14px] font-medium">Scan deleted.</span>
-                <span className="font-label text-[14px] font-semibold text-tangerine">Undo</span>
+                <span className="font-label text-[14px] font-semibold text-honey-yellow">Undo</span>
               </div>
             </div>
           </section>

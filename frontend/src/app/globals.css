@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-  --color-cream: #FFF8EC;
+  --color-cream: #F7FAF7;
   --color-sand: #F3E9D2;
   --color-deep-teal: #0B3B3C;
   --color-muted-teal: #1E4A48;
-  --color-tangerine: #E4572E;
+  --color-tangerine: #C7421D;
   --color-leaf: #6BBF59;
   --color-honey-yellow: #F2B134;
 
@@ -32,19 +32,26 @@ body {
   background-color: var(--color-cream);
   color: var(--color-deep-teal);
   font-family: var(--font-body);
+  caret-color: var(--color-tangerine);
+  text-wrap: pretty;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
 }
 
-/* CSS Spring Transitions */
+::selection {
+  background-color: rgba(228, 87, 46, 0.18);
+  color: var(--color-deep-teal);
+}
+
+/* Exponential Ease-Out Transitions */
 .spring-transition {
-  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .apple-button {
-  transition: transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.15s ease;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
   user-select: none;
 }
 
@@ -52,10 +59,10 @@ body {
   transform: scale(0.97);
 }
 
-@keyframes springIn {
+@keyframes slideIn {
   0% {
     opacity: 0;
-    transform: translateY(12px) scale(0.98);
+    transform: translateY(10px) scale(0.98);
   }
   100% {
     opacity: 1;
@@ -64,7 +71,7 @@ body {
 }
 
 .animate-spring-in {
-  animation: springIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: slideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Accessibility: Reduced Motion */

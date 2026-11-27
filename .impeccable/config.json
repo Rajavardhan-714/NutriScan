@@ -1,0 +1,76 @@
+{
+    "detector":  {
+                     "ignoreRules":  [
+
+                                     ],
+                     "ignoreFiles":  [
+                                         "frontend/src/app/dev-preview/page.tsx",
+                                         "http://localhost:3000/dev-preview"
+                                     ],
+                     "ignoreValues":  [
+                                          {
+                                              "rule":  "border-accent-on-rounded",
+                                              "value":  "*",
+                                              "files":  [
+                                                            "frontend/src/app/components/ScannerCard.tsx"
+                                                        ],
+                                              "createdAt":  "2026-11-27T07:57:26.496Z",
+                                              "reason":  "assistant triage: intentional camera viewfinder corner registration brackets (24x24px spans), not a card accent border"
+                                          },
+                                          {
+                                              "rule":  "nested-cards",
+                                              "value":  "*",
+                                              "files":  [
+                                                            "frontend/src/app/dev-preview/page.tsx"
+                                                        ],
+                                              "createdAt":  "2026-11-27T08:14:25.016Z",
+                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+                                          },
+                                          {
+                                              "rule":  "icon-tile-stack",
+                                              "value":  "*",
+                                              "files":  [
+                                                            "frontend/src/app/dev-preview/page.tsx"
+                                                        ],
+                                              "createdAt":  "2026-11-27T08:14:25.589Z",
+                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+                                          },
+                                          {
+                                              "rule":  "flat-type-hierarchy",
+                                              "value":  "*",
+                                              "files":  [
+                                                            "frontend/src/app/dev-preview/page.tsx"
+                                                        ],
+                                              "createdAt":  "2026-11-27T08:14:25.840Z",
+                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+                                          },
+                                          {
+                                              "rule":  "overused-font",
+                                              "value":  "*",
+                                              "files":  [
+                                                            "frontend/src/app/dev-preview/page.tsx"
+                                                        ],
+                                              "createdAt":  "2026-11-27T08:14:26.051Z",
+                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+                                          },
+                                          {
+                                              "rule":  "pulsing-dot",
+                                              "value":  "*",
+                                              "files":  [
+                                                            "frontend/src/app/dev-preview/page.tsx"
+                                                        ],
+                                              "createdAt":  "2026-11-27T08:14:26.277Z",
+                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+                                          },
+                                          {
+                                              "rule":  "straggler",
+                                              "value":  "*",
+                                              "files":  [
+                                                            "frontend/src/app/dev-preview/page.tsx"
+                                                        ],
+                                              "createdAt":  "2026-11-27T08:14:26.477Z",
+                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+                                          }
+                                      ]
+                 }
+}
