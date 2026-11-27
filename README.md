@@ -62,7 +62,14 @@ NutriScan/
 - Python 3.11+
 - Node.js 18+ (v20+ recommended)
 
-### 1. Run the Backend API
+### 1. Install Dependencies
+
+```bash
+cd frontend
+npm install
+```
+
+### 2. Run the Backend API
 
 ```powershell
 # In the NutriScan root:
@@ -71,7 +78,7 @@ $env:PYTHONPATH="."
 ```
 API runs on `http://localhost:8000`. Health check: `http://localhost:8000/api/health`.
 
-### 2. Run the Frontend App
+### 3. Run the Frontend App
 
 ```bash
 cd frontend
@@ -79,7 +86,7 @@ npm run dev
 ```
 Open `http://localhost:3000` in your mobile or desktop browser.
 
-### 3. Run the Test Suite
+### 4. Run the Test Suite
 
 ```powershell
 # Run backend pytest suite (22 tests, ~0.5s execution)

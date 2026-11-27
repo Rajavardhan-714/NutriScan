@@ -303,7 +303,7 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({ hasPendingFile = false }) 
               </button>
             </div>
             {errorCode === 'weak_password' && (
-              <div role="alert" className="bg-cream border border-[rgba(11,59,60,0.08)] border-l-4 border-l-tangerine rounded-r-inner rounded-l-[4px] px-3 py-2 flex items-center gap-2 mt-1">
+              <div role="alert" className="bg-tangerine/5 border border-tangerine/40 rounded-inner px-3 py-2 flex items-center gap-2 mt-1">
                 <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4 text-tangerine shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8">
                   <circle cx="12" cy="12" r="9" />
                   <line x1="12" y1="8" x2="12" y2="12" />
