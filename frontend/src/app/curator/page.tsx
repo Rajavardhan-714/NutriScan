@@ -347,7 +347,7 @@ export default function CuratorPortal() {
                 <div className="space-y-3 pt-3 border-t border-[rgba(11,59,60,0.08)]">
                   <div>
                     <label className="font-label text-[13px] font-semibold text-deep-teal block mb-1.5">
-                      Scientific / Regulatory Citation URL <span className="text-tangerine">*</span>
+                      Scientific / Regulatory Citation URL <span className="text-deep-teal">*</span>
                     </label>
                     <input
                       type="url"

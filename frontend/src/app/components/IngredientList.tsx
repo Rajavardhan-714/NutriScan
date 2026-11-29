@@ -71,7 +71,7 @@ export const IngredientList: React.FC<IngredientListProps> = ({
           type="button"
           disabled={isMutating || !canResetList}
           onClick={onResetList}
-          className="min-h-[44px] px-2 md:px-3 rounded-full font-label text-[14px] font-semibold text-deep-teal underline underline-offset-4 hover:text-tangerine cursor-pointer disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
+          className="min-h-[44px] px-2 md:px-3 rounded-full font-label text-[14px] font-semibold text-deep-teal underline underline-offset-4 hover:text-muted-teal cursor-pointer disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
         >
           Reset list
         </button>

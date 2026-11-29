@@ -1,8 +1,8 @@
 # Ingredient Citation "Source" Link Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **STATUS: ARCHIVED / DEFERRED (2026-11-29).** **0 of 26,413** live Supabase entries have a `citation_url` (`0.0%`), and `002_curation.sql` (`ingredient_curation_audit`) is not applied in the live database. Deferred until citations are populated.
 >
-> **HARD STOP STATUS:** **TRIGGERED.** Fewer than half of knowledge-base entries have a citation (`0` of `26,413` live Supabase entries / `0` of `9` seed entries = `0%`). Per instructions, implementation is **stopped after this plan** pending user decision.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Show an optional `"Source: <hostname>"` external link in the expanded `IngredientRow` when the knowledge base has an `https://` `citation_url` for that ingredient, without changing any score, tier, penalty, or DB schema.
 

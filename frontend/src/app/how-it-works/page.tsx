@@ -121,8 +121,9 @@ export default function HowItWorksPage() {
               key={step.number}
               className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-4 md:p-5 flex flex-col gap-2"
             >
-              <span className="font-label text-[12px] font-semibold text-tangerine tabular-nums">
-                Step {step.number}
+              <span className="inline-flex items-center gap-1.5 font-label text-[12px] font-semibold text-deep-teal tabular-nums">
+                <span aria-hidden="true" className="w-2 h-2 rounded-full bg-tangerine shrink-0" />
+                <span>Step {step.number}</span>
               </span>
               <h3 className="font-display text-[16px] font-bold leading-[1.25] text-deep-teal">
                 {step.title}

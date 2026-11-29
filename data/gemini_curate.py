@@ -23,7 +23,12 @@ import httpx
 
 from data.bulk_curate import load_env
 
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+GEMINI_MODELS = [
+    "gemini-3.1-flash-lite-preview",
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash",
+]
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 VALID_TIERS = {"Low", "Moderate", "High"}
 
 
@@ -32,7 +37,7 @@ async def classify_batch(
     api_key: str,
     batch: List[Dict[str, Any]],
 ) -> List[Dict[str, Any]]:
-    """Classify up to 40 ingredients in a single Gemini JSON call."""
+    """Classify up to 40 ingredients in a single Gemini JSON call, with model fallback on 429/503/404."""
     names = [{"id": row["id"], "name": row["canonical_name"]} for row in batch]
     prompt = (
         "Classify each food ingredient below for a nutrition safety app.\n"
@@ -55,8 +60,20 @@ async def classify_batch(
             "thinkingConfig": {"thinkingBudget": 0},
         },
     }
-    resp = await client.post(f"{GEMINI_URL}?key={api_key}", json=payload)
-    resp.raise_for_status()
+    last_exc = None
+    resp = None
+    for model in GEMINI_MODELS:
+        r = await client.post(f"{GEMINI_BASE_URL}/{model}:generateContent?key={api_key}", json=payload)
+        if r.status_code in (429, 503, 404):
+            last_exc = httpx.HTTPStatusError(f"HTTP {r.status_code} for {model}", request=r.request, response=r)
+            continue
+        r.raise_for_status()
+        resp = r
+        break
+    if resp is None:
+        if last_exc is not None:
+            raise last_exc
+        raise RuntimeError("No Gemini models available")
     data = resp.json()
     text = data["candidates"][0]["content"]["parts"][0]["text"]
     parsed = json.loads(text)

@@ -89,7 +89,7 @@ export const Toast: React.FC<ToastProps> = ({
               className={
                 isDeepTeal
                   ? 'apple-button min-h-[44px] px-2 font-label text-[15px] font-semibold text-cream underline underline-offset-4 cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine rounded-full'
-                  : 'apple-button font-label text-[13px] font-bold text-tangerine hover:opacity-90 min-h-[44px] px-2.5 rounded-full cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine'
+                  : 'apple-button font-label text-[13px] font-bold text-deep-teal underline underline-offset-4 hover:opacity-80 min-h-[44px] px-2.5 rounded-full cursor-pointer disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine'
               }
             >
               {actionText}
