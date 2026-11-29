@@ -18,7 +18,7 @@ export default function OpenGraphImage() {
           flexDirection: 'column',
           justifyContent: 'space-between',
           padding: '72px 80px',
-          backgroundColor: '#F7FAF7',
+          backgroundColor: '#FFF8EC',
           color: '#0B3B3C',
           fontFamily: 'Inter, sans-serif',
         }}
@@ -33,7 +33,7 @@ export default function OpenGraphImage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#F7FAF7',
+              color: '#FFF8EC',
               fontSize: '26px',
               fontWeight: 700,
             }}
@@ -68,7 +68,7 @@ export default function OpenGraphImage() {
               padding: '12px 24px',
               borderRadius: '9999px',
               backgroundColor: '#C7421D',
-              color: '#F7FAF7',
+              color: '#FFF8EC',
               fontSize: '20px',
               fontWeight: 600,
             }}

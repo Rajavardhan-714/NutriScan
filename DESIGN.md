@@ -28,11 +28,11 @@ All brand colours live in `frontend/src/app/globals.css` as `@theme` custom prop
 
 | Token | Hex | Tailwind class | WCAG on cream | Role |
 |---|---|---|---|---|
-| Cream | `#F7FAF7` | `bg-cream` / `text-cream` | — | Page background, primary surface |
+| Cream | `#FFF8EC` | `bg-cream` / `text-cream` | — | Page background, primary surface |
 | Sand | `#F3E9D2` | `bg-sand` | — | Card backgrounds, elevated surfaces |
-| Deep Teal | `#0B3B3C` | `text-deep-teal` / `bg-deep-teal` | 13.5:1 ✓ AAA | Primary text, navigation, headings |
-| Muted Teal | `#1E4A48` | `text-muted-teal` / `bg-muted-teal` | ~11:1 ✓ AAA | Secondary text, captions, metadata |
-| Tangerine | `#C7421D` | `text-tangerine` / `bg-tangerine` | 4.71:1 ✓ AA | CTAs, primary actions, highlights |
+| Deep Teal | `#0B3B3C` | `text-deep-teal` / `bg-deep-teal` | 11.67:1 ✓ AAA | Primary text, navigation, headings |
+| Muted Teal | `#1E4A48` | `text-muted-teal` / `bg-muted-teal` | ~9.4:1 ✓ AAA | Secondary text, captions, metadata |
+| Tangerine | `#C7421D` | `text-tangerine` / `bg-tangerine` | 4.71:1 ✓ AA (cream on `#C7421D`) | CTAs, primary actions, highlights |
 | Leaf | `#6BBF59` | `text-leaf` / `bg-leaf` | — | Safe / pass indicators |
 | Honey Yellow | `#F2B134` | `text-honey-yellow` / `bg-honey-yellow` | — | Moderate / caution indicators |
 
@@ -123,7 +123,7 @@ The `animate-pulse` dot on the SSE scanning progress indicator is intentional. I
 
 ## 7. Surface & Layout
 
-**Page background:** `bg-cream` (`#F7FAF7`) — botanical off-white.  
+**Page background:** `bg-cream` (`#FFF8EC`) — warm cream (restored from `#F7FAF7`; Deep Teal `#0B3B3C` on `#FFF8EC` is 11.67:1, Cream `#FFF8EC` on Tangerine `#C7421D` is 4.71:1).  
 **Card surface:** `bg-sand` (`#F3E9D2`) — warm natural card.  
 **Inner well:** `bg-cream` with `border border-[rgba(11,59,60,0.08)]` — subtle inset for inner content panels.
 
