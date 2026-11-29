@@ -130,6 +130,7 @@ async def run(args: argparse.Namespace):
     batches = [rows[i : i + batch_size] for i in range(0, len(rows), batch_size)]
     sem = asyncio.Semaphore(1)
     all_classified: List[Dict[str, Any]] = []
+    all_classified_raw: List[Dict[str, Any]] = []  # includes null-tier noise rows
     tier_counts: Counter = Counter()
 
     async with httpx.AsyncClient(timeout=60.0) as http_client:
@@ -159,6 +160,7 @@ async def run(args: argparse.Namespace):
         for res in results:
             for item in res:
                 tier = item.get("tier")
+                all_classified_raw.append(item)
                 if tier in VALID_TIERS:
                     all_classified.append(item)
                     tier_counts[tier] += 1
@@ -188,15 +190,33 @@ async def run(args: argparse.Namespace):
         for i in range(0, len(ids), 200):
             sb.table("ingredients").update({"tier": tier_name}).in_("id", ids[i : i + 200]).execute()
 
-    for idx, item in enumerate(flagged_rows, 1):
-        sb.table("ingredients").update({
-            "tier": item["tier"],
-            "sugar_related": bool(item.get("sugar_related")),
-            "animal_derived": bool(item.get("animal_derived")),
-            "allergen_tag": item.get("allergen_tag"),
-        }).eq("id", item["id"]).execute()
-        if idx % 200 == 0:
-            print(f"  Saved {idx}/{len(flagged_rows)} flagged rows")
+    # Flagged rows: batch-upsert 200 at a time (much faster than 1-by-1 updates)
+    for i in range(0, len(flagged_rows), 200):
+        chunk = flagged_rows[i : i + 200]
+        upsert_payload = [
+            {
+                "id": item["id"],
+                "tier": item["tier"],
+                "sugar_related": bool(item.get("sugar_related")),
+                "animal_derived": bool(item.get("animal_derived")),
+                "allergen_tag": item.get("allergen_tag"),
+            }
+            for item in chunk
+        ]
+        sb.table("ingredients").upsert(upsert_payload, on_conflict="id").execute()
+        saved_so_far = min(i + 200, len(flagged_rows))
+        print(f"  Saved flagged {saved_so_far}/{len(flagged_rows)}")
+
+    # Drain noise rows: Gemini returned null for these (garbage / truncated strings).
+    # Set tier="Not in database" (penalty 0, same as UNCURATED) so they exit the
+    # tier-IS-NULL queue and are never re-fetched.
+    null_ids = [item["id"] for item in all_classified_raw if item.get("tier") is None]
+    if null_ids:
+        for i in range(0, len(null_ids), 200):
+            sb.table("ingredients").update({"tier": "Not in database"}).in_(
+                "id", null_ids[i : i + 200]
+            ).execute()
+        print(f"  Drained {len(null_ids)} noise rows → 'Not in database'")
 
     print("✓ Gemini batch curation saved to Supabase!")
 
