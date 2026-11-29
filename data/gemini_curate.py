@@ -109,7 +109,7 @@ async def run(args: argparse.Namespace):
     if not rows:
         return
 
-    batch_size = 25
+    batch_size = 40
     batches = [rows[i : i + batch_size] for i in range(0, len(rows), batch_size)]
     sem = asyncio.Semaphore(1)
     all_classified: List[Dict[str, Any]] = []
@@ -118,16 +118,18 @@ async def run(args: argparse.Namespace):
     async with httpx.AsyncClient(timeout=60.0) as http_client:
         async def _worker(idx: int, b: List[Dict[str, Any]]):
             async with sem:
-                for attempt in range(3):
+                for attempt in range(5):
                     try:
                         res = await classify_batch(http_client, gemini_key, b)
                         if (idx + 1) % 5 == 0 or idx + 1 == len(batches):
                             print(f"  Batch {idx + 1}/{len(batches)} done")
-                        await asyncio.sleep(2.0)
+                        await asyncio.sleep(5.0)
                         return res
                     except httpx.HTTPStatusError as exc:
-                        if exc.response.status_code in (429, 503) and attempt < 2:
-                            await asyncio.sleep(5.0 * (attempt + 1))
+                        if exc.response.status_code in (429, 503) and attempt < 4:
+                            retry_after = exc.response.headers.get("Retry-After")
+                            delay = float(retry_after) if retry_after and retry_after.isdigit() else 15.0 * (attempt + 1)
+                            await asyncio.sleep(delay)
                             continue
                         print(f"  Batch {idx + 1} failed: HTTP {exc.response.status_code}")
                         return []
