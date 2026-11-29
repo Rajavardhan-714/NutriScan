@@ -7,6 +7,7 @@ import { ResultsView } from './components/ResultsView';
 import { ProfileDrawer, areProfilesEqual } from './components/ProfileDrawer';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { AuthSheet } from './components/AuthSheet';
+import { SiteFooter } from './components/SiteFooter';
 import { useAuth } from './providers/AuthProvider';
 import { useScanStream } from './useScanStream';
 import { DietaryProfile } from './types';
@@ -281,6 +282,8 @@ export default function Home() {
 
       {/* Apple HIG Auth Sheet */}
       <AuthSheet hasPendingFile={hasPendingFile} />
+
+      <SiteFooter />
     </div>
   );
 }
