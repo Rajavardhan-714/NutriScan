@@ -84,7 +84,9 @@ async def classify_batch(
     return parsed
 
 
-def _save_batch_to_supabase(sb: Any, items: List[Dict[str, Any]]) -> None:
+def _save_batch_to_supabase(
+    sb: Any, items: List[Dict[str, Any]], name_by_id: Dict[str, str]
+) -> None:
     """Persist a list of classified/null items to Supabase."""
     simple_by_tier: Dict[str, List[str]] = defaultdict(list)
     flagged_rows: List[Dict[str, Any]] = []
@@ -105,10 +107,13 @@ def _save_batch_to_supabase(sb: Any, items: List[Dict[str, Any]]) -> None:
             sb.table("ingredients").update({"tier": tier_name}).in_("id", ids[i : i + 200]).execute()
 
     for i in range(0, len(flagged_rows), 200):
-        chunk = flagged_rows[i : i + 200]
+        chunk = [item for item in flagged_rows[i : i + 200] if item.get("id") in name_by_id]
+        if not chunk:
+            continue
         upsert_payload = [
             {
                 "id": item["id"],
+                "canonical_name": name_by_id[item["id"]],
                 "tier": item["tier"],
                 "sugar_related": bool(item.get("sugar_related")),
                 "animal_derived": bool(item.get("animal_derived")),
@@ -167,6 +172,7 @@ async def run(args: argparse.Namespace):
     if not rows:
         return
 
+    name_by_id = {row["id"]: row["canonical_name"] for row in rows}
     batch_size = 40
     batches = [rows[i : i + batch_size] for i in range(0, len(rows), batch_size)]
     sem = asyncio.Semaphore(1)
@@ -181,7 +187,7 @@ async def run(args: argparse.Namespace):
                     try:
                         res = await classify_batch(http_client, gemini_key, b)
                         if args.commit and res:
-                            _save_batch_to_supabase(sb, res)
+                            _save_batch_to_supabase(sb, res, name_by_id)
                             saved_count += len(res)
                         if (idx + 1) % 5 == 0 or idx + 1 == len(batches):
                             print(f"  Batch {idx + 1}/{len(batches)} done (saved: {saved_count})")
