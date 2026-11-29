@@ -84,6 +84,47 @@ async def classify_batch(
     return parsed
 
 
+def _save_batch_to_supabase(sb: Any, items: List[Dict[str, Any]]) -> None:
+    """Persist a list of classified/null items to Supabase."""
+    simple_by_tier: Dict[str, List[str]] = defaultdict(list)
+    flagged_rows: List[Dict[str, Any]] = []
+    null_ids: List[str] = []
+
+    for item in items:
+        tier = item.get("tier")
+        if tier in VALID_TIERS:
+            if item.get("sugar_related") or item.get("animal_derived") or item.get("allergen_tag"):
+                flagged_rows.append(item)
+            else:
+                simple_by_tier[tier].append(item["id"])
+        elif tier is None:
+            null_ids.append(item["id"])
+
+    for tier_name, ids in simple_by_tier.items():
+        for i in range(0, len(ids), 200):
+            sb.table("ingredients").update({"tier": tier_name}).in_("id", ids[i : i + 200]).execute()
+
+    for i in range(0, len(flagged_rows), 200):
+        chunk = flagged_rows[i : i + 200]
+        upsert_payload = [
+            {
+                "id": item["id"],
+                "tier": item["tier"],
+                "sugar_related": bool(item.get("sugar_related")),
+                "animal_derived": bool(item.get("animal_derived")),
+                "allergen_tag": item.get("allergen_tag"),
+            }
+            for item in chunk
+        ]
+        sb.table("ingredients").upsert(upsert_payload, on_conflict="id").execute()
+
+    if null_ids:
+        for i in range(0, len(null_ids), 200):
+            sb.table("ingredients").update({"tier": "Not in database"}).in_(
+                "id", null_ids[i : i + 200]
+            ).execute()
+
+
 async def run(args: argparse.Namespace):
     load_env()
     supabase_url = os.environ.get("SUPABASE_URL")
@@ -129,18 +170,21 @@ async def run(args: argparse.Namespace):
     batch_size = 40
     batches = [rows[i : i + batch_size] for i in range(0, len(rows), batch_size)]
     sem = asyncio.Semaphore(1)
-    all_classified: List[Dict[str, Any]] = []
-    all_classified_raw: List[Dict[str, Any]] = []  # includes null-tier noise rows
     tier_counts: Counter = Counter()
+    saved_count = 0
 
     async with httpx.AsyncClient(timeout=60.0) as http_client:
         async def _worker(idx: int, b: List[Dict[str, Any]]):
+            nonlocal saved_count
             async with sem:
                 for attempt in range(5):
                     try:
                         res = await classify_batch(http_client, gemini_key, b)
+                        if args.commit and res:
+                            _save_batch_to_supabase(sb, res)
+                            saved_count += len(res)
                         if (idx + 1) % 5 == 0 or idx + 1 == len(batches):
-                            print(f"  Batch {idx + 1}/{len(batches)} done")
+                            print(f"  Batch {idx + 1}/{len(batches)} done (saved: {saved_count})")
                         await asyncio.sleep(5.0)
                         return res
                     except httpx.HTTPStatusError as exc:
@@ -151,6 +195,12 @@ async def run(args: argparse.Namespace):
                             continue
                         print(f"  Batch {idx + 1} failed: HTTP {exc.response.status_code}")
                         return []
+                    except httpx.TransportError as exc:
+                        if attempt < 4:
+                            await asyncio.sleep(10.0 * (attempt + 1))
+                            continue
+                        print(f"  Batch {idx + 1} failed: {type(exc).__name__}: {exc}")
+                        return []
                     except Exception as exc:
                         print(f"  Batch {idx + 1} failed: {type(exc).__name__}: {exc}")
                         return []
@@ -160,9 +210,7 @@ async def run(args: argparse.Namespace):
         for res in results:
             for item in res:
                 tier = item.get("tier")
-                all_classified_raw.append(item)
                 if tier in VALID_TIERS:
-                    all_classified.append(item)
                     tier_counts[tier] += 1
                 else:
                     tier_counts["(skipped / null)"] += 1
@@ -175,50 +223,7 @@ async def run(args: argparse.Namespace):
         print("\n[DRY-RUN] No changes written. Re-run with --commit to save to Supabase.")
         return
 
-    print(f"\nSaving {len(all_classified)} classifications to Supabase...")
-    # Group simple tier-only updates by tier for speed; update rows with flags individually
-    simple_by_tier: Dict[str, List[str]] = defaultdict(list)
-    flagged_rows: List[Dict[str, Any]] = []
-
-    for item in all_classified:
-        if item.get("sugar_related") or item.get("animal_derived") or item.get("allergen_tag"):
-            flagged_rows.append(item)
-        else:
-            simple_by_tier[item["tier"]].append(item["id"])
-
-    for tier_name, ids in simple_by_tier.items():
-        for i in range(0, len(ids), 200):
-            sb.table("ingredients").update({"tier": tier_name}).in_("id", ids[i : i + 200]).execute()
-
-    # Flagged rows: batch-upsert 200 at a time (much faster than 1-by-1 updates)
-    for i in range(0, len(flagged_rows), 200):
-        chunk = flagged_rows[i : i + 200]
-        upsert_payload = [
-            {
-                "id": item["id"],
-                "tier": item["tier"],
-                "sugar_related": bool(item.get("sugar_related")),
-                "animal_derived": bool(item.get("animal_derived")),
-                "allergen_tag": item.get("allergen_tag"),
-            }
-            for item in chunk
-        ]
-        sb.table("ingredients").upsert(upsert_payload, on_conflict="id").execute()
-        saved_so_far = min(i + 200, len(flagged_rows))
-        print(f"  Saved flagged {saved_so_far}/{len(flagged_rows)}")
-
-    # Drain noise rows: Gemini returned null for these (garbage / truncated strings).
-    # Set tier="Not in database" (penalty 0, same as UNCURATED) so they exit the
-    # tier-IS-NULL queue and are never re-fetched.
-    null_ids = [item["id"] for item in all_classified_raw if item.get("tier") is None]
-    if null_ids:
-        for i in range(0, len(null_ids), 200):
-            sb.table("ingredients").update({"tier": "Not in database"}).in_(
-                "id", null_ids[i : i + 200]
-            ).execute()
-        print(f"  Drained {len(null_ids)} noise rows → 'Not in database'")
-
-    print("✓ Gemini batch curation saved to Supabase!")
+    print(f"\n✓ Gemini batch curation saved {saved_count} rows to Supabase!")
 
 
 def main():
