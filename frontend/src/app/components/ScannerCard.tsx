@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PipelineStage } from '../types';
 import { Alert } from './ui/Alert';
 
@@ -31,8 +31,103 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [fileValidationError, setFileValidationError] = useState<string | null>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraStarting, setCameraStarting] = useState(false);
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraOpen(false);
+    setCameraStarting(false);
+  };
+
+  useEffect(() => {
+    if (cameraOpen && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+    }
+  }, [cameraOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
+  const openCamera = async () => {
+    setFileValidationError(null);
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      cameraInputRef.current?.click();
+      return;
+    }
+
+    setCameraStarting(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 },
+        },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+    } catch {
+      setFileValidationError(
+        'Camera access was denied or no camera was found. You can still upload an image.'
+      );
+    } finally {
+      setCameraStarting(false);
+    }
+  };
+
+  const capturePhoto = () => {
+    const video = videoRef.current;
+    if (!video || video.videoWidth === 0 || video.videoHeight === 0) {
+      setFileValidationError('Camera is still warming up. Please try again.');
+      return;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      stopCamera();
+      setFileValidationError('Could not capture photo from camera.');
+      return;
+    }
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    stopCamera();
+
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          setFileValidationError('Could not encode captured photo.');
+          return;
+        }
+        const file = new File([blob], 'ingredient-label.jpg', { type: 'image/jpeg' });
+        onFileSelected?.(file);
+        validateAndProcess(file);
+      },
+      'image/jpeg',
+      0.92
+    );
+  };
 
   const validateAndProcess = (file: File) => {
     setFileValidationError(null);
@@ -55,6 +150,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
       const file = e.target.files[0];
       onFileSelected?.(file);
       validateAndProcess(file);
+      e.target.value = '';
     }
   };
 
@@ -211,34 +307,51 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
 
       <section aria-label="Label scanner" className="lg:col-span-7">
         <article className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 md:p-7 flex flex-col gap-6">
-          {/* Dropzone with Registration Corner Brackets */}
-          <div
-            onDragEnter={handleDrag}
-            onDragLeave={handleDrag}
-            onDragOver={handleDrag}
-            onDrop={handleDrop}
-            className={`relative min-h-[240px] md:min-h-[320px] transition-colors flex flex-col items-center justify-center p-6 text-center ${
-              dragActive ? 'bg-cream/60' : ''
-            }`}
-          >
-            {/* 4 Corner Registration Brackets */}
-            <span aria-hidden="true" className="absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 border-deep-teal rounded-tl-[6px]" />
-            <span aria-hidden="true" className="absolute top-4 right-4 w-6 h-6 border-t-2 border-r-2 border-deep-teal rounded-tr-[6px]" />
-            <span aria-hidden="true" className="absolute bottom-4 left-4 w-6 h-6 border-b-2 border-l-2 border-deep-teal rounded-bl-[6px]" />
-            <span aria-hidden="true" className="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-deep-teal rounded-br-[6px]" />
-
-            <div className="flex flex-col items-center gap-3 max-w-[30ch]">
-              <div className="w-12 h-12 rounded-inner bg-sand border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal">
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
-                  <circle cx="12" cy="13" r="3.5" />
-                </svg>
-              </div>
-              <p className="font-display text-[17px] font-semibold text-deep-teal">
-                Drop a label photo here
-              </p>
+          {cameraOpen ? (
+            <div className="relative min-h-[260px] md:min-h-[340px] rounded-inner overflow-hidden bg-deep-teal flex items-center justify-center">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="w-full h-full max-h-[420px] object-cover"
+              />
+              {/* 4 Corner Registration Brackets */}
+              <span aria-hidden="true" className="pointer-events-none absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 border-cream rounded-tl-[6px]" />
+              <span aria-hidden="true" className="pointer-events-none absolute top-4 right-4 w-6 h-6 border-t-2 border-r-2 border-cream rounded-tr-[6px]" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-4 left-4 w-6 h-6 border-b-2 border-l-2 border-cream rounded-bl-[6px]" />
+              <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-cream rounded-br-[6px]" />
             </div>
-          </div>
+          ) : (
+            /* Dropzone with Registration Corner Brackets */
+            <div
+              onDragEnter={handleDrag}
+              onDragLeave={handleDrag}
+              onDragOver={handleDrag}
+              onDrop={handleDrop}
+              className={`relative min-h-[240px] md:min-h-[320px] transition-colors flex flex-col items-center justify-center p-6 text-center ${
+                dragActive ? 'bg-cream/60' : ''
+              }`}
+            >
+              {/* 4 Corner Registration Brackets */}
+              <span aria-hidden="true" className="absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 border-deep-teal rounded-tl-[6px]" />
+              <span aria-hidden="true" className="absolute top-4 right-4 w-6 h-6 border-t-2 border-r-2 border-deep-teal rounded-tr-[6px]" />
+              <span aria-hidden="true" className="absolute bottom-4 left-4 w-6 h-6 border-b-2 border-l-2 border-deep-teal rounded-bl-[6px]" />
+              <span aria-hidden="true" className="absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-deep-teal rounded-br-[6px]" />
+
+              <div className="flex flex-col items-center gap-3 max-w-[30ch]">
+                <div className="w-12 h-12 rounded-inner bg-sand border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
+                    <circle cx="12" cy="13" r="3.5" />
+                  </svg>
+                </div>
+                <p className="font-display text-[17px] font-semibold text-deep-teal">
+                  Drop a label photo here
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Session-Expired Retry Action (Screens 20, 21) */}
           {hasPendingRetry && (
@@ -282,46 +395,69 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
             </Alert>
           )}
 
-          {/* Action Buttons: Take Photo & Upload Image (plus Retry scan when pending) */}
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            {hasPendingRetry && (
+          {/* Action Buttons: Take Photo & Upload Image (or Capture & Cancel when camera is open) */}
+          {cameraOpen ? (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <button
                 type="button"
-                onClick={onRetryScan}
+                onClick={capturePhoto}
                 className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[16px] md:text-[19px] leading-6 font-semibold inline-flex items-center justify-center gap-2.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer shadow-sm"
               >
-                <span>Retry scan</span>
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+                <span>Capture Photo</span>
               </button>
-            )}
 
-            <button
-              type="button"
-              onClick={() => {
-                cameraInputRef.current?.click();
-              }}
-              className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[16px] md:text-[19px] leading-6 font-semibold inline-flex items-center justify-center gap-2.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer shadow-sm"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
-                <circle cx="12" cy="13" r="3.5" />
-              </svg>
-              <span>Take Photo</span>
-            </button>
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] md:text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer"
+              >
+                <span>Cancel</span>
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+              {hasPendingRetry && (
+                <button
+                  type="button"
+                  onClick={onRetryScan}
+                  className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[16px] md:text-[19px] leading-6 font-semibold inline-flex items-center justify-center gap-2.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer shadow-sm"
+                >
+                  <span>Retry scan</span>
+                </button>
+              )}
 
-            <button
-              type="button"
-              onClick={() => {
-                fileInputRef.current?.click();
-              }}
-              className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] md:text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer"
-            >
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M12 16V4m0 0-4 4m4-4 4 4" />
-                <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-              </svg>
-              <span>Upload Image</span>
-            </button>
-          </div>
+              <button
+                type="button"
+                disabled={cameraStarting}
+                onClick={openCamera}
+                className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[16px] md:text-[19px] leading-6 font-semibold inline-flex items-center justify-center gap-2.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer shadow-sm disabled:opacity-60"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
+                  <circle cx="12" cy="13" r="3.5" />
+                </svg>
+                <span>{cameraStarting ? 'Opening camera...' : 'Take Photo'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  fileInputRef.current?.click();
+                }}
+                className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] md:text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer"
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 16V4m0 0-4 4m4-4 4 4" />
+                  <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+                </svg>
+                <span>Upload Image</span>
+              </button>
+            </div>
+          )}
         </article>
       </section>
 
