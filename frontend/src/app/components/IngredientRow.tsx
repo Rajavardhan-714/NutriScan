@@ -300,32 +300,13 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[rgba(11,59,60,0.08)]">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={isMutating}
-                onClick={onStartEdit}
-                className="apple-button min-h-[44px] px-3.5 md:px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[13px] font-semibold text-deep-teal hover:bg-sand cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
-              >
-                Edit name
-              </button>
-              <button
-                type="button"
-                disabled={!canRemove || isMutating}
-                onClick={onRemove}
-                className="apple-button min-h-[44px] px-2 md:px-3 rounded-full font-label text-[13px] font-semibold text-deep-teal underline underline-offset-4 hover:text-tangerine cursor-pointer disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine"
-              >
-                Remove
-              </button>
-            </div>
-
-            {showRuleChip && (
+          {showRuleChip && (
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[rgba(11,59,60,0.08)]">
               <span className="inline-flex items-center px-2.5 md:px-3 py-1 rounded-full bg-cream border border-[rgba(11,59,60,0.08)] font-label text-[12px] font-semibold text-deep-teal tabular-nums">
                 Rule: {tierLabel} = {basePenalty}
               </span>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       )}
     </li>
