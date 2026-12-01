@@ -8,8 +8,11 @@ const inter = Inter({
   subsets: ["latin"],
 });
 
+const rawSiteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://nutriscan.app").trim();
+const normalizedSiteUrl = /^https?:\/\//i.test(rawSiteUrl) ? rawSiteUrl : `https://${rawSiteUrl}`;
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://nutriscan.app"),
+  metadataBase: new URL(normalizedSiteUrl),
   title: "NutriScan — Privacy-First Food Label Safety Scanner",
   description: "Instant, transparent food label safety scoring. Your photo is not stored.",
   icons: {
