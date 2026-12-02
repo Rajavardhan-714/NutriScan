@@ -442,9 +442,12 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setShowDiscardDialog(false);
-      setSaveError(null);
-      fetchProfile();
+      const id = requestAnimationFrame(() => {
+        setShowDiscardDialog(false);
+        setSaveError(null);
+        void fetchProfile();
+      });
+      return () => cancelAnimationFrame(id);
     }
   }, [isOpen, fetchProfile]);
 

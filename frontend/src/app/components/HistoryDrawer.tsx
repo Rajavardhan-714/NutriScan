@@ -324,17 +324,18 @@ export function HistoryDrawer({
 
   // Fetch fresh history when drawer opens (including after a failed background flush)
   useEffect(() => {
-    if (isOpen) {
+    const id = requestAnimationFrame(() => {
       setSwipedScanId(null);
       setConfirmTarget(null);
+    });
+    if (isOpen) {
       if (needsRefetchRef.current || true) {
         fetchHistory();
       }
     } else {
-      setSwipedScanId(null);
-      setConfirmTarget(null);
       flushPendingDelete();
     }
+    return () => cancelAnimationFrame(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 

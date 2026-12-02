@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { Alert } from '../../components/ui/Alert';
-import { SectionProps, SAMPLE_ITEMS, SAMPLE_RESULT, SAMPLE_EXPLANATIONS, NOOP_ASYNC, NOOP } from '../fixtures';
+import { SectionProps } from '../fixtures';
 
 export function ScannerAuthSections({ show }: SectionProps) {
   return (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { ParsedItem, PipelineStage, ScanResult } from './types';
 import { API_BASE_URL as API_BASE } from './config';
 import { apiFetch } from '@/lib/apiFetch';
@@ -12,7 +12,9 @@ export interface UseScanStreamOptions {
 
 export function useScanStream(options?: UseScanStreamOptions) {
   const optionsRef = useRef(options);
-  optionsRef.current = options;
+  useEffect(() => {
+    optionsRef.current = options;
+  });
 
   const [stage, setStage] = useState<PipelineStage>('idle');
   const [scanId, setScanId] = useState<string | null>(null);

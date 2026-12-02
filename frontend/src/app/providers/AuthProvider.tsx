@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import React, { createContext, useContext, useEffect, useState, useMemo, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase';
 
@@ -87,7 +87,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [supabase]);
 
-  const signIn = async (email: string, password: string) => {
+  const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
       return { error, code: (error as { code?: string }).code };
@@ -96,9 +96,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAuthSheetOpenState(false);
     setAuthReason(null);
     return { error: null };
-  };
+  }, [supabase]);
 
-  const signUp = async (email: string, password: string) => {
+  const signUp = useCallback(async (email: string, password: string) => {
     const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) {
       return { error, code: (error as { code?: string }).code };
@@ -118,9 +118,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAuthSheetOpenState(false);
     setAuthReason(null);
     return { error: null };
-  };
+  }, [supabase]);
 
-  const resendEmailConfirmation = async (email: string) => {
+  const resendEmailConfirmation = useCallback(async (email: string) => {
     const { error } = await supabase.auth.resend({
       type: 'signup',
       email,
@@ -129,22 +129,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { error };
     }
     return { error: null };
-  };
+  }, [supabase]);
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     await supabase.auth.signOut();
     setSession(null);
     setUser(null);
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('auth:signed-out'));
     }
-  };
+  }, [supabase]);
 
-  const getToken = async (): Promise<string | null> => {
+  const getToken = useCallback(async (): Promise<string | null> => {
     if (session?.access_token) return session.access_token;
     const { data } = await supabase.auth.getSession();
     return data.session?.access_token ?? null;
-  };
+  }, [session, supabase]);
 
   const value = useMemo(
     () => ({
@@ -161,7 +161,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       resendEmailConfirmation,
       signInSuccessCount,
     }),
-    [user, session, isLoading, authSheetOpen, authReason, signInSuccessCount]
+    [user, session, isLoading, authSheetOpen, authReason, signIn, signUp, signOut, getToken, resendEmailConfirmation, signInSuccessCount]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -57,7 +57,10 @@ export function HistoryRow({
   const didSwipeRef = useRef(false);
 
   useEffect(() => {
-    setTimeLabel(formatHistoryTime(item.created_at));
+    const id = requestAnimationFrame(() => {
+      setTimeLabel(formatHistoryTime(item.created_at));
+    });
+    return () => cancelAnimationFrame(id);
   }, [item.created_at]);
   const ingredientLabel =
     item.ingredient_count === 1 ? '1 ingredient' : `${item.ingredient_count} ingredients`;

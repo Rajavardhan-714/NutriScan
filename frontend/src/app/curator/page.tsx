@@ -35,8 +35,11 @@ export default function CuratorPortal() {
   useEffect(() => {
     const saved = sessionStorage.getItem('nutriscan_curator_key');
     if (saved) {
-      setAdminKey(saved);
-      setIsAuthenticated(true);
+      const id = requestAnimationFrame(() => {
+        setAdminKey(saved);
+        setIsAuthenticated(true);
+      });
+      return () => cancelAnimationFrame(id);
     }
   }, []);
 
@@ -71,7 +74,10 @@ export default function CuratorPortal() {
 
   useEffect(() => {
     if (isAuthenticated && adminKey) {
-      fetchQueue(adminKey);
+      const id = requestAnimationFrame(() => {
+        void fetchQueue(adminKey);
+      });
+      return () => cancelAnimationFrame(id);
     }
   }, [isAuthenticated, adminKey, fetchQueue]);
 

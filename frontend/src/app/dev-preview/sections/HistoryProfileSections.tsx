@@ -5,7 +5,7 @@ import { HistoryDrawerContent } from '../../components/HistoryDrawer';
 import { HistoryScanItem } from '../../components/HistoryRow';
 import { ProfileDrawerContent, ProfileDrawerFooter, DEFAULT_PROFILE } from '../../components/ProfileDrawer';
 import { DietaryProfile } from '../../types';
-import { SectionProps, SAMPLE_ITEMS, SAMPLE_RESULT, SAMPLE_EXPLANATIONS, NOOP_ASYNC, NOOP } from '../fixtures';
+import { SectionProps, NOOP } from '../fixtures';
 
 export function HistoryProfileSections({ show }: SectionProps) {
   return (

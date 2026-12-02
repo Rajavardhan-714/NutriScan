@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { User } from '@supabase/supabase-js';
 
 export interface HeaderProps {
@@ -40,7 +41,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header ref={headerRef} className="bg-cream border-b border-[rgba(11,59,60,0.08)] sticky top-0 z-30">
       <div className="max-w-[1120px] mx-auto px-4 md:px-8 h-[72px] flex items-center justify-between gap-3">
         {/* Brand Logo */}
-        <a
+        <Link
           href="/"
           className="inline-flex items-center gap-2.5 min-h-[44px] rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine shrink-0"
         >
@@ -60,7 +61,7 @@ export const Header: React.FC<HeaderProps> = ({
           <span className="font-display text-[20px] font-bold tracking-[-0.035em] text-deep-teal">
             NutriScan
           </span>
-        </a>
+        </Link>
 
         {/* Right Nav Actions */}
         <div className="flex items-center gap-1.5 md:gap-2 min-w-0">

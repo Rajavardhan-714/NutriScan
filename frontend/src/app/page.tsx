@@ -70,15 +70,18 @@ export default function Home() {
     if (scanResult) {
       pendingFileRef.current = null;
       scanHad401Ref.current = false;
-      setHasPendingRetry(false);
-      setHasPendingFile(false);
-      if (scanId && capturedInitialForScanRef.current !== scanId) {
-        capturedInitialForScanRef.current = scanId;
-        setInitialIngredients(scanResult.items.map((item) => item.raw_name));
-      }
+      const id = requestAnimationFrame(() => {
+        setHasPendingRetry(false);
+        setHasPendingFile(false);
+        if (scanId && capturedInitialForScanRef.current !== scanId) {
+          capturedInitialForScanRef.current = scanId;
+          setInitialIngredients(scanResult.items.map((item) => item.raw_name));
+        }
+      });
       if (isLiveScan && !scanTimeProfileRef.current && savedProfileRef.current) {
         scanTimeProfileRef.current = savedProfileRef.current;
       }
+      return () => cancelAnimationFrame(id);
     }
   }, [scanResult, scanId, isLiveScan]);
 

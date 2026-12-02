@@ -60,20 +60,17 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
   isExpanded,
   isEditing,
   isRechecking,
-  canRemove,
   isMutating,
   onToggleExpand,
-  onStartEdit,
   onCancelEdit,
   onSaveEdit,
-  onRemove,
 }) => {
   const [draftName, setDraftName] = useState(item.raw_name);
 
   useEffect(() => {
-    if (isEditing) {
-      setDraftName(item.raw_name);
-    }
+    if (!isEditing) return;
+    const id = requestAnimationFrame(() => setDraftName(item.raw_name));
+    return () => cancelAnimationFrame(id);
   }, [isEditing, item.raw_name]);
 
   const effectiveTier: SeverityTier = item.tier_applied ?? item.tier;

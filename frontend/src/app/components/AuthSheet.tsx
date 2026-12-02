@@ -43,15 +43,20 @@ export const AuthSheet: React.FC<AuthSheetProps> = ({ hasPendingFile = false }) 
 
   useEffect(() => {
     if (authSheetOpen) {
-      setErrorMessage(null);
-      setErrorCode(null);
-      setConfirmationNotice(false);
-      setResentSuccess(false);
+      const resetTimer = setTimeout(() => {
+        setErrorMessage(null);
+        setErrorCode(null);
+        setConfirmationNotice(false);
+        setResentSuccess(false);
+      }, 0);
 
       const timer = setTimeout(() => {
         emailInputRef.current?.focus();
       }, 80);
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(resetTimer);
+        clearTimeout(timer);
+      };
     }
   }, [authSheetOpen]);
 

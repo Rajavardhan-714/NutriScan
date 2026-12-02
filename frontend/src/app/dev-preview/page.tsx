@@ -47,7 +47,7 @@ function PreviewContent() {
             <a
               key={s.id}
               href={s.id === 'all' ? '/dev-preview' : `/dev-preview#${s.id}`}
-              onClick={(e) => {
+              onClick={() => {
                 if (selectedState !== 'all' && s.id !== 'all') {
                   setSelectedState(s.id);
                 } else if (s.id === 'all') {
