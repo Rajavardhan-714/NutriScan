@@ -464,12 +464,14 @@ def test_reopened_consistent_scan_under_v2_returns_v2_and_range(monkeypatch):
 @pytest.mark.anyio
 async def test_patch_and_undo_return_consistent_v2_range(monkeypatch):
     from httpx import ASGITransport, AsyncClient
+    from unittest.mock import AsyncMock
     from backend.app.main import app
     from backend.app.api.scans import scan_store, gemini_client
     from backend.app.domain.models import ScanResult
 
     monkeypatch.setenv("SCORING_VERSION", "v2")
     monkeypatch.setattr(gemini_client, "api_key", "test-key")
+    monkeypatch.setattr(gemini_client, "explain_ingredient", AsyncMock(return_value="Mock explanation."))
 
     scan = scan_store.create_scan(b"fake", "image/jpeg")
     scan.status = "completed"

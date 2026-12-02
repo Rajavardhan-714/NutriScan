@@ -19,6 +19,7 @@ def mock_gemini():
         ]
     })
     client.explain_ingredient = AsyncMock(return_value="Soy-derived emulsifier.")
+    client.explain_product = AsyncMock(return_value="Mock product summary.")
     return client
 
 
