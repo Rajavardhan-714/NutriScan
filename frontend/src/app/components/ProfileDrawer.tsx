@@ -34,12 +34,36 @@ export const DEFAULT_PROFILE: DietaryProfile = {
   is_vegan: false,
 };
 
+// Maps every accepted spelling (backend canonical tags, Open Food Facts tags,
+// and legacy values) onto the chip ids rendered in this drawer. Keep in sync
+// with backend/app/domain/allergens.py.
+const ALLERGEN_CHIP_ALIASES: Record<string, string> = {
+  egg: 'eggs',
+  eggs: 'eggs',
+  'tree nut': 'tree nuts',
+  'tree nuts': 'tree nuts',
+  nuts: 'tree nuts',
+  shellfish: 'crustaceans',
+  crustacean: 'crustaceans',
+  crustaceans: 'crustaceans',
+  'crustacean shellfish': 'crustaceans',
+  peanut: 'peanuts',
+  peanuts: 'peanuts',
+  groundnut: 'peanuts',
+  groundnuts: 'peanuts',
+  soy: 'soybeans',
+  soya: 'soybeans',
+  soybean: 'soybeans',
+  soybeans: 'soybeans',
+  dairy: 'milk',
+  gluten: 'wheat',
+  'sesame seed': 'sesame',
+  'sesame seeds': 'sesame',
+};
+
 export function normalizeAllergyToChipId(raw: string): string {
   const cleaned = raw.trim().toLowerCase();
-  if (cleaned === 'crustacean shellfish') return 'crustaceans';
-  if (cleaned === 'peanut') return 'peanuts';
-  if (cleaned === 'soy') return 'soybeans';
-  return cleaned;
+  return ALLERGEN_CHIP_ALIASES[cleaned] ?? cleaned;
 }
 
 export function isAllergyChipSelected(allergies: string[], chipId: string): boolean {
@@ -177,7 +201,7 @@ export function ProfileDrawerContent({
             />
           </div>
           <p className="font-body text-[13px] leading-5 text-muted-teal px-1">
-            Animal-derived items add 15 and a Not vegan flag.
+            Animal-derived items receive a Not vegan flag without changing the score.
           </p>
         </div>
       </section>

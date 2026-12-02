@@ -195,10 +195,15 @@ export default function HowItWorksPage() {
             Formula: <code className="font-mono">score = clamp(100 - sum(penalties), 0, 100)</code>
           </p>
           <p className="font-body text-[14px] leading-[1.6] text-muted-teal">
-            <strong className="text-deep-teal">Allergen cap:</strong> When an ingredient matches
+            <strong className="text-deep-teal">Score range:</strong> When unreviewed or unknown
+            items are present, NutriScan also computes a worst-case lower bound assuming each
+            unreviewed or unknown item could be High (20 penalty points).
+          </p>
+          <p className="font-body text-[14px] leading-[1.6] text-muted-teal">
+            <strong className="text-deep-teal">Allergen alert:</strong> When an ingredient matches
             any of your selected FDA Major 9 allergy tags (Milk, Eggs, Fish, Crustaceans, Tree Nuts,
-            Peanuts, Wheat, Soybeans, Sesame), the score is capped at 40 — only when it would
-            otherwise be higher than 40.
+            Peanuts, Wheat, Soybeans, Sesame), the scan flags &ldquo;Not for your profile&rdquo;
+            without capping the numeric score.
           </p>
           <p className="font-body text-[14px] leading-[1.6] text-muted-teal">
             <strong className="text-deep-teal">Diabetic mode:</strong> Sugar-related ingredients
@@ -207,7 +212,7 @@ export default function HowItWorksPage() {
           </p>
           <p className="font-body text-[14px] leading-[1.6] text-muted-teal">
             <strong className="text-deep-teal">Vegan mode:</strong> Each animal-derived ingredient
-            adds 15 penalty points and receives a Not vegan flag.
+            receives a Not vegan flag without changing the numeric score.
           </p>
           <p className="font-body text-[14px] leading-[1.6] text-muted-teal">
             <strong className="text-deep-teal">Incomplete analysis:</strong> If 30% or more of all
