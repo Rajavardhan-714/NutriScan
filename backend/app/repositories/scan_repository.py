@@ -2,7 +2,8 @@ from datetime import datetime, timezone
 import logging
 import os
 from typing import Dict, List, Optional, Set
-from backend.app.domain.models import ParsedItem, ScanResult, SeverityTier
+from backend.app.domain.models import ParsedItem, ScanResult, SeverityTier, TIER_PENALTIES
+from backend.app.domain.scoring import UNKNOWN_WORST_CASE_TIER, get_scoring_version
 from backend.app.services.scan_store import ScanRecord
 
 logger = logging.getLogger(__name__)
@@ -208,15 +209,43 @@ class SupabaseScanRepository:
 
                     scan_result = None
                     if row.get("score") is not None or items:
+                        stored_score = int(row.get("score") or 0)
                         penalty_total = sum(i.penalty for i in items)
                         base_score = max(0, min(100, 100 - penalty_total))
-                        cap_applied = bool(allergen_alerts and base_score > 40)
+                        unknown_count = sum(
+                            1
+                            for i in items
+                            if i.tier in (SeverityTier.UNKNOWN, SeverityTier.UNCURATED)
+                            and "Precautionary / Traces" not in i.flags
+                        )
+
+                        # Reopened-scan rule: never recompute stored_score.
+                        # If stored_score is inconsistent with clamp(100 - penalty_total, 0..100)
+                        # (e.g. a v1 allergen-capped scan), keep scoring_version="v1" and no range.
+                        active_version = get_scoring_version()
+                        if active_version == "v2" and stored_score == base_score:
+                            res_version = "v2"
+                            cap_applied = False
+                            score_max: Optional[int] = stored_score
+                            worst_case = penalty_total + (
+                                unknown_count * TIER_PENALTIES[UNKNOWN_WORST_CASE_TIER]
+                            )
+                            score_min: Optional[int] = max(0, min(100, 100 - worst_case))
+                        else:
+                            res_version = "v1"
+                            cap_applied = bool(allergen_alerts and base_score > 40)
+                            score_min = None
+                            score_max = None
+
                         scan_result = ScanResult(
-                            score=int(row.get("score") or 0),
+                            score=stored_score,
                             penalty_total=penalty_total,
                             cap_applied=cap_applied,
                             items=items,
                             allergen_alerts=sorted(list(allergen_alerts)),
+                            scoring_version=res_version,
+                            score_min=score_min,
+                            score_max=score_max,
                         )
 
                     try:

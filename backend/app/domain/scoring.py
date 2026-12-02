@@ -1,3 +1,5 @@
+import logging
+import os
 from typing import List, Optional
 from backend.app.domain.models import (
     DietaryProfile,
@@ -7,6 +9,20 @@ from backend.app.domain.models import (
     TIER_PENALTIES,
 )
 from backend.app.domain.knowledge_base import KnowledgeBase
+
+logger = logging.getLogger(__name__)
+
+# Worst-case assumption used in scoring v2 for unknown/unreviewed ingredients.
+UNKNOWN_WORST_CASE_TIER = SeverityTier.HIGH
+
+
+def get_scoring_version() -> str:
+    """Read SCORING_VERSION at call time ('v1' default, 'v2' opt-in)."""
+    raw = os.environ.get("SCORING_VERSION", "v1").strip().lower()
+    if raw in ("v1", "v2"):
+        return raw
+    logger.warning("Invalid SCORING_VERSION=%r; falling back to 'v1'.", raw)
+    return "v1"
 
 
 class ScoringEngine:
@@ -23,6 +39,9 @@ class ScoringEngine:
 
         if profile is None:
             profile = DietaryProfile()
+
+        version = get_scoring_version()
+        is_v2 = version == "v2"
 
         total_penalties = 0
         allergen_alerts = set()
@@ -54,9 +73,11 @@ class ScoringEngine:
             item.tier_applied = applied_tier
             item_penalty = TIER_PENALTIES.get(applied_tier, 0)
 
-            # 2. Vegan adjustment: Animal-derived ingredients get +15 penalty and "Not vegan" flag
+            # 2. Vegan adjustment: Animal-derived items get "Not vegan" flag;
+            #    v1 also adds +15 penalty, v2 leaves the score unaffected.
             if profile.is_vegan and item.animal_derived:
-                item_penalty += 15
+                if not is_v2:
+                    item_penalty += 15
                 if "Not vegan" not in item.flags:
                     item.flags.append("Not vegan")
 
@@ -76,9 +97,20 @@ class ScoringEngine:
         # Base score calculation: 100 - sum(penalties), clamped to [0, 100]
         base_score = max(0, min(100, 100 - total_penalties))
 
-        # Allergy cap: Non-inflating cap min(40, max(0, 100 - penalties))
-        cap_applied = bool(allergen_alerts and base_score > 40)
-        final_score = 40 if cap_applied else base_score
+        # Allergy cap: v1 caps at 40 when base_score > 40; v2 treats allergens as a gate only.
+        if is_v2:
+            cap_applied = False
+            final_score = base_score
+            score_max: Optional[int] = final_score
+            worst_case_penalty = total_penalties + (
+                unknown_count * TIER_PENALTIES[UNKNOWN_WORST_CASE_TIER]
+            )
+            score_min: Optional[int] = max(0, min(100, 100 - worst_case_penalty))
+        else:
+            cap_applied = bool(allergen_alerts and base_score > 40)
+            final_score = 40 if cap_applied else base_score
+            score_min = None
+            score_max = None
 
         # Incomplete analysis check: >= 30% unknown
         incomplete_analysis = False
@@ -94,4 +126,7 @@ class ScoringEngine:
             items=processed_items,
             allergen_alerts=sorted(list(allergen_alerts)),
             incomplete_analysis=incomplete_analysis,
+            scoring_version=version,
+            score_min=score_min,
+            score_max=score_max,
         )

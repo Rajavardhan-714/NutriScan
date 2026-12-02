@@ -69,3 +69,6 @@ class ScanResult(BaseModel):
     items: List[ParsedItem]
     allergen_alerts: List[str] = Field(default_factory=list)
     incomplete_analysis: bool = False
+    scoring_version: str = "v1"
+    score_min: Optional[int] = None
+    score_max: Optional[int] = None

@@ -37,6 +37,7 @@ export type PreviewState =
   | 'results_reopened_header'
   | 'results_profile_changed'
   | 'results_sticky_mobile_chip'
+  | 'results_scoring_v2'
   | 'history_default'
   | 'history_loading'
   | 'history_empty'
@@ -122,4 +123,5 @@ export const PREVIEW_STATES: { id: PreviewState; label: string; group: 'Header &
     { id: 'results_reopened_header', label: 'Screen 39/40: Reopened Header', group: 'Results (4b)' },
     { id: 'results_profile_changed', label: 'Screen 39/40: Profile Changed Banner', group: 'Results (4b)' },
     { id: 'results_sticky_mobile_chip', label: 'Screen 26: Sticky Mobile Score Chip', group: 'Results (4b)' },
+    { id: 'results_scoring_v2', label: 'Scoring v2 (Range, Allergen Gate, Not Vegan, v1 Baseline)', group: 'Results (4b)' },
   ];

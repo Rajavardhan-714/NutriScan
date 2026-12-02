@@ -396,6 +396,116 @@ export function ResultsSectionsB({ show }: SectionProps) {
             </div>
           </section>
         )}
+
+        {/* Scoring v2 Preview States (Range, Allergen Gate, Not Vegan, Unchanged v1) */}
+        {show('results_scoring_v2') && (
+          <section id="results_scoring_v2" className="flex flex-col gap-4">
+            <h2 className="font-label text-[14px] uppercase tracking-wider text-muted-teal font-bold">
+              Scoring v2 States (Range, Allergen Gate, Not Vegan, Unchanged v1)
+            </h2>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              <div className="flex flex-col gap-2">
+                <span className="font-label text-[12px] uppercase tracking-wider text-muted-teal">
+                  v2 with Range (U = 2, 30–70)
+                </span>
+                <ScorePanel
+                  result={{
+                    ...SAMPLE_RESULT,
+                    scoring_version: 'v2',
+                    score: 70,
+                    penalty_total: 30,
+                    cap_applied: false,
+                    score_min: 30,
+                    score_max: 70,
+                    allergen_alerts: [],
+                  }}
+                  onScanAnother={NOOP}
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <span className="font-label text-[12px] uppercase tracking-wider text-muted-teal">
+                  v2 Allergen Gate (Uncapped, 90)
+                </span>
+                <ScorePanel
+                  result={{
+                    ...SAMPLE_RESULT,
+                    scoring_version: 'v2',
+                    score: 90,
+                    penalty_total: 10,
+                    cap_applied: false,
+                    score_min: 90,
+                    score_max: 90,
+                    allergen_alerts: ['milk'],
+                    items: SAMPLE_ITEMS.slice(0, 2),
+                  }}
+                  onScanAnother={NOOP}
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <span className="font-label text-[12px] uppercase tracking-wider text-muted-teal">
+                  v2 Not Vegan (No Penalty, Flag Chip)
+                </span>
+                <ScorePanel
+                  result={{
+                    ...SAMPLE_RESULT,
+                    scoring_version: 'v2',
+                    score: 90,
+                    penalty_total: 10,
+                    cap_applied: false,
+                    score_min: 90,
+                    score_max: 90,
+                    allergen_alerts: [],
+                    items: [
+                      {
+                        raw_name: 'Whey',
+                        canonical_name: 'whey',
+                        tier: 'Low',
+                        tier_applied: 'Low',
+                        penalty: 2,
+                        animal_derived: true,
+                        sugar_related: false,
+                        flags: ['Not vegan'],
+                      },
+                      {
+                        raw_name: 'Sugar',
+                        canonical_name: 'sugar',
+                        tier: 'Moderate',
+                        tier_applied: 'Moderate',
+                        penalty: 8,
+                        animal_derived: false,
+                        sugar_related: true,
+                        flags: [],
+                      },
+                    ],
+                  }}
+                  onScanAnother={NOOP}
+                />
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <span className="font-label text-[12px] uppercase tracking-wider text-muted-teal">
+                  v1 Unchanged (Capped at 40)
+                </span>
+                <ScorePanel
+                  result={{
+                    ...SAMPLE_RESULT,
+                    scoring_version: 'v1',
+                    score: 40,
+                    penalty_total: 10,
+                    cap_applied: true,
+                    score_min: null,
+                    score_max: null,
+                    allergen_alerts: ['milk'],
+                    items: SAMPLE_ITEMS.slice(0, 2),
+                  }}
+                  onScanAnother={NOOP}
+                />
+              </div>
+            </div>
+          </section>
+        )}
     </>
   );
 }

@@ -310,7 +310,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   const clampedScore = Math.max(0, Math.min(100, result.score));
   const miniDashOffset = MINI_RING_CIRCUMFERENCE * (1 - clampedScore / 100);
   let stickySummaryText = '';
-  if (result.allergen_alerts.length > 0 && result.cap_applied) {
+  if (result.scoring_version !== 'v2' && result.allergen_alerts.length > 0 && result.cap_applied) {
     stickySummaryText = 'Capped at 40';
   } else if (typeof result.penalty_total === 'number' && result.penalty_total > 100 && result.score === 0) {
     stickySummaryText = `100 − ${result.penalty_total} → 0`;

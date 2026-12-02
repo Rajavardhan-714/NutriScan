@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ScanResult, SeverityTier } from '../types';
+import { Chip } from './ui/Chip';
 
 export interface ScorePanelProps {
   result: ScanResult | null;
@@ -27,6 +28,9 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
   const allergen_alerts = result?.allergen_alerts ?? [];
   const incomplete_analysis = result?.incomplete_analysis === true;
   const items = result?.items ?? [];
+  const isV2 = result?.scoring_version === 'v2';
+  const score_min = result?.score_min;
+  const score_max = result?.score_max;
 
   const clampedScore = Math.max(0, Math.min(100, score));
   const dashOffset = GAUGE_ARC_LENGTH * (1 - clampedScore / 100);
@@ -54,7 +58,15 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
 
   const isFloored = typeof penalty_total === 'number' && penalty_total > 100 && score === 0;
   const hasAllergenAlerts = allergen_alerts.length > 0;
-  const isCappedAllergen = hasAllergenAlerts && cap_applied;
+  const isCappedAllergen = !isV2 && hasAllergenAlerts && cap_applied;
+  const hasRange =
+    !isEmptyList &&
+    typeof score_min === 'number' &&
+    typeof score_max === 'number' &&
+    score_min < score_max;
+  const showAllergenGateChip = isV2 && !isEmptyList && hasAllergenAlerts;
+  const showNotVeganChip =
+    isV2 && !isEmptyList && items.some((item) => item.flags.includes('Not vegan'));
 
   // Equation / Cap chip rules (Batch 4b):
   // - If cap_applied is true -> "Capped at 40"
@@ -294,6 +306,21 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
             <span className="font-body text-[14px] leading-5 text-muted-teal mt-1">0 to 100</span>
           </div>
         </div>
+
+        {hasRange && (
+          <p className="font-body text-[13px] leading-5 text-muted-teal text-center mt-2 max-w-[34ch] tabular-nums">
+            Could be as low as {score_min} if {unknownCount} unreviewed or unknown ingredient(s) turn out to be High.
+          </p>
+        )}
+
+        {(showAllergenGateChip || showNotVeganChip) && (
+          <div className="flex flex-wrap items-center justify-center gap-2 mt-3">
+            {showAllergenGateChip && (
+              <Chip variant="severity" severity="high" label="Not for your profile" />
+            )}
+            {showNotVeganChip && <Chip variant="status" label="Not vegan" />}
+          </div>
+        )}
 
         {/* Equation / Cap & Coverage Chips */}
         {(equationChipText !== null || unknownPct !== null) && (
