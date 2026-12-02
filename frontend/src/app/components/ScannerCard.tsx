@@ -33,6 +33,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const preparingRef = useRef(false);
   const [dragActive, setDragActive] = useState(false);
   const [fileValidationError, setFileValidationError] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -177,6 +178,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
   };
 
   const validateAndProcess = async (file: File) => {
+    if (preparingRef.current) return;
     setFileValidationError(null);
 
     if (file.size > 10 * 1024 * 1024) {
@@ -189,8 +191,13 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
       return;
     }
 
-    const optimized = await downscaleImageIfNeeded(file);
-    onScan(optimized);
+    preparingRef.current = true;
+    try {
+      const optimized = await downscaleImageIfNeeded(file);
+      onScan(optimized);
+    } finally {
+      preparingRef.current = false;
+    }
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

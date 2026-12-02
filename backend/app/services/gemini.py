@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 from typing import Any, Dict, List, Optional
@@ -19,12 +20,22 @@ class GeminiVisionClient:
         self.base_url = "https://generativelanguage.googleapis.com/v1beta"
         self._explanation_cache: Dict[tuple, str] = {}
         self._http_client: Optional[httpx.AsyncClient] = None
+        self._http_loop: Optional[asyncio.AbstractEventLoop] = None
 
     def _get_http_client(self, timeout: float) -> httpx.AsyncClient:
-        """Reuse a persistent AsyncClient for connection/TLS pooling across calls."""
-        if self._http_client is None or self._http_client.is_closed:
+        """Reuse a persistent AsyncClient per running event loop for connection/TLS pooling."""
+        loop = asyncio.get_running_loop()
+        if self._http_client is None or self._http_client.is_closed or self._http_loop is not loop:
             self._http_client = httpx.AsyncClient(timeout=timeout)
+            self._http_loop = loop
         return self._http_client
+
+    async def aclose(self) -> None:
+        """Close the pooled AsyncClient on application shutdown."""
+        if self._http_client is not None and not self._http_client.is_closed:
+            await self._http_client.aclose()
+        self._http_client = None
+        self._http_loop = None
 
     @property
     def api_key(self) -> str:
@@ -39,11 +50,13 @@ class GeminiVisionClient:
         models = ["gemini-3.1-flash-lite-preview", "gemini-3-flash-preview", "gemini-2.5-flash"]
         last_exc: Optional[Exception] = None
         client = self._get_http_client(timeout)
+        headers = {"x-goog-api-key": self.api_key}
         for model in models:
             try:
                 resp = await client.post(
-                    f"{self.base_url}/models/{model}:generateContent?key={self.api_key}",
+                    f"{self.base_url}/models/{model}:generateContent",
                     json=payload,
+                    headers=headers,
                     timeout=timeout,
                 )
                 if resp.status_code in (429, 503, 404):

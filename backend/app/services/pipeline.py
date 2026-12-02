@@ -143,8 +143,7 @@ class ScanPipeline:
 
                 if to_persist:
                     async def _persist_all(items_to_save):
-                        for ing in items_to_save:
-                            await asyncio.to_thread(self.kb.persist_ingredient_to_supabase, ing)
+                        await asyncio.to_thread(self.kb.persist_ingredients_to_supabase, items_to_save)
 
                     asyncio.create_task(_persist_all(to_persist))
 

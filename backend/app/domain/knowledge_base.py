@@ -282,25 +282,34 @@ class KnowledgeBase:
         if ingredient_id in self._ingredients:
             self._ingredients[ingredient_id].scan_frequency += count
 
-    def persist_ingredient_to_supabase(self, target: CanonicalIngredient) -> None:
-        """Persist a single CanonicalIngredient row to Supabase if configured."""
+    def persist_ingredients_to_supabase(self, targets: List[CanonicalIngredient]) -> None:
+        """Batch-persist multiple CanonicalIngredient rows to Supabase if configured."""
+        if not targets:
+            return
         url = os.environ.get("SUPABASE_URL")
         key = os.environ.get("SUPABASE_SERVICE_KEY")
         if url and key:
             try:
                 from supabase import create_client
                 client = create_client(url, key)
-                tier_val = target.tier.value if target.tier else None
-                client.table("ingredients").upsert({
-                    "id": target.id,
-                    "canonical_name": target.canonical_name,
-                    "tier": tier_val,
-                    "allergen_tag": target.allergen_tag,
-                    "animal_derived": target.animal_derived,
-                    "sugar_related": target.sugar_related,
-                }).execute()
+                payload = [
+                    {
+                        "id": t.id,
+                        "canonical_name": t.canonical_name,
+                        "tier": t.tier.value if t.tier else None,
+                        "allergen_tag": t.allergen_tag,
+                        "animal_derived": t.animal_derived,
+                        "sugar_related": t.sugar_related,
+                    }
+                    for t in targets
+                ]
+                client.table("ingredients").upsert(payload).execute()
             except Exception:
                 pass
+
+    def persist_ingredient_to_supabase(self, target: CanonicalIngredient) -> None:
+        """Persist a single CanonicalIngredient row to Supabase if configured."""
+        self.persist_ingredients_to_supabase([target])
 
     def save_gemini_classification(
         self,
