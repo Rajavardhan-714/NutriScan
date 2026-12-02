@@ -284,6 +284,21 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
 
   // State: Scan in progress with Cancel
   if (isProcessing) {
+    const activeStep =
+      stage === 'score_computed' || stage === 'explanation_generated'
+        ? 3
+        : stage === 'completed'
+          ? 4
+          : stage === 'ocr_extracted' || stage === 'ingredients_parsed'
+            ? 2
+            : 1;
+
+    const steps = [
+      { num: 1, label: 'Photograph the label' },
+      { num: 2, label: 'Rules score each ingredient, 0 to 100' },
+      { num: 3, label: 'The AI explains flags. It never scores.' },
+    ];
+
     return (
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full">
         <section aria-label="Scan progress" className="lg:col-span-7">
@@ -291,34 +306,46 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
             <div className="rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] p-6 flex flex-col gap-4">
               <div className="flex items-center justify-between">
                 <span className="font-display text-card-title text-deep-teal">Reading your label</span>
-                <span className="font-label text-[13px] font-semibold text-muted-teal tabular-nums">
-                  {stage === 'ocr_extracted' ? 'Step 2 of 3' : 'Step 1 of 3'}
+                <span className="font-label text-[13px] font-semibold text-muted-teal tabular-nums transition-opacity duration-200">
+                  Step {Math.min(activeStep, 3)} of 3
                 </span>
               </div>
 
               <ol className="flex flex-col gap-3 pt-1">
-                <li className="flex items-center gap-3">
-                  <span className="w-7 h-7 rounded-full bg-leaf/20 border border-leaf text-deep-teal inline-flex items-center justify-center shrink-0">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4 text-leaf" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M20 6 9 17l-5-5" />
-                    </svg>
-                  </span>
-                  <span className="font-label text-[15px] font-semibold text-deep-teal">Photograph the label</span>
-                </li>
-
-                <li className="flex items-center gap-3">
-                  <span className="w-7 h-7 rounded-full bg-sand border-2 border-tangerine text-deep-teal inline-flex items-center justify-center shrink-0">
-                    <span className="w-2 h-2 rounded-full bg-tangerine animate-pulse" />
-                  </span>
-                  <span className="font-label text-[15px] font-bold text-deep-teal">Rules score each ingredient, 0 to 100</span>
-                </li>
-
-                <li className="flex items-center gap-3">
-                  <span className="w-7 h-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-muted-teal inline-flex items-center justify-center shrink-0 font-label text-[12px] font-semibold tabular-nums">
-                    3
-                  </span>
-                  <span className="font-label text-[15px] font-medium text-muted-teal">The AI explains flags. It never scores.</span>
-                </li>
+                {steps.map((step) => {
+                  const isDone = activeStep > step.num;
+                  const isCurrent = activeStep === step.num;
+                  return (
+                    <li key={step.num} className="flex items-center gap-3">
+                      {isDone ? (
+                        <span className="w-7 h-7 rounded-full bg-leaf/20 border border-leaf text-deep-teal inline-flex items-center justify-center shrink-0 transition-colors duration-200">
+                          <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4 text-leaf" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
+                        </span>
+                      ) : isCurrent ? (
+                        <span className="w-7 h-7 rounded-full bg-sand border-2 border-tangerine text-deep-teal inline-flex items-center justify-center shrink-0 transition-colors duration-200">
+                          <span className="w-2 h-2 rounded-full bg-tangerine animate-pulse" />
+                        </span>
+                      ) : (
+                        <span className="w-7 h-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-muted-teal inline-flex items-center justify-center shrink-0 font-label text-[12px] font-semibold tabular-nums transition-colors duration-200">
+                          {step.num}
+                        </span>
+                      )}
+                      <span
+                        className={`font-label text-[15px] transition-colors duration-200 ${
+                          isCurrent
+                            ? 'font-semibold text-deep-teal'
+                            : isDone
+                              ? 'font-medium text-deep-teal'
+                              : 'font-medium text-muted-teal'
+                        }`}
+                      >
+                        {step.label}
+                      </span>
+                    </li>
+                  );
+                })}
               </ol>
 
               {/* Cancel Button */}
