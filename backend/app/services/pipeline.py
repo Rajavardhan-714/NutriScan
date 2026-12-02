@@ -194,7 +194,16 @@ class ScanPipeline:
                     expl = await self.gemini_client.explain_ingredient(item.canonical_name, tier_val)
                 return item.canonical_name, tier_val, expl
 
-            expl_results = await asyncio.gather(*[_explain_one(it) for it in unique_items])
+            product_summary_task = self.gemini_client.explain_product(
+                score=scan_result.score,
+                items=[i.model_dump() for i in scan_result.items],
+                allergen_alerts=scan_result.allergen_alerts,
+                profile=active_profile.model_dump(),
+            )
+            expl_results, product_summary = await asyncio.gather(
+                asyncio.gather(*[_explain_one(it) for it in unique_items]),
+                product_summary_task,
+            )
             for ing_name, tier_val, expl in expl_results:
                 explanations[ing_name] = expl
                 yield PipelineEvent(
@@ -206,12 +215,6 @@ class ScanPipeline:
                     },
                 )
 
-            product_summary = await self.gemini_client.explain_product(
-                score=scan_result.score,
-                items=[i.model_dump() for i in scan_result.items],
-                allergen_alerts=scan_result.allergen_alerts,
-                profile=active_profile.model_dump(),
-            )
             explanations["__product_summary__"] = product_summary
             yield PipelineEvent(
                 event_type="explanation_generated",

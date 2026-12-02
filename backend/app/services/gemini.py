@@ -214,11 +214,12 @@ class GeminiVisionClient:
         )
 
         payload = {
-            "contents": [{"parts": [{"text": prompt}]}]
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"thinkingConfig": {"thinkingBudget": 0}},
         }
 
         try:
-            data = await self._post_generate(payload, timeout=15.0)
+            data = await self._post_generate(payload, timeout=12.0)
             text = data["candidates"][0]["content"]["parts"][0]["text"].strip()
             self._explanation_cache[cache_key] = text
             return text
@@ -283,7 +284,7 @@ class GeminiVisionClient:
             },
         }
         try:
-            data = await self._post_generate(payload, timeout=20.0)
+            data = await asyncio.wait_for(self._post_generate(payload, timeout=8.0), timeout=10.0)
             parsed = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
             if isinstance(parsed, dict) and "items" in parsed:
                 parsed = parsed["items"]
@@ -374,11 +375,12 @@ class GeminiVisionClient:
         )
 
         payload = {
-            "contents": [{"parts": [{"text": prompt}]}]
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"thinkingConfig": {"thinkingBudget": 0}},
         }
 
         try:
-            data = await self._post_generate(payload, timeout=20.0)
+            data = await self._post_generate(payload, timeout=15.0)
             return data["candidates"][0]["content"]["parts"][0]["text"].strip()
         except Exception:
             return _fallback()
