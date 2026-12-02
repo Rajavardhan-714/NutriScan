@@ -188,7 +188,7 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
           <span aria-hidden="true" className={`w-3 h-3 rounded-full shrink-0 mt-1.5 ${dotClass}`} />
           <div className="min-w-0 flex flex-col gap-1">
             <div className="flex flex-wrap items-center gap-1.5 md:gap-2">
-              <span className="font-label text-[15px] md:text-[16px] font-bold text-deep-teal">
+              <span className="font-label text-[15px] md:text-[16px] font-semibold text-deep-teal">
                 {item.raw_name}
               </span>
               <span className="inline-flex items-center px-2 md:px-2.5 py-0.5 rounded-full bg-sand border border-[rgba(11,59,60,0.08)] font-label text-[11px] md:text-[12px] font-semibold text-deep-teal">

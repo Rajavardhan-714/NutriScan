@@ -58,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
             <path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" />
             <rect x="8" y="8" width="8" height="8" rx="1.5" />
           </svg>
-          <span className="font-display text-[20px] font-bold tracking-[-0.035em] text-deep-teal">
+          <span className="font-display text-[20px] font-semibold tracking-tight text-deep-teal">
             NutriScan
           </span>
         </Link>

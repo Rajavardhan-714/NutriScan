@@ -332,7 +332,7 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
             )}
             {unknownPct !== null && (
               <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-cream border border-[rgba(11,59,60,0.08)] font-body text-[14px] text-muted-teal tabular-nums">
-                Unreviewed or unknown: {unknownPct}%.
+                Unreviewed or unknown: {unknownPct}%
               </span>
             )}
           </div>
@@ -406,25 +406,28 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
 
       {/* Tier Tally Row (hidden in empty state) */}
       {!isEmptyList && (
-        <div className="grid grid-cols-3 gap-2" aria-label="Tier tallies">
-          <div className="rounded-full bg-cream border border-[rgba(11,59,60,0.08)] px-2.5 md:px-3 py-2 flex items-center justify-center gap-1.5">
+        <div
+          className="grid grid-cols-3 rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] divide-x divide-[rgba(11,59,60,0.08)]"
+          aria-label="Tier tallies"
+        >
+          <div className="px-2.5 md:px-3 py-2.5 flex items-center justify-center gap-1.5">
             <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-leaf shrink-0" />
             <span className="font-label text-[12px] md:text-[13px] font-medium text-muted-teal">Low</span>
-            <span className="font-label text-[12px] md:text-[13px] font-bold text-deep-teal tabular-nums">
+            <span className="font-label text-[12px] md:text-[13px] font-semibold text-deep-teal tabular-nums">
               {tally.Low}
             </span>
           </div>
-          <div className="rounded-full bg-cream border border-[rgba(11,59,60,0.08)] px-2 md:px-3 py-2 flex items-center justify-center gap-1 md:gap-1.5">
+          <div className="px-2 md:px-3 py-2.5 flex items-center justify-center gap-1 md:gap-1.5">
             <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-honey-yellow shrink-0" />
             <span className="font-label text-[12px] md:text-[13px] font-medium text-muted-teal">Moderate</span>
-            <span className="font-label text-[12px] md:text-[13px] font-bold text-deep-teal tabular-nums">
+            <span className="font-label text-[12px] md:text-[13px] font-semibold text-deep-teal tabular-nums">
               {tally.Moderate}
             </span>
           </div>
-          <div className="rounded-full bg-cream border border-[rgba(11,59,60,0.08)] px-2.5 md:px-3 py-2 flex items-center justify-center gap-1.5">
+          <div className="px-2.5 md:px-3 py-2.5 flex items-center justify-center gap-1.5">
             <span aria-hidden="true" className="w-2.5 h-2.5 rounded-full bg-tangerine shrink-0" />
             <span className="font-label text-[12px] md:text-[13px] font-medium text-muted-teal">High</span>
-            <span className="font-label text-[12px] md:text-[13px] font-bold text-deep-teal tabular-nums">
+            <span className="font-label text-[12px] md:text-[13px] font-semibold text-deep-teal tabular-nums">
               {tally.High}
             </span>
           </div>

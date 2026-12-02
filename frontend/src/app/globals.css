@@ -41,7 +41,7 @@ body {
 }
 
 ::selection {
-  background-color: rgba(228, 87, 46, 0.18);
+  background-color: color-mix(in srgb, var(--color-tangerine) 18%, transparent);
   color: var(--color-deep-teal);
 }
 

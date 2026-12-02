@@ -168,7 +168,7 @@ export function ProfileDrawerContent({
       <section aria-labelledby="dietary-heading" className="flex flex-col gap-3">
         <h2
           id="dietary-heading"
-          className="font-display text-[17px] font-bold tracking-[-0.035em] text-deep-teal"
+          className="font-display text-[17px] font-semibold text-deep-teal"
         >
           Dietary profile
         </h2>
