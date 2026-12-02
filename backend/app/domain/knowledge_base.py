@@ -282,6 +282,26 @@ class KnowledgeBase:
         if ingredient_id in self._ingredients:
             self._ingredients[ingredient_id].scan_frequency += count
 
+    def persist_ingredient_to_supabase(self, target: CanonicalIngredient) -> None:
+        """Persist a single CanonicalIngredient row to Supabase if configured."""
+        url = os.environ.get("SUPABASE_URL")
+        key = os.environ.get("SUPABASE_SERVICE_KEY")
+        if url and key:
+            try:
+                from supabase import create_client
+                client = create_client(url, key)
+                tier_val = target.tier.value if target.tier else None
+                client.table("ingredients").upsert({
+                    "id": target.id,
+                    "canonical_name": target.canonical_name,
+                    "tier": tier_val,
+                    "allergen_tag": target.allergen_tag,
+                    "animal_derived": target.animal_derived,
+                    "sugar_related": target.sugar_related,
+                }).execute()
+            except Exception:
+                pass
+
     def save_gemini_classification(
         self,
         canonical_name: str,
@@ -289,8 +309,9 @@ class KnowledgeBase:
         sugar_related: bool = False,
         animal_derived: bool = False,
         allergen_tag: Optional[str] = None,
+        persist: bool = True,
     ) -> CanonicalIngredient:
-        """Persist a Gemini-reviewed ingredient tier in memory and Supabase so repeated scans reuse it."""
+        """Persist a Gemini-reviewed ingredient tier in memory and (optionally) Supabase."""
         import hashlib
 
         existing = self.find_ingredient(canonical_name)
@@ -317,22 +338,8 @@ class KnowledgeBase:
             )
             self.register(target)
 
-        url = os.environ.get("SUPABASE_URL")
-        key = os.environ.get("SUPABASE_SERVICE_KEY")
-        if url and key:
-            try:
-                from supabase import create_client
-                client = create_client(url, key)
-                client.table("ingredients").upsert({
-                    "id": target.id,
-                    "canonical_name": target.canonical_name,
-                    "tier": tier.value,
-                    "allergen_tag": target.allergen_tag,
-                    "animal_derived": target.animal_derived,
-                    "sugar_related": target.sugar_related,
-                }).execute()
-            except Exception:
-                pass
+        if persist:
+            self.persist_ingredient_to_supabase(target)
 
         return target
 

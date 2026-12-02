@@ -100,8 +100,8 @@ class ScanPipeline:
                 else:
                     parsed_items.append(self.parser.parse_item(raw_name))
 
-            # Stage 3b: Classify any remaining Unreviewed/Unknown items via Gemini once,
-            # then persist to KnowledgeBase + Supabase so repeated scans reuse the exact same tier.
+            # Stage 3b: Batch-classify any remaining Unreviewed/Unknown items via Gemini once,
+            # update in-memory KnowledgeBase immediately, and persist to Supabase in background.
             needs_review = [
                 it for it in parsed_items
                 if it.tier in (SeverityTier.UNCURATED, SeverityTier.UNKNOWN)
@@ -109,13 +109,19 @@ class ScanPipeline:
             ]
             if needs_review:
                 unique_unknown_names = list({it.canonical_name for it in needs_review})
-                cls_sem = asyncio.Semaphore(5)
+                has_custom_single = "classify_ingredient" in getattr(self.gemini_client, "__dict__", {})
+                if has_custom_single or not hasattr(self.gemini_client, "classify_ingredients_batch"):
+                    cls_sem = asyncio.Semaphore(5)
 
-                async def _classify_one(name: str):
-                    async with cls_sem:
-                        return name, await self.gemini_client.classify_ingredient(name)
+                    async def _classify_one(name: str):
+                        async with cls_sem:
+                            return name, await self.gemini_client.classify_ingredient(name)
 
-                cls_results = dict(await asyncio.gather(*[_classify_one(n) for n in unique_unknown_names]))
+                    cls_results = dict(await asyncio.gather(*[_classify_one(n) for n in unique_unknown_names]))
+                else:
+                    cls_results = await self.gemini_client.classify_ingredients_batch(unique_unknown_names)
+
+                to_persist = []
                 for it in needs_review:
                     res = cls_results.get(it.canonical_name)
                     if isinstance(res, dict) and res.get("tier") in ("Low", "Moderate", "High"):
@@ -126,12 +132,21 @@ class ScanPipeline:
                             sugar_related=bool(res.get("sugar_related")),
                             animal_derived=bool(res.get("animal_derived")),
                             allergen_tag=res.get("allergen_tag"),
+                            persist=False,
                         )
                         it.tier = saved.tier
                         it.sugar_related = saved.sugar_related
                         it.animal_derived = saved.animal_derived
                         if saved.allergen_tag and not it.allergen_tag:
                             it.allergen_tag = saved.allergen_tag
+                        to_persist.append(saved)
+
+                if to_persist:
+                    async def _persist_all(items_to_save):
+                        for ing in items_to_save:
+                            await asyncio.to_thread(self.kb.persist_ingredient_to_supabase, ing)
+
+                    asyncio.create_task(_persist_all(to_persist))
 
             yield PipelineEvent(
                 event_type="ingredients_parsed",

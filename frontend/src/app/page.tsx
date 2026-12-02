@@ -11,9 +11,15 @@ import { SiteFooter } from './components/SiteFooter';
 import { useAuth } from './providers/AuthProvider';
 import { useScanStream } from './useScanStream';
 import { DietaryProfile } from './types';
+import { API_BASE_URL } from './config';
 
 export default function Home() {
   const { user, signOut, setAuthSheetOpen, signInSuccessCount } = useAuth();
+
+  // Wake up the backend (e.g. Render free-tier cold start) as soon as the scanner opens.
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/health`).catch(() => {});
+  }, []);
   const [profileOpen, setProfileOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   // Holds the selected File in a React ref in memory only (never localStorage, sessionStorage, IndexedDB, or cache).

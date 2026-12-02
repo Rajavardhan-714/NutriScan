@@ -63,6 +63,7 @@ def hermetic_isolation(request, monkeypatch):
         "extract_ingredients",
         "extract_from_text",
         "classify_ingredient",
+        "classify_ingredients_batch",
         "explain_ingredient",
         "explain_product",
     ):

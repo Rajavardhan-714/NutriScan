@@ -18,6 +18,13 @@ class GeminiVisionClient:
                             os.environ.setdefault(k.strip(), v.strip().strip("'\""))
         self.base_url = "https://generativelanguage.googleapis.com/v1beta"
         self._explanation_cache: Dict[tuple, str] = {}
+        self._http_client: Optional[httpx.AsyncClient] = None
+
+    def _get_http_client(self, timeout: float) -> httpx.AsyncClient:
+        """Reuse a persistent AsyncClient for connection/TLS pooling across calls."""
+        if self._http_client is None or self._http_client.is_closed:
+            self._http_client = httpx.AsyncClient(timeout=timeout)
+        return self._http_client
 
     @property
     def api_key(self) -> str:
@@ -29,27 +36,28 @@ class GeminiVisionClient:
 
     async def _post_generate(self, payload: Dict[str, Any], timeout: float = 20.0) -> Dict[str, Any]:
         """Call Gemini generateContent, falling back across flash models if one hits quota/429."""
-        models = ["gemini-3-flash-preview", "gemini-3.1-flash-lite-preview", "gemini-2.5-flash"]
+        models = ["gemini-3.1-flash-lite-preview", "gemini-3-flash-preview", "gemini-2.5-flash"]
         last_exc: Optional[Exception] = None
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            for model in models:
-                try:
-                    resp = await client.post(
-                        f"{self.base_url}/models/{model}:generateContent?key={self.api_key}",
-                        json=payload,
+        client = self._get_http_client(timeout)
+        for model in models:
+            try:
+                resp = await client.post(
+                    f"{self.base_url}/models/{model}:generateContent?key={self.api_key}",
+                    json=payload,
+                    timeout=timeout,
+                )
+                if resp.status_code in (429, 503, 404):
+                    last_exc = httpx.HTTPStatusError(
+                        f"HTTP {resp.status_code} for {model}",
+                        request=resp.request,
+                        response=resp,
                     )
-                    if resp.status_code in (429, 503, 404):
-                        last_exc = httpx.HTTPStatusError(
-                            f"HTTP {resp.status_code} for {model}",
-                            request=resp.request,
-                            response=resp,
-                        )
-                        continue
-                    resp.raise_for_status()
-                    return resp.json()
-                except httpx.TimeoutException as exc:
-                    last_exc = exc
                     continue
+                resp.raise_for_status()
+                return resp.json()
+            except httpx.TimeoutException as exc:
+                last_exc = exc
+                continue
         if last_exc:
             raise last_exc
         raise RuntimeError("No Gemini models available")
@@ -93,7 +101,10 @@ class GeminiVisionClient:
                     ]
                 }
             ],
-            "generationConfig": {"response_mime_type": "application/json"},
+            "generationConfig": {
+                "response_mime_type": "application/json",
+                "thinkingConfig": {"thinkingBudget": 0},
+            },
         }
 
         data = await self._post_generate(payload, timeout=25.0)
@@ -128,7 +139,10 @@ class GeminiVisionClient:
 
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"response_mime_type": "application/json"},
+            "generationConfig": {
+                "response_mime_type": "application/json",
+                "thinkingConfig": {"thinkingBudget": 0},
+            },
         }
 
         data = await self._post_generate(payload, timeout=25.0)
@@ -216,7 +230,10 @@ class GeminiVisionClient:
         )
         payload = {
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"response_mime_type": "application/json"},
+            "generationConfig": {
+                "response_mime_type": "application/json",
+                "thinkingConfig": {"thinkingBudget": 0},
+            },
         }
         try:
             data = await self._post_generate(payload, timeout=15.0)
@@ -226,6 +243,48 @@ class GeminiVisionClient:
             return None
         except Exception:
             return None
+
+    async def classify_ingredients_batch(self, ingredient_names: List[str]) -> Dict[str, Optional[Dict[str, Any]]]:
+        """Classify multiple unreviewed/unknown ingredients in a single Gemini JSON call."""
+        if not ingredient_names or not self.api_key or self.api_key == "test-key":
+            return {}
+
+        prompt = (
+            "Classify each food ingredient below for a nutrition safety app.\n"
+            "Return a JSON array of objects, one per input ingredient, with exact keys:\n"
+            '- "name": exact string from input list\n'
+            '- "tier": one of "Low", "Moderate", or "High" '
+            '(Low = whole foods, basic staples, safe natural additives; '
+            'Moderate = refined sugars, refined oils, common processed additives; '
+            'High = artificial sweeteners, synthetic dyes, nitrites, trans fats, controversial preservatives)\n'
+            '- "sugar_related": boolean\n'
+            '- "animal_derived": boolean\n'
+            '- "allergen_tag": one of "milk", "egg", "peanut", "tree nut", "soy", "wheat", "fish", "shellfish", "sesame", or null\n\n'
+            f"Ingredients: {json.dumps(ingredient_names)}"
+        )
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "response_mime_type": "application/json",
+                "thinkingConfig": {"thinkingBudget": 0},
+            },
+        }
+        try:
+            data = await self._post_generate(payload, timeout=20.0)
+            parsed = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
+            if isinstance(parsed, dict) and "items" in parsed:
+                parsed = parsed["items"]
+            if not isinstance(parsed, list):
+                return {}
+            out: Dict[str, Optional[Dict[str, Any]]] = {}
+            for item in parsed:
+                if isinstance(item, dict) and item.get("tier") in ("Low", "Moderate", "High"):
+                    name = str(item.get("name", "")).strip()
+                    if name:
+                        out[name] = item
+            return out
+        except Exception:
+            return {}
 
     async def explain_product(
         self,

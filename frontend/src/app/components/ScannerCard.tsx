@@ -101,9 +101,11 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
       return;
     }
 
+    const MAX_DIM = 1280;
+    const scale = Math.min(1, MAX_DIM / Math.max(video.videoWidth, video.videoHeight));
     const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
     const ctx = canvas.getContext('2d');
     if (!ctx) {
       stopCamera();
@@ -125,11 +127,56 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
         validateAndProcess(file);
       },
       'image/jpeg',
-      0.92
+      0.85
     );
   };
 
-  const validateAndProcess = (file: File) => {
+  const downscaleImageIfNeeded = (file: File): Promise<File> => {
+    if (file.size <= 300 * 1024) {
+      return Promise.resolve(file);
+    }
+    return new Promise((resolve) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const MAX_DIM = 1280;
+        const maxSide = Math.max(img.width, img.height);
+        if (maxSide <= MAX_DIM && file.size <= 500 * 1024) {
+          resolve(file);
+          return;
+        }
+        const scale = Math.min(1, MAX_DIM / maxSide);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              resolve(file);
+              return;
+            }
+            resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
+          },
+          'image/jpeg',
+          0.82
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(file);
+      };
+      img.src = url;
+    });
+  };
+
+  const validateAndProcess = async (file: File) => {
     setFileValidationError(null);
 
     if (file.size > 10 * 1024 * 1024) {
@@ -142,7 +189,8 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
       return;
     }
 
-    onScan(file);
+    const optimized = await downscaleImageIfNeeded(file);
+    onScan(optimized);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
