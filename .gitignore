@@ -28,3 +28,7 @@ Thumbs.db
 # GSD session files
 .gsd/JOURNAL.md
 .gsd/TODO.md
+
+# Playwright E2E artifacts
+test-results/
+playwright-report/
