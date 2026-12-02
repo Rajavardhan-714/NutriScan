@@ -4,6 +4,7 @@ from pydantic import BaseModel, Field
 
 
 class SeverityTier(str, Enum):
+    HARMLESS = "Harmless"
     LOW = "Low"
     MODERATE = "Moderate"
     HIGH = "High"
@@ -12,6 +13,7 @@ class SeverityTier(str, Enum):
 
 
 TIER_PENALTIES = {
+    SeverityTier.HARMLESS: 0,
     SeverityTier.LOW: 2,
     SeverityTier.MODERATE: 8,
     SeverityTier.HIGH: 20,

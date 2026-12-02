@@ -72,7 +72,7 @@ async def curate_ingredient_endpoint(
     old_tier = existing.tier
 
     # Re-curation rule: If ingredient is already curated (Low, Moderate, High), notes are mandatory
-    if old_tier in (SeverityTier.LOW, SeverityTier.MODERATE, SeverityTier.HIGH):
+    if old_tier in (SeverityTier.HARMLESS, SeverityTier.LOW, SeverityTier.MODERATE, SeverityTier.HIGH):
         if not payload.notes or not payload.notes.strip():
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

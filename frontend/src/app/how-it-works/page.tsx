@@ -34,6 +34,12 @@ const STEPS = [
 
 const TIERS = [
   {
+    label: 'Harmless',
+    note: '0-penalty tier for neutral essentials like water and live cultures',
+    penalty: 0,
+    dotClass: 'bg-leaf/40 border-[1.6px] border-leaf',
+  },
+  {
     label: 'Low',
     note: 'Whole foods and low-concern staples',
     penalty: 2,

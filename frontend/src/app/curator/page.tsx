@@ -98,7 +98,7 @@ export default function CuratorPortal() {
 
   const currentItem = queue[0];
 
-  const handleAssignTier = async (tier: 'Low' | 'Moderate' | 'High') => {
+  const handleAssignTier = async (tier: 'Harmless' | 'Low' | 'Moderate' | 'High') => {
     if (!currentItem) return;
 
     if (!citationUrl.trim()) {
@@ -152,14 +152,17 @@ export default function CuratorPortal() {
     }
   };
 
-  // Keyboard shortcut listener (1 for Low, 2 for Moderate, 3 for High)
+  // Keyboard shortcut listener (0 for Harmless, 1 for Low, 2 for Moderate, 3 for High)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Don't trigger shortcuts if user is typing in inputs
       if (['INPUT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)) {
         return;
       }
-      if (e.key === '1') {
+      if (e.key === '0') {
+        e.preventDefault();
+        handleAssignTier('Harmless');
+      } else if (e.key === '1') {
         e.preventDefault();
         handleAssignTier('Low');
       } else if (e.key === '2') {
@@ -391,10 +394,19 @@ export default function CuratorPortal() {
                 <div className="pt-3 border-t border-[rgba(11,59,60,0.08)]">
                   <div className="flex items-center justify-between mb-2.5">
                     <span className="font-label text-[13px] font-semibold text-deep-teal">Assign Severity Tier:</span>
-                    <span className="font-body text-[12px] text-muted-teal">Shortcuts: 1 (Low), 2 (Mod), 3 (High)</span>
+                    <span className="font-body text-[12px] text-muted-teal">Shortcuts: 0 (Harmless), 1 (Low), 2 (Mod), 3 (High)</span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => handleAssignTier('Harmless')}
+                      disabled={submitting}
+                      className="apple-button py-3 px-2 rounded-inner bg-leaf/10 hover:bg-leaf/20 border border-leaf/60 text-deep-teal font-label font-semibold text-[13px] flex flex-col items-center gap-0.5 cursor-pointer"
+                    >
+                      <span>Harmless (0 pts)</span>
+                      <span className="text-[11px] text-muted-teal font-normal">0-Penalty [0]</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => handleAssignTier('Low')}

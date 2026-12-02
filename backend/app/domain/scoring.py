@@ -18,12 +18,24 @@ UNKNOWN_WORST_CASE_TIER = SeverityTier.HIGH
 
 
 def get_scoring_version() -> str:
-    """Read SCORING_VERSION at call time ('v1' default, 'v2' opt-in)."""
+    """Read SCORING_VERSION at call time ('v1' default, 'v2'/'v3' opt-in)."""
     raw = os.environ.get("SCORING_VERSION", "v1").strip().lower()
-    if raw in ("v1", "v2"):
+    if raw in ("v1", "v2", "v3"):
         return raw
     logger.warning("Invalid SCORING_VERSION=%r; falling back to 'v1'.", raw)
     return "v1"
+
+
+def _position_weight(index: int, total: int) -> float:
+    """Descending-weight multiplier: top ingredients weigh more than trace ingredients."""
+    if total < 4:
+        return 1.0
+    ratio = index / max(1, total - 1)
+    if ratio <= 0.25:
+        return 1.25
+    if ratio >= 0.75:
+        return 0.75
+    return 1.0
 
 
 class ScoringEngine:
@@ -43,6 +55,8 @@ class ScoringEngine:
 
         version = get_scoring_version()
         is_v2 = version == "v2"
+        is_v3 = version == "v3"
+        has_range = is_v2 or is_v3
 
         total_penalties = 0
         allergen_alerts = set()
@@ -53,8 +67,9 @@ class ScoringEngine:
 
         processed_items: List[ParsedItem] = []
         unknown_count = 0
+        total_items = len(items)
 
-        for original_item in items:
+        for idx, original_item in enumerate(items):
             item = original_item.model_copy(deep=True)
             applied_tier = item.tier
 
@@ -74,12 +89,17 @@ class ScoringEngine:
                     item.flags.append("Diabetic: elevated to High")
 
             item.tier_applied = applied_tier
-            item_penalty = TIER_PENALTIES.get(applied_tier, 0)
+            base_penalty = TIER_PENALTIES.get(applied_tier, 0)
+            if is_v3 and base_penalty > 0:
+                weight = _position_weight(idx, total_items)
+                item_penalty = max(1, round(base_penalty * weight))
+            else:
+                item_penalty = base_penalty
 
             # 2. Vegan adjustment: Animal-derived items get "Not vegan" flag;
-            #    v1 also adds +15 penalty, v2 leaves the score unaffected.
+            #    v1 also adds +15 penalty, v2/v3 leave the score unaffected.
             if profile.is_vegan and item.animal_derived:
-                if not is_v2:
+                if not has_range:
                     item_penalty += 15
                 if "Not vegan" not in item.flags:
                     item.flags.append("Not vegan")
@@ -101,8 +121,8 @@ class ScoringEngine:
         # Base score calculation: 100 - sum(penalties), clamped to [0, 100]
         base_score = max(0, min(100, 100 - total_penalties))
 
-        # Allergy cap: v1 caps at 40 when base_score > 40; v2 treats allergens as a gate only.
-        if is_v2:
+        # Allergy cap: v1 caps at 40 when base_score > 40; v2/v3 treat allergens as a gate only.
+        if has_range:
             cap_applied = False
             final_score = base_score
             score_max: Optional[int] = final_score

@@ -94,7 +94,13 @@ class ScanPipeline:
             for item_data in extracted:
                 raw_name = item_data.get("raw_name", "")
                 sub_ings = item_data.get("sub_ingredients", [])
-                if sub_ings:
+                if (
+                    len(sub_ings) == 1
+                    and sub_ings[0].strip().lower().startswith(("from ", "of ", "derived from "))
+                ):
+                    combined = f"{raw_name.strip()} ({sub_ings[0].strip()})" if raw_name.strip() else sub_ings[0].strip()
+                    parsed_items.append(self.parser.parse_item(combined))
+                elif sub_ings:
                     for sub in sub_ings:
                         parsed_items.append(self.parser.parse_item(sub, parent=raw_name))
                 else:
@@ -124,7 +130,7 @@ class ScanPipeline:
                 to_persist = []
                 for it in needs_review:
                     res = cls_results.get(it.canonical_name)
-                    if isinstance(res, dict) and res.get("tier") in ("Low", "Moderate", "High"):
+                    if isinstance(res, dict) and res.get("tier") in ("Harmless", "Low", "Moderate", "High"):
                         tier_enum = SeverityTier(res["tier"])
                         saved = self.kb.save_gemini_classification(
                             canonical_name=it.canonical_name,

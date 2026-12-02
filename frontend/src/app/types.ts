@@ -1,4 +1,4 @@
-export type SeverityTier = 'Low' | 'Moderate' | 'High' | 'Unreviewed' | 'Not in database';
+export type SeverityTier = 'Harmless' | 'Low' | 'Moderate' | 'High' | 'Unreviewed' | 'Not in database';
 
 export interface ParsedItem {
   raw_name: string;

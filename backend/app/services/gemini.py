@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import time
 from typing import Any, Dict, List, Optional
 import httpx
 
@@ -19,6 +20,7 @@ class GeminiVisionClient:
                             os.environ.setdefault(k.strip(), v.strip().strip("'\""))
         self.base_url = "https://generativelanguage.googleapis.com/v1beta"
         self._explanation_cache: Dict[tuple, str] = {}
+        self._model_cooldowns: Dict[str, float] = {}
         self._http_client: Optional[httpx.AsyncClient] = None
         self._http_loop: Optional[asyncio.AbstractEventLoop] = None
 
@@ -48,10 +50,14 @@ class GeminiVisionClient:
     async def _post_generate(self, payload: Dict[str, Any], timeout: float = 20.0) -> Dict[str, Any]:
         """Call Gemini generateContent, falling back across flash models if one hits quota/429."""
         models = ["gemini-3.1-flash-lite-preview", "gemini-3-flash-preview", "gemini-2.5-flash"]
+        now = time.monotonic()
+        active_models = [m for m in models if self._model_cooldowns.get(m, 0.0) <= now]
+        if not active_models:
+            active_models = models
         last_exc: Optional[Exception] = None
         client = self._get_http_client(timeout)
         headers = {"x-goog-api-key": self.api_key}
-        for model in models:
+        for model in active_models:
             try:
                 resp = await client.post(
                     f"{self.base_url}/models/{model}:generateContent",
@@ -60,6 +66,7 @@ class GeminiVisionClient:
                     timeout=timeout,
                 )
                 if resp.status_code in (429, 503, 404):
+                    self._model_cooldowns[model] = time.monotonic() + 60.0
                     last_exc = httpx.HTTPStatusError(
                         f"HTTP {resp.status_code} for {model}",
                         request=resp.request,
@@ -69,6 +76,7 @@ class GeminiVisionClient:
                 resp.raise_for_status()
                 return resp.json()
             except httpx.TimeoutException as exc:
+                self._model_cooldowns[model] = time.monotonic() + 60.0
                 last_exc = exc
                 continue
         if last_exc:
@@ -99,7 +107,9 @@ class GeminiVisionClient:
             '     {"raw_name": "Ingredient Name", "sub_ingredients": ["sub1", "sub2"]}\n'
             "  ]\n"
             "}\n"
-            "Unpack nested parenthetical ingredients into sub_ingredients. Do not include markdown code fences."
+            "Unpack compound parenthetical lists (e.g., Thickeners (1422, 1442)) into sub_ingredients, "
+            "but keep single source/origin qualifiers (e.g., Cream (From Milk), 1422 (From Maize)) together as raw_name with empty sub_ingredients. "
+            "Do not include markdown code fences."
         )
 
         import base64
@@ -234,8 +244,9 @@ class GeminiVisionClient:
         prompt = (
             f"Classify the food ingredient '{ingredient_name}' for a nutrition safety app.\n"
             "Return JSON with exact keys:\n"
-            '- "tier": one of "Low", "Moderate", or "High" '
-            '(Low = whole foods, basic staples, safe natural additives; '
+            '- "tier": one of "Harmless", "Low", "Moderate", or "High" '
+            '(Harmless = 0-penalty neutral essentials like water, live cultures, lactase, whole herbs/spices; '
+            'Low = whole foods, basic staples, safe natural additives; '
             'Moderate = refined sugars, refined oils, common processed additives; '
             'High = artificial sweeteners, synthetic dyes, nitrites, trans fats, controversial preservatives)\n'
             '- "sugar_related": boolean\n'
@@ -252,7 +263,7 @@ class GeminiVisionClient:
         try:
             data = await self._post_generate(payload, timeout=15.0)
             parsed = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
-            if parsed.get("tier") in ("Low", "Moderate", "High"):
+            if parsed.get("tier") in ("Harmless", "Low", "Moderate", "High"):
                 return parsed
             return None
         except Exception:
@@ -267,8 +278,9 @@ class GeminiVisionClient:
             "Classify each food ingredient below for a nutrition safety app.\n"
             "Return a JSON array of objects, one per input ingredient, with exact keys:\n"
             '- "name": exact string from input list\n'
-            '- "tier": one of "Low", "Moderate", or "High" '
-            '(Low = whole foods, basic staples, safe natural additives; '
+            '- "tier": one of "Harmless", "Low", "Moderate", or "High" '
+            '(Harmless = 0-penalty neutral essentials like water, live cultures, lactase, whole herbs/spices; '
+            'Low = whole foods, basic staples, safe natural additives; '
             'Moderate = refined sugars, refined oils, common processed additives; '
             'High = artificial sweeteners, synthetic dyes, nitrites, trans fats, controversial preservatives)\n'
             '- "sugar_related": boolean\n'
@@ -284,7 +296,7 @@ class GeminiVisionClient:
             },
         }
         try:
-            data = await asyncio.wait_for(self._post_generate(payload, timeout=8.0), timeout=10.0)
+            data = await asyncio.wait_for(self._post_generate(payload, timeout=7.0), timeout=15.0)
             parsed = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
             if isinstance(parsed, dict) and "items" in parsed:
                 parsed = parsed["items"]
@@ -292,7 +304,7 @@ class GeminiVisionClient:
                 return {}
             out: Dict[str, Optional[Dict[str, Any]]] = {}
             for item in parsed:
-                if isinstance(item, dict) and item.get("tier") in ("Low", "Moderate", "High"):
+                if isinstance(item, dict) and item.get("tier") in ("Harmless", "Low", "Moderate", "High"):
                     name = str(item.get("name", "")).strip()
                     if name:
                         out[name] = item

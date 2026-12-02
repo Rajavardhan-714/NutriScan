@@ -19,6 +19,7 @@ export interface IngredientRowProps {
 }
 
 const TIER_BASE_PENALTY: Record<SeverityTier, number> = {
+  Harmless: 0,
   Low: 2,
   Moderate: 8,
   High: 20,
@@ -38,6 +39,12 @@ function getTierDisplay(tier: SeverityTier): {
       return { label: 'Moderate', dotClass: 'bg-honey-yellow' };
     case 'Low':
       return { label: 'Low', dotClass: 'bg-leaf' };
+    case 'Harmless':
+      return {
+        label: 'Harmless',
+        dotClass: 'bg-leaf/40 border-[1.6px] border-leaf',
+        subtitle: '0-penalty tier. Adds nothing to the score.',
+      };
     case 'Unreviewed':
       return {
         label: 'Unreviewed',
@@ -202,7 +209,7 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
                       : 'border border-[rgba(11,59,60,0.2)] font-medium'
                   }`}
                 >
-                  {item.allergen_tag}
+                  {item.allergen_tag.charAt(0).toUpperCase() + item.allergen_tag.slice(1)}
                 </span>
               )}
               {item.sugar_related && (

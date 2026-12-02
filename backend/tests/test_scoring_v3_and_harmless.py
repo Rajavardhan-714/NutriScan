@@ -1,0 +1,91 @@
+import pytest
+from unittest.mock import AsyncMock, MagicMock
+
+from backend.app.domain.knowledge_base import KnowledgeBase
+from backend.app.domain.models import DietaryProfile, SeverityTier
+from backend.app.domain.parser import IngredientParser
+from backend.app.domain.scoring import ScoringEngine
+from backend.app.repositories.scan_repository import SupabaseScanRepository
+from backend.app.services.pipeline import ScanPipeline
+from backend.app.services.scan_store import ScanStore
+
+
+def test_harmless_tier_has_zero_penalty():
+    kb = KnowledgeBase()
+    parser = IngredientParser(kb)
+    engine = ScoringEngine(kb)
+
+    items = [parser.parse_item(name) for name in ["Water", "Live Cultures", "Lactase"]]
+    assert all(item.tier == SeverityTier.HARMLESS for item in items)
+
+    result = engine.calculate_score(items, profile=DietaryProfile())
+    assert result.score == 100
+    assert result.penalty_total == 0
+    assert all(item.penalty == 0 for item in result.items)
+
+
+def test_bare_ins_codes_resolve_in_knowledge_base():
+    kb = KnowledgeBase()
+    for code in ("332", "INS 332", "E332", "270", "INS 270", "E270"):
+        matched = kb.find_ingredient(code)
+        assert matched is not None, f"Expected {code} to match in KnowledgeBase"
+        assert matched.tier == SeverityTier.LOW
+
+
+def test_v3_position_weighted_scoring(monkeypatch):
+    monkeypatch.setenv("SCORING_VERSION", "v3")
+    kb = KnowledgeBase()
+    parser = IngredientParser(kb)
+    engine = ScoringEngine(kb)
+
+    # 4 items: index 0 (top 25% -> 1.25x), index 1-2 (mid -> 1.0x), index 3 (bottom 25% -> 0.75x)
+    items = [parser.parse_item(n) for n in ["sugar", "water", "palm oil", "E621"]]
+    result = engine.calculate_score(items, profile=DietaryProfile())
+
+    assert result.scoring_version == "v3"
+    # sugar (Moderate=8 * 1.25 = 10), water (Harmless=0), palm oil (Low=2 * 1.0 = 2), E621 (Moderate=8 * 0.75 = 6)
+    penalties = [item.penalty for item in result.items]
+    assert penalties == [10, 0, 2, 6]
+    assert result.penalty_total == 18
+    assert result.score == 82
+    assert result.score_min == 82
+    assert result.score_max == 82
+
+
+@pytest.mark.anyio
+async def test_pipeline_preserves_cream_from_milk_qualifier():
+    kb = KnowledgeBase()
+    store = ScanStore()
+    scan = store.create_scan(b"fake-bytes", "image/jpeg")
+
+    mock_gemini = MagicMock()
+    mock_gemini.extract_ingredients = AsyncMock(
+        return_value={
+            "raw_text": "Skim Milk, Cream (From Milk), Water",
+            "extracted_ingredients": [
+                {"raw_name": "Skim Milk", "sub_ingredients": []},
+                {"raw_name": "Cream", "sub_ingredients": ["From Milk"]},
+                {"raw_name": "Water", "sub_ingredients": []},
+            ],
+        }
+    )
+    mock_gemini.classify_ingredients_batch = AsyncMock(return_value={})
+    mock_gemini.explain_ingredient = AsyncMock(return_value="Plain explanation.")
+    mock_gemini.explain_product = AsyncMock(return_value="Product summary.")
+
+    repo = SupabaseScanRepository()
+    repo.save_scan = AsyncMock(return_value=True)
+
+    pipeline = ScanPipeline(
+        scan_store=store,
+        gemini_client=mock_gemini,
+        knowledge_base=kb,
+        scan_repository=repo,
+    )
+
+    events = [ev async for ev in pipeline.stream_scan(scan.id, profile=DietaryProfile())]
+    parsed_event = next(ev for ev in events if ev.event_type == "ingredients_parsed")
+    raw_names = [item["raw_name"] for item in parsed_event.data["items"]]
+
+    assert "Cream (From Milk)" in raw_names
+    assert "From Milk" not in raw_names

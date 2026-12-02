@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Header } from './components/Header';
 import { ScannerCard } from './components/ScannerCard';
+import { LandingShowcase } from './components/LandingShowcase';
 import { ResultsView } from './components/ResultsView';
 import { ProfileDrawer, areProfilesEqual } from './components/ProfileDrawer';
 import { HistoryDrawer } from './components/HistoryDrawer';
@@ -13,11 +14,15 @@ import { useScanStream } from './useScanStream';
 import { DietaryProfile } from './types';
 import { API_BASE_URL } from './config';
 
+let healthWarmed = false;
+
 export default function Home() {
   const { user, signOut, setAuthSheetOpen, signInSuccessCount } = useAuth();
 
   // Wake up the backend (e.g. Render free-tier cold start) as soon as the scanner opens.
   useEffect(() => {
+    if (healthWarmed) return;
+    healthWarmed = true;
     fetch(`${API_BASE_URL}/health`).catch(() => {});
   }, []);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -31,6 +36,10 @@ export default function Home() {
   const [isLiveScan, setIsLiveScan] = useState(false);
   const [initialIngredients, setInitialIngredients] = useState<string[]>([]);
   const [profileChangedSinceScan, setProfileChangedSinceScan] = useState(false);
+  const [sampleScan, setSampleScan] = useState<{
+    result: NonNullable<typeof scanResult>;
+    explanations: Record<string, string>;
+  } | null>(null);
   const capturedInitialForScanRef = useRef<string | null>(null);
   const savedProfileRef = useRef<DietaryProfile | null>(null);
   const scanTimeProfileRef = useRef<DietaryProfile | null>(null);
@@ -127,6 +136,7 @@ export default function Home() {
     setHasPendingFile(true);
     setIsLiveScan(true);
     setProfileChangedSinceScan(false);
+    setSampleScan(null);
     scanTimeProfileRef.current = savedProfileRef.current;
     capturedInitialForScanRef.current = null;
     setInitialIngredients([]);
@@ -162,6 +172,7 @@ export default function Home() {
     setHasPendingFile(false);
     setIsLiveScan(false);
     setProfileChangedSinceScan(false);
+    setSampleScan(null);
     scanTimeProfileRef.current = null;
     capturedInitialForScanRef.current = null;
     setInitialIngredients([]);
@@ -172,6 +183,7 @@ export default function Home() {
     (id: string) => {
       setIsLiveScan(false);
       setProfileChangedSinceScan(false);
+      setSampleScan(null);
       scanTimeProfileRef.current = null;
       capturedInitialForScanRef.current = null;
       setInitialIngredients([]);
@@ -226,21 +238,25 @@ export default function Home() {
       />
 
       {/* Main Content Container (max-w-[1120px] per Stitch) */}
-      <main className="flex-1 w-full max-w-[1120px] mx-auto px-4 md:px-8 py-8 md:py-14 flex flex-col gap-10">
+      <main className="flex-1 w-full max-w-[1120px] mx-auto px-4 md:px-8 py-8 md:py-12 flex flex-col gap-8">
         {/* Section Title Header (When not showing results or loading details) */}
-        {!scanResult && !(isProcessing && stage === 'idle') && (
-          <section className="flex flex-col gap-3">
+        {!scanResult && !sampleScan && !(isProcessing && stage === 'idle') && (
+          <section className="flex flex-col gap-2.5">
+            <span className="inline-flex w-fit items-center gap-2 px-3 py-1 rounded-full bg-sand border border-[rgba(11,59,60,0.08)] font-label text-[12px] font-semibold text-deep-teal">
+              <span className="w-2 h-2 rounded-full bg-tangerine" aria-hidden="true" />
+              Deterministic Rules · 0 to 100
+            </span>
             <h1 className="font-display text-[32px] md:text-[52px] leading-[36px] md:leading-[56px] font-bold tracking-[-0.03em] text-deep-teal">
               Scan a label
             </h1>
-            <p className="font-body text-[15px] md:text-[17px] text-muted-teal">
-              Your photo is not stored.
+            <p className="font-body text-[15px] md:text-[17px] text-muted-teal max-w-[54ch]">
+              Snap any ingredient list for an instant 0–100 safety breakdown. Your photo is never stored.
             </p>
           </section>
         )}
 
         {/* 1. Scanner Card (Idle, uploading, or error) */}
-        {!scanResult && !(isProcessing && stage === 'idle') && (
+        {!scanResult && !sampleScan && !(isProcessing && stage === 'idle') && (
           <ScannerCard
             onScan={handleScan}
             isProcessing={isProcessing}
@@ -255,18 +271,31 @@ export default function Home() {
           />
         )}
 
-        {/* 2. Batch 4 Results View (or Loading Skeleton when loading saved scan details) */}
-        {(scanResult || (isProcessing && stage === 'idle')) && (
+        {/* 1b. Interactive Sample Explorer & Bento Principles (Idle only) */}
+        {!scanResult && !sampleScan && !isProcessing && stage === 'idle' && (
+          <LandingShowcase
+            onSelectSample={(result, sampleExplanations) => {
+              setSampleScan({ result, explanations: sampleExplanations });
+            }}
+          />
+        )}
+
+        {/* 2. Batch 4 Results View (Live, Saved, or Sample Preview) */}
+        {(scanResult || sampleScan || (isProcessing && stage === 'idle')) && (
           <ResultsView
-            result={scanResult}
-            explanations={explanations}
-            isLoading={!scanResult && isProcessing}
+            result={scanResult ?? sampleScan?.result ?? null}
+            explanations={sampleScan ? sampleScan.explanations : explanations}
+            isLoading={!scanResult && !sampleScan && isProcessing}
             isLiveScan={isLiveScan}
             createdAt={createdAt}
-            initialIngredients={initialIngredients}
+            initialIngredients={
+              sampleScan
+                ? sampleScan.result.items.map((item) => item.raw_name)
+                : initialIngredients
+            }
             profileChangedSinceScan={profileChangedSinceScan}
-            onPatchIngredients={patchIngredients}
-            onUndo={undoPatch}
+            onPatchIngredients={sampleScan ? async () => false : patchIngredients}
+            onUndo={sampleScan ? async () => false : undoPatch}
             onScanAnother={handleCancel}
           />
         )}

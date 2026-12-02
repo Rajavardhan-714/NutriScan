@@ -8,6 +8,10 @@ export interface TierLegendProps {
 
 const LEGEND_ITEMS = [
   {
+    label: 'Harmless, 0',
+    dotClass: 'bg-leaf/40 border-[1.6px] border-leaf',
+  },
+  {
     label: 'Low, 2',
     dotClass: 'bg-leaf',
   },

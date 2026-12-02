@@ -68,12 +68,12 @@ class KnowledgeBase:
             seed_curated_by_name = {
                 ing.canonical_name.strip().lower(): ing
                 for ing in self._ingredients.values()
-                if ing.tier in (SeverityTier.LOW, SeverityTier.MODERATE, SeverityTier.HIGH)
+                if ing.tier in (SeverityTier.HARMLESS, SeverityTier.LOW, SeverityTier.MODERATE, SeverityTier.HIGH)
             }
             seed_curated_by_alias = {
                 alias: self._ingredients[ing_id]
                 for alias, ing_id in self._alias_map.items()
-                if ing_id in self._ingredients and self._ingredients[ing_id].tier in (SeverityTier.LOW, SeverityTier.MODERATE, SeverityTier.HIGH)
+                if ing_id in self._ingredients and self._ingredients[ing_id].tier in (SeverityTier.HARMLESS, SeverityTier.LOW, SeverityTier.MODERATE, SeverityTier.HIGH)
             }
 
             new_ingredients: Dict[str, CanonicalIngredient] = {}
@@ -220,6 +220,36 @@ class KnowledgeBase:
                 allergen_tag="peanut",
                 aliases=["peanuts", "groundnut", "peanut butter", "peanut oil"],
             ),
+            CanonicalIngredient(
+                id="ing-e270",
+                canonical_name="lactic acid",
+                tier=SeverityTier.LOW,
+                aliases=["270", "e270", "ins 270", "ins270"],
+            ),
+            CanonicalIngredient(
+                id="ing-e332",
+                canonical_name="potassium citrates",
+                tier=SeverityTier.LOW,
+                aliases=["332", "e332", "ins 332", "ins332", "potassium citrate"],
+            ),
+            CanonicalIngredient(
+                id="ing-water",
+                canonical_name="water",
+                tier=SeverityTier.HARMLESS,
+                aliases=["purified water", "filtered water", "spring water", "carbonated water", "aqua"],
+            ),
+            CanonicalIngredient(
+                id="ing-live-cultures",
+                canonical_name="live cultures",
+                tier=SeverityTier.HARMLESS,
+                aliases=["active cultures", "probiotic cultures", "yogurt cultures", "yoghurt cultures"],
+            ),
+            CanonicalIngredient(
+                id="ing-lactase",
+                canonical_name="lactase",
+                tier=SeverityTier.HARMLESS,
+                aliases=["enzyme (lactase)", "lactase enzyme"],
+            ),
         ]
 
         for ing in seed_ingredients:
@@ -248,10 +278,20 @@ class KnowledgeBase:
             ing_id = self._alias_map[cleaned]
             return self._ingredients.get(ing_id)
 
-        # Check punctuation-stripped or normalized E-number (e.g. E-621 -> e621)
+        # Check punctuation-stripped or normalized E/INS-number (e.g. E-621 -> e621, 332 -> e332)
         normalized = cleaned.replace("-", "").replace(" ", "")
+        ins_match = re.fullmatch(r"(?:e|ins)?(\d{3,4}[a-z]?)", normalized)
+        candidate_keys = (
+            [normalized, ins_match.group(1), f"e{ins_match.group(1)}", f"ins{ins_match.group(1)}"]
+            if ins_match
+            else [normalized]
+        )
+        for key in candidate_keys:
+            if key in self._alias_map:
+                return self._ingredients.get(self._alias_map[key])
         for alias, ing_id in self._alias_map.items():
-            if len(alias) >= 4 and alias.replace("-", "").replace(" ", "") == normalized:
+            alias_norm = alias.replace("-", "").replace(" ", "")
+            if (len(alias) >= 4 or ins_match) and alias_norm in candidate_keys:
                 return self._ingredients.get(ing_id)
 
         # Stage 2: Whole-word boundary lookup (\b<alias>\b) sorted longest-first
