@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 import logging
 import os
 from typing import Dict, Optional
+from backend.app.domain.allergens import canonicalize_allergens, normalize_profile_allergies
 from backend.app.domain.models import DietaryProfile
-from backend.app.services.profile_store import VALID_ALLERGENS
 
 logger = logging.getLogger(__name__)
 
@@ -39,7 +39,7 @@ class SupabaseProfileRepository:
                 if res.data and len(res.data) > 0:
                     row = res.data[0]
                     profile = DietaryProfile(
-                        allergies=row.get("allergies") or [],
+                        allergies=canonicalize_allergens(row.get("allergies") or []),
                         is_diabetic=row.get("is_diabetic", False),
                         is_vegan=row.get("is_vegan", False),
                     )
@@ -56,31 +56,27 @@ class SupabaseProfileRepository:
     def save_profile(self, user_id: str, profile: DietaryProfile) -> DietaryProfile:
         """Validate and persist dietary profile for user_id to Supabase and fallback store."""
         # Validate that all requested allergies belong to the Major 9 taxonomy
-        for allergy in profile.allergies:
-            cleaned = allergy.strip().lower()
-            if cleaned not in VALID_ALLERGENS:
-                raise ValueError(
-                    f"Invalid allergen: '{allergy}'. Only FDA Major 9 allergens are supported: "
-                    "Milk, Eggs, Fish, Crustaceans, Tree Nuts, Peanuts, Wheat, Soybeans, Sesame."
-                )
+        # and store the canonical tag (e.g. "peanuts" -> "peanut").
+        canonical = normalize_profile_allergies(profile.allergies)
+        normalized = profile.model_copy(update={"allergies": canonical})
 
-        self._fallback[user_id] = profile
+        self._fallback[user_id] = normalized
 
         client = self._get_client()
         if client:
             try:
                 payload = {
                     "user_id": user_id,
-                    "allergies": profile.allergies,
-                    "is_diabetic": profile.is_diabetic,
-                    "is_vegan": profile.is_vegan,
+                    "allergies": normalized.allergies,
+                    "is_diabetic": normalized.is_diabetic,
+                    "is_vegan": normalized.is_vegan,
                     "updated_at": datetime.now(timezone.utc).isoformat(),
                 }
                 client.table("profiles").upsert(payload, on_conflict="user_id").execute()
             except Exception as exc:
                 logger.warning("Failed to persist profile to Supabase for user %s: %s", user_id, exc)
 
-        return profile
+        return normalized
 
 
 profile_repository = SupabaseProfileRepository()

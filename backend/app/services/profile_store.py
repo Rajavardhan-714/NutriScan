@@ -1,21 +1,10 @@
 from typing import Set
+from backend.app.domain.allergens import ALLERGEN_ALIASES, normalize_profile_allergies
 from backend.app.domain.models import DietaryProfile
 
-# Canonical FDA Major 9 Allergens and common variants
-VALID_ALLERGENS: Set[str] = {
-    "milk",
-    "eggs",
-    "fish",
-    "crustaceans",
-    "crustacean shellfish",
-    "tree nuts",
-    "peanuts",
-    "peanut",
-    "wheat",
-    "soybeans",
-    "soy",
-    "sesame",
-}
+# Backwards-compatible set of accepted spellings. Kept for callers that still
+# import it; canonicalization itself lives in backend.app.domain.allergens.
+VALID_ALLERGENS: Set[str] = set(ALLERGEN_ALIASES.keys())
 
 
 class ProfileStore:
@@ -26,16 +15,9 @@ class ProfileStore:
         return self._profile
 
     def save_profile(self, profile: DietaryProfile) -> DietaryProfile:
-        # Validate that all requested allergies belong to the Major 9 taxonomy
-        for allergy in profile.allergies:
-            cleaned = allergy.strip().lower()
-            if cleaned not in VALID_ALLERGENS:
-                raise ValueError(
-                    f"Invalid allergen: '{allergy}'. Only FDA Major 9 allergens are supported: "
-                    "Milk, Eggs, Fish, Crustaceans, Tree Nuts, Peanuts, Wheat, Soybeans, Sesame."
-                )
-
-        self._profile = profile
+        # Validate and store the canonical Major 9 tag, never the UI spelling.
+        canonical = normalize_profile_allergies(profile.allergies)
+        self._profile = profile.model_copy(update={"allergies": canonical})
         return self._profile
 
 

@@ -23,7 +23,7 @@ A transparent, deterministic rule-based score from `0` to `100` calculated from 
 
 ### Dietary Profile
 User-defined attributes influencing scoring and alerts:
-- **Allergies**: List of allergen tags (e.g., peanuts, soy, dairy, gluten). Matching ingredients trigger an Allergen Alert and cap the score at 40.
+- **Allergies**: List of canonical allergen tags (see **Canonical Allergen Tag**). Matching ingredients trigger an Allergen Alert and cap the score at 40.
 - **Diabetic Toggle**: When active, sugar-related ingredients elevate by one severity tier (e.g., Moderate becomes High).
 - **Vegan Toggle**: When active, animal-derived ingredients incur an additional penalty (+15) and receive a "Not vegan" flag.
 
@@ -56,6 +56,10 @@ The deep execution module that orchestrates vision OCR extraction, zero-storage 
 ### Major 9 Allergens
 The standardized set of 9 priority food allergens recognized in the dietary profile: Milk, Eggs, Fish, Crustaceans, Tree Nuts, Peanuts, Wheat, Soybeans, and Sesame.
 _Avoid_: Custom allergy list, EU 14 (for MVP).
+
+### Canonical Allergen Tag
+The single normalized spelling of a Major 9 allergen used for persistence and matching: `milk`, `egg`, `fish`, `shellfish`, `tree nut`, `peanut`, `wheat`, `soy`, `sesame`. Frontend chip ids (`eggs`, `crustaceans`, `tree nuts`, `peanuts`, `soybeans`) and Gemini/Open Food Facts variants are mapped to these tags by `backend/app/domain/allergens.py` before any comparison or storage.
+_Avoid_: Comparing raw UI labels or vendor tags directly against each other.
 
 ### Sugar-Related Ingredient
 An ingredient tagged as containing simple sugars, syrups, or high-glycemic sweeteners. For diabetic profiles, Low-tier sugars escalate to Moderate, and Moderate-tier sugars escalate to High (capped at 20 penalty points).

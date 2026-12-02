@@ -1,6 +1,8 @@
 import logging
 import os
 from typing import List, Optional
+from backend.app.domain.allergens import canonicalize_allergen, canonicalize_allergens
+from backend.app.domain.knowledge_base import KnowledgeBase
 from backend.app.domain.models import (
     DietaryProfile,
     ParsedItem,
@@ -8,7 +10,6 @@ from backend.app.domain.models import (
     SeverityTier,
     TIER_PENALTIES,
 )
-from backend.app.domain.knowledge_base import KnowledgeBase
 
 logger = logging.getLogger(__name__)
 
@@ -45,8 +46,10 @@ class ScoringEngine:
 
         total_penalties = 0
         allergen_alerts = set()
-        user_allergies = [a.strip().lower() for a in profile.allergies if a.strip()]
-        has_user_allergies = len(user_allergies) > 0
+        # Canonicalize both sides of the comparison: the UI, Gemini, and the
+        # knowledge base each spell the Major 9 allergens differently.
+        user_allergies = set(canonicalize_allergens(profile.allergies))
+        has_user_allergies = bool(user_allergies)
 
         processed_items: List[ParsedItem] = []
         unknown_count = 0
@@ -81,8 +84,9 @@ class ScoringEngine:
                 if "Not vegan" not in item.flags:
                     item.flags.append("Not vegan")
 
-            # 3. Allergy check
-            if item.allergen_tag and item.allergen_tag.strip().lower() in user_allergies:
+            # 3. Allergy check (canonical tags on both sides)
+            item_allergen = canonicalize_allergen(item.allergen_tag)
+            if item_allergen is not None and item_allergen in user_allergies:
                 allergen_alerts.add(item.allergen_tag)
                 if f"Allergen conflict: {item.allergen_tag}" not in item.flags:
                     item.flags.append(f"Allergen conflict: {item.allergen_tag}")
