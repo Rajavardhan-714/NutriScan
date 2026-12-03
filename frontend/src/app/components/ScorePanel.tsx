@@ -304,10 +304,17 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
             )}
           </svg>
 
-          <div className="absolute bottom-1 flex flex-col items-center text-center">
-            <span className="font-display text-[80px] md:text-[86px] leading-none font-bold tracking-[-0.035em] text-deep-teal tabular-nums">
-              {isEmptyList ? '—' : isV3 ? `${clampedScore}%` : clampedScore}
-            </span>
+          <div className="absolute bottom-2 flex flex-col items-center text-center">
+            {isV3 && !isEmptyList ? (
+              <span className="font-display text-[48px] md:text-[54px] leading-none font-bold tracking-[-0.035em] text-deep-teal tabular-nums inline-flex items-baseline">
+                {clampedScore}
+                <span className="text-[26px] md:text-[30px] font-semibold ml-0.5">%</span>
+              </span>
+            ) : (
+              <span className="font-display text-[80px] md:text-[86px] leading-none font-bold tracking-[-0.035em] text-deep-teal tabular-nums">
+                {isEmptyList ? '—' : clampedScore}
+              </span>
+            )}
             <span className="font-body text-[14px] leading-5 text-muted-teal mt-1">
               {isV3 ? 'Safety rating' : '0 to 100'}
             </span>
