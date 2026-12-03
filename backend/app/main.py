@@ -16,6 +16,7 @@ if os.path.exists(_env_path):
 from backend.app.api.scans import router as scans_router, gemini_client as scans_gemini_client
 from backend.app.api.profile import router as profile_router
 from backend.app.api.curation import router as curation_router
+from backend.app.api.auth import router as auth_router
 from backend.app.domain.knowledge_base import default_knowledge_base
 
 
@@ -45,6 +46,7 @@ app.add_middleware(
 app.include_router(scans_router)
 app.include_router(profile_router)
 app.include_router(curation_router)
+app.include_router(auth_router)
 
 
 @app.get("/health")

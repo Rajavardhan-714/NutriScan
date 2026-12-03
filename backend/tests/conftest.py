@@ -37,6 +37,8 @@ def hermetic_isolation(request, monkeypatch):
         yield
         return
 
+    monkeypatch.setenv("SCORING_VERSION", "v1")
+
     # (a) Seed-only KnowledgeBase + stubbed reload / Supabase client
     _reset_default_kb_to_seed()
 
