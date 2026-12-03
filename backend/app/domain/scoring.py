@@ -68,6 +68,7 @@ class ScoringEngine:
         processed_items: List[ParsedItem] = []
         unknown_count = 0
         total_items = len(items)
+        max_weighted_penalty = 0.0
 
         for idx, original_item in enumerate(items):
             item = original_item.model_copy(deep=True)
@@ -90,9 +91,11 @@ class ScoringEngine:
 
             item.tier_applied = applied_tier
             base_penalty = TIER_PENALTIES.get(applied_tier, 0)
-            if is_v3 and base_penalty > 0:
+            if is_v3:
                 weight = _position_weight(idx, total_items)
-                item_penalty = max(1, round(base_penalty * weight))
+                if applied_tier not in (SeverityTier.UNKNOWN, SeverityTier.UNCURATED):
+                    max_weighted_penalty += TIER_PENALTIES[UNKNOWN_WORST_CASE_TIER] * weight
+                item_penalty = max(1, round(base_penalty * weight)) if base_penalty > 0 else 0
             else:
                 item_penalty = base_penalty
 
@@ -118,8 +121,16 @@ class ScoringEngine:
             total_penalties += item_penalty
             processed_items.append(item)
 
-        # Base score calculation: 100 - sum(penalties), clamped to [0, 100]
-        base_score = max(0, min(100, 100 - total_penalties))
+        # Base score calculation:
+        # - v1/v2: 100 - sum(penalties), clamped to [0, 100]
+        # - v3: normalized percentage safety across known items (0% to 100%, never negative on long lists)
+        if is_v3:
+            if max_weighted_penalty > 0:
+                base_score = max(0, min(100, round(100 * (1 - (total_penalties / max_weighted_penalty)))))
+            else:
+                base_score = 100
+        else:
+            base_score = max(0, min(100, 100 - total_penalties))
 
         # Allergy cap: v1 caps at 40 when base_score > 40; v2/v3 treat allergens as a gate only.
         if has_range:
@@ -129,7 +140,17 @@ class ScoringEngine:
             worst_case_penalty = total_penalties + (
                 unknown_count * TIER_PENALTIES[UNKNOWN_WORST_CASE_TIER]
             )
-            score_min: Optional[int] = max(0, min(100, 100 - worst_case_penalty))
+            if is_v3:
+                worst_case_max = max_weighted_penalty + (
+                    unknown_count * TIER_PENALTIES[UNKNOWN_WORST_CASE_TIER]
+                )
+                score_min: Optional[int] = (
+                    max(0, min(100, round(100 * (1 - (worst_case_penalty / worst_case_max)))))
+                    if worst_case_max > 0
+                    else 100
+                )
+            else:
+                score_min = max(0, min(100, 100 - worst_case_penalty))
         else:
             cap_applied = bool(allergen_alerts and base_score > 40)
             final_score = 40 if cap_applied else base_score

@@ -44,12 +44,26 @@ def test_v3_position_weighted_scoring(monkeypatch):
 
     assert result.scoring_version == "v3"
     # sugar (Moderate=8 * 1.25 = 10), water (Harmless=0), palm oil (Low=2 * 1.0 = 2), E621 (Moderate=8 * 0.75 = 6)
+    # max_weighted_penalty = 20 * (1.25 + 1.0 + 1.0 + 0.75) = 80 -> round(100 * (1 - 18/80)) = 78
     penalties = [item.penalty for item in result.items]
     assert penalties == [10, 0, 2, 6]
     assert result.penalty_total == 18
-    assert result.score == 82
-    assert result.score_min == 82
-    assert result.score_max == 82
+    assert result.score == 78
+    assert result.score_min == 78
+    assert result.score_max == 78
+
+
+def test_v3_long_list_never_drops_to_zero_on_low_ingredients(monkeypatch):
+    monkeypatch.setenv("SCORING_VERSION", "v3")
+    kb = KnowledgeBase()
+    parser = IngredientParser(kb)
+    engine = ScoringEngine(kb)
+
+    items = [parser.parse_item("palm oil") for _ in range(25)]
+    result = engine.calculate_score(items, profile=DietaryProfile())
+
+    assert result.scoring_version == "v3"
+    assert result.score == 90
 
 
 @pytest.mark.anyio

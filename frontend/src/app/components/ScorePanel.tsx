@@ -29,6 +29,8 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
   const incomplete_analysis = result?.incomplete_analysis === true;
   const items = result?.items ?? [];
   const isV2 = result?.scoring_version === 'v2';
+  const isV3 = result?.scoring_version === 'v3';
+  const isRangeModel = isV2 || isV3;
   const score_min = result?.score_min;
   const score_max = result?.score_max;
 
@@ -56,26 +58,29 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
     }
   }, [result, isEmptyList]);
 
-  const isFloored = typeof penalty_total === 'number' && penalty_total > 100 && score === 0;
+  const isFloored = !isV3 && typeof penalty_total === 'number' && penalty_total > 100 && score === 0;
   const hasAllergenAlerts = allergen_alerts.length > 0;
-  const isCappedAllergen = !isV2 && hasAllergenAlerts && cap_applied;
+  const isCappedAllergen = !isRangeModel && hasAllergenAlerts && cap_applied;
   const hasRange =
     !isEmptyList &&
     typeof score_min === 'number' &&
     typeof score_max === 'number' &&
     score_min < score_max;
-  const showAllergenGateChip = isV2 && !isEmptyList && hasAllergenAlerts;
+  const showAllergenGateChip = isRangeModel && !isEmptyList && hasAllergenAlerts;
   const showNotVeganChip =
-    isV2 && !isEmptyList && items.some((item) => item.flags.includes('Not vegan'));
+    isRangeModel && !isEmptyList && items.some((item) => item.flags.includes('Not vegan'));
 
   // Equation / Cap chip rules (Batch 4b):
-  // - If cap_applied is true -> "Capped at 40"
+  // - If v3 -> "{score}% safe"
+  // - Else if cap_applied is true -> "Capped at 40"
   // - Else if penalty_total > 100 && score === 0 -> "100 − {penalty_total} → 0"
   // - Else if penalty_total is a number && 100 - penalty_total === score -> "100 − {penalty_total} = {score}"
   // - Otherwise hide
   let equationChipText: string | null = null;
   if (!isEmptyList && result) {
-    if (isCappedAllergen) {
+    if (isV3) {
+      equationChipText = `${score}% safe`;
+    } else if (isCappedAllergen) {
       equationChipText = 'Capped at 40';
     } else if (isFloored) {
       equationChipText = `100 − ${penalty_total} → 0`;
@@ -301,9 +306,11 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
 
           <div className="absolute bottom-1 flex flex-col items-center text-center">
             <span className="font-display text-[80px] md:text-[86px] leading-none font-bold tracking-[-0.035em] text-deep-teal tabular-nums">
-              {isEmptyList ? '—' : clampedScore}
+              {isEmptyList ? '—' : isV3 ? `${clampedScore}%` : clampedScore}
             </span>
-            <span className="font-body text-[14px] leading-5 text-muted-teal mt-1">0 to 100</span>
+            <span className="font-body text-[14px] leading-5 text-muted-teal mt-1">
+              {isV3 ? 'Safety rating' : '0 to 100'}
+            </span>
           </div>
         </div>
 
