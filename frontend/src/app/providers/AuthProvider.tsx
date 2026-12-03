@@ -89,7 +89,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [supabase]);
 
   const signIn = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    let { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error && error.message.toLowerCase().includes('confirm')) {
+      try {
+        const confirmRes = await fetch(`${API_BASE_URL}/api/auth/confirm`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+        if (confirmRes.ok) {
+          const retry = await supabase.auth.signInWithPassword({ email, password });
+          error = retry.error;
+        }
+      } catch {
+        // Ignore and return original error
+      }
+    }
     if (error) {
       return { error, code: (error as { code?: string }).code };
     }

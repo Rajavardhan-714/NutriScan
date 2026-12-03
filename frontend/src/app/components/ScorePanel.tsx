@@ -147,7 +147,7 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
           aria-label={
             isEmptyList ? 'Safety score unavailable' : `Safety score ${clampedScore} out of 100`
           }
-          className="relative w-[260px] md:w-[280px] h-[154px] md:h-[164px] flex items-end justify-center"
+          className="relative w-65 md:w-70 h-38.5 md:h-41 flex items-end justify-center"
         >
           <svg viewBox="0 0 280 164" className="w-full h-full overflow-visible" aria-hidden="true">
             {/* Tick marks at 0, 25, 50, 75, 100 */}
@@ -451,7 +451,7 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
       {/* Collapsed Disclosure: Penalty breakdown (only if penalty_total is defined and not empty) */}
       {showBreakdown && (
         <details className="pt-2 border-t border-[rgba(11,59,60,0.08)] group">
-          <summary className="min-h-[44px] flex items-center justify-between cursor-pointer list-none font-label text-[15px] font-semibold text-deep-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine rounded-inner px-1">
+          <summary className="min-h-11 flex items-center justify-between cursor-pointer list-none font-label text-[15px] font-semibold text-deep-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine rounded-inner px-1">
             <span>Penalty breakdown</span>
             <svg
               aria-hidden="true"
@@ -514,7 +514,7 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
       <button
         type="button"
         onClick={onScanAnother}
-        className="apple-button w-full min-h-[48px] rounded-full bg-tangerine text-cream font-label text-[19px] leading-6 font-semibold inline-flex items-center justify-center hover:opacity-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand"
+        className="apple-button w-full min-h-12 rounded-full bg-tangerine text-cream font-label text-[19px] leading-6 font-semibold inline-flex items-center justify-center hover:opacity-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand"
       >
         Scan another
       </button>
