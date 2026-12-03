@@ -15,15 +15,24 @@ import { DietaryProfile } from './types';
 import { API_BASE_URL } from './config';
 
 let healthWarmed = false;
+let healthReady = false;
 
 export default function Home() {
   const { user, signOut, setAuthSheetOpen, signInSuccessCount } = useAuth();
+  const [backendReady, setBackendReady] = useState(healthReady);
 
   // Wake up the backend (e.g. Render free-tier cold start) as soon as the scanner opens.
   useEffect(() => {
-    if (healthWarmed) return;
+    if (healthReady || healthWarmed) return;
     healthWarmed = true;
-    fetch(`${API_BASE_URL}/health`).catch(() => {});
+    fetch(`${API_BASE_URL}/health`)
+      .then((res) => {
+        if (res.ok) {
+          healthReady = true;
+          setBackendReady(true);
+        }
+      })
+      .catch(() => {});
   }, []);
   const [profileOpen, setProfileOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -268,6 +277,7 @@ export default function Home() {
             hasPendingRetry={hasPendingRetry}
             onRetryScan={handleRetryScan}
             onFileSelected={handleNewFileChosen}
+            isBackendWaking={!backendReady}
           />
         )}
 

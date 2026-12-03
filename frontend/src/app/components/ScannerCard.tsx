@@ -15,6 +15,7 @@ export interface ScannerCardProps {
   hasPendingRetry?: boolean;
   onRetryScan?: () => void;
   onFileSelected?: (file: File) => void;
+  isBackendWaking?: boolean;
 }
 
 export const ScannerCard: React.FC<ScannerCardProps> = ({
@@ -28,6 +29,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
   hasPendingRetry,
   onRetryScan,
   onFileSelected,
+  isBackendWaking = false,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -347,6 +349,15 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
                   );
                 })}
               </ol>
+
+              {activeStep === 1 && isBackendWaking && (
+                <p
+                  role="status"
+                  className="font-body text-[13px] text-muted-teal bg-sand/70 border border-[rgba(11,59,60,0.08)] rounded-inner px-3.5 py-2.5"
+                >
+                  Waking up the analysis server — the first scan after idle can take up to 50 seconds.
+                </p>
+              )}
 
               {/* Cancel Button */}
               <div className="pt-2">
