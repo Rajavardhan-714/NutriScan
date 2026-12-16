@@ -1,13 +1,23 @@
 import os
+import threading
 import time
 from typing import Optional
+
+import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-import jwt
+from jwt import PyJWKClient, PyJWKClientError
 from pydantic import BaseModel
 
 DEFAULT_DEV_JWT_SECRET = "nutriscan-development-jwt-secret-key-at-least-32-chars-long"
+ASYMMETRIC_ALGORITHMS = frozenset({"ES256", "RS256"})
+JWKS_CACHE_TTL_SECONDS = 600
+JWKS_TIMEOUT_SECONDS = 10
+
 security = HTTPBearer(auto_error=False)
+
+_jwks_clients: dict[str, tuple[float, PyJWKClient]] = {}
+_jwks_lock = threading.Lock()
 
 
 class AuthenticatedUser(BaseModel):
@@ -18,6 +28,39 @@ class AuthenticatedUser(BaseModel):
 
 def get_jwt_secret() -> str:
     return os.environ.get("SUPABASE_JWT_SECRET") or DEFAULT_DEV_JWT_SECRET
+
+
+def get_supabase_url() -> Optional[str]:
+    url = os.environ.get("SUPABASE_URL")
+    if not url:
+        return None
+    return url.rstrip("/")
+
+
+def get_jwks_url() -> Optional[str]:
+    supabase_url = get_supabase_url()
+    if not supabase_url:
+        return None
+    return f"{supabase_url}/auth/v1/.well-known/jwks.json"
+
+
+def _get_jwks_client(jwks_url: str) -> PyJWKClient:
+    """Return a cached JWKS client so signing keys are not re-fetched per request."""
+    now = time.monotonic()
+    with _jwks_lock:
+        cached = _jwks_clients.get(jwks_url)
+        if cached and now - cached[0] < JWKS_CACHE_TTL_SECONDS:
+            return cached[1]
+
+    client = PyJWKClient(
+        jwks_url,
+        cache_keys=True,
+        lifespan=JWKS_CACHE_TTL_SECONDS,
+        timeout=JWKS_TIMEOUT_SECONDS,
+    )
+    with _jwks_lock:
+        _jwks_clients[jwks_url] = (now, client)
+    return client
 
 
 def create_access_token(
@@ -42,37 +85,61 @@ def create_access_token(
     return jwt.encode(payload, signing_secret, algorithm="HS256")
 
 
+def _unauthorized(detail: str) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail=detail,
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
+
+def _resolve_verification_key(algorithm: str, token: str) -> tuple[object, list[str]]:
+    """Pick the key/algorithm pair for a token header.
+
+    Supabase projects that use asymmetric signing keys issue ES256/RS256 tokens
+    that must be verified against the project JWKS. Legacy projects and local
+    dev/test tokens are signed with HS256 and use SUPABASE_JWT_SECRET.
+    """
+    if algorithm in ASYMMETRIC_ALGORITHMS:
+        jwks_url = get_jwks_url()
+        if not jwks_url:
+            raise _unauthorized("Invalid token: asymmetric signing key is not configured")
+        try:
+            signing_key = _get_jwks_client(jwks_url).get_signing_key_from_jwt(token)
+        except PyJWKClientError as exc:
+            raise _unauthorized(f"Invalid token: {exc}") from exc
+        return signing_key.key, [algorithm]
+
+    if algorithm == "HS256":
+        return get_jwt_secret(), ["HS256"]
+
+    raise _unauthorized(f"Invalid token: unsupported algorithm '{algorithm}'")
+
+
 def _decode_user(token: str) -> AuthenticatedUser:
     """Decode and validate a Supabase JWT token, returning AuthenticatedUser."""
-    secret = get_jwt_secret()
+    try:
+        header = jwt.get_unverified_header(token)
+    except jwt.PyJWTError as exc:
+        raise _unauthorized(f"Invalid token: {exc}") from exc
+
+    key, algorithms = _resolve_verification_key(str(header.get("alg", "")), token)
 
     try:
         payload = jwt.decode(
             token,
-            secret,
-            algorithms=["HS256"],
+            key,
+            algorithms=algorithms,
             options={"verify_aud": False},
         )
-    except jwt.ExpiredSignatureError:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token has expired",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    except jwt.ExpiredSignatureError as exc:
+        raise _unauthorized("Token has expired") from exc
     except jwt.PyJWTError as exc:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Invalid token: {str(exc)}",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise _unauthorized(f"Invalid token: {exc}") from exc
 
     user_id = payload.get("sub")
     if not user_id:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token payload missing subject ('sub') claim",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+        raise _unauthorized("Token payload missing subject ('sub') claim")
 
     return AuthenticatedUser(
         user_id=str(user_id),
