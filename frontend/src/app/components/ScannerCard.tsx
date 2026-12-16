@@ -4,8 +4,21 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PipelineStage } from '../types';
 import { Alert } from './ui/Alert';
 
+interface DetectedBarcode {
+  rawValue: string;
+}
+
+interface BarcodeDetectorInstance {
+  detect(source: ImageBitmapSource): Promise<DetectedBarcode[]>;
+}
+
+interface BarcodeDetectorConstructor {
+  new (options?: { formats?: string[] }): BarcodeDetectorInstance;
+}
+
 export interface ScannerCardProps {
   onScan: (file: File) => void;
+  onBarcodeSubmit?: (barcode: string) => void;
   isProcessing: boolean;
   stage: PipelineStage;
   errorMessage: string | null;
@@ -20,6 +33,7 @@ export interface ScannerCardProps {
 
 export const ScannerCard: React.FC<ScannerCardProps> = ({
   onScan,
+  onBarcodeSubmit,
   isProcessing,
   stage,
   errorMessage,
@@ -36,12 +50,22 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const preparingRef = useRef(false);
+  const barcodeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [dragActive, setDragActive] = useState(false);
   const [fileValidationError, setFileValidationError] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraStarting, setCameraStarting] = useState(false);
+  const [scanMode, setScanMode] = useState<'photo' | 'barcode'>('photo');
+  const [barcodeInput, setBarcodeInput] = useState('');
+  const [barcodeValidationError, setBarcodeValidationError] = useState<string | null>(null);
+  const [barcodeDetectorSupported, setBarcodeDetectorSupported] = useState(false);
+  const [barcodeCameraOpen, setBarcodeCameraOpen] = useState(false);
 
   const stopCamera = () => {
+    if (barcodeIntervalRef.current) {
+      clearInterval(barcodeIntervalRef.current);
+      barcodeIntervalRef.current = null;
+    }
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
@@ -50,23 +74,141 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
       videoRef.current.srcObject = null;
     }
     setCameraOpen(false);
+    setBarcodeCameraOpen(false);
     setCameraStarting(false);
   };
 
   useEffect(() => {
-    if (cameraOpen && videoRef.current && streamRef.current) {
+    if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+      setBarcodeDetectorSupported(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if ((cameraOpen || barcodeCameraOpen) && videoRef.current && streamRef.current) {
       videoRef.current.srcObject = streamRef.current;
     }
-  }, [cameraOpen]);
+  }, [cameraOpen, barcodeCameraOpen]);
+
+  useEffect(() => {
+    if (!barcodeCameraOpen) return;
+
+    const BarcodeDetectorCtor = (
+      window as unknown as { BarcodeDetector?: BarcodeDetectorConstructor }
+    ).BarcodeDetector;
+
+    if (!BarcodeDetectorCtor) return;
+
+    let detector: BarcodeDetectorInstance;
+    try {
+      detector = new BarcodeDetectorCtor({
+        formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
+      });
+    } catch {
+      detector = new BarcodeDetectorCtor();
+    }
+
+    let active = true;
+    let detecting = false;
+
+    barcodeIntervalRef.current = setInterval(async () => {
+      if (!active || detecting) return;
+      const video = videoRef.current;
+      if (!video || video.readyState < 2 || video.videoWidth === 0) return;
+
+      detecting = true;
+      try {
+        const codes = await detector.detect(video);
+        if (!active) return;
+        for (const code of codes) {
+          const cleaned = (code.rawValue || '').replace(/[\s-]+/g, '').trim();
+          if (/^\d{8,14}$/.test(cleaned)) {
+            active = false;
+            stopCamera();
+            setBarcodeInput(cleaned);
+            setBarcodeValidationError(null);
+            onBarcodeSubmit?.(cleaned);
+            break;
+          }
+        }
+      } catch {
+        // Ignore single-frame detection errors while camera focuses
+      } finally {
+        detecting = false;
+      }
+    }, 220);
+
+    return () => {
+      active = false;
+      if (barcodeIntervalRef.current) {
+        clearInterval(barcodeIntervalRef.current);
+        barcodeIntervalRef.current = null;
+      }
+    };
+  }, [barcodeCameraOpen, onBarcodeSubmit]);
 
   useEffect(() => {
     return () => {
+      if (barcodeIntervalRef.current) {
+        clearInterval(barcodeIntervalRef.current);
+        barcodeIntervalRef.current = null;
+      }
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((track) => track.stop());
         streamRef.current = null;
       }
     };
   }, []);
+
+  const openBarcodeCamera = async () => {
+    setBarcodeValidationError(null);
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setBarcodeValidationError(
+        'Camera access is unavailable here. Please type the barcode digits below.'
+      );
+      return;
+    }
+
+    setCameraStarting(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+      streamRef.current = stream;
+      setBarcodeCameraOpen(true);
+    } catch {
+      setBarcodeValidationError(
+        'Camera access was denied or no camera was found. You can type the barcode digits below.'
+      );
+    } finally {
+      setCameraStarting(false);
+    }
+  };
+
+  const handleModeSwitch = (nextMode: 'photo' | 'barcode') => {
+    if (nextMode === scanMode) return;
+    stopCamera();
+    setFileValidationError(null);
+    setBarcodeValidationError(null);
+    setScanMode(nextMode);
+  };
+
+  const handleBarcodeFormSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = barcodeInput.replace(/[\s-]+/g, '').trim();
+    if (!/^\d{8,14}$/.test(cleaned)) {
+      setBarcodeValidationError('Please enter an 8 to 14 digit EAN or UPC barcode.');
+      return;
+    }
+    setBarcodeValidationError(null);
+    onBarcodeSubmit?.(cleaned);
+  };
 
   const openCamera = async () => {
     setFileValidationError(null);
@@ -400,7 +542,138 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
 
       <section aria-label="Label scanner" className="lg:col-span-7">
         <article className="bg-sand border border-[rgba(11,59,60,0.08)] rounded-card p-6 md:p-7 flex flex-col gap-6">
-          {cameraOpen ? (
+          {/* Mode Toggle: Label Photo vs Barcode */}
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div
+              role="group"
+              aria-label="Scan mode"
+              className="inline-flex items-center p-1 rounded-full bg-cream border border-[rgba(11,59,60,0.1)]"
+            >
+              <button
+                type="button"
+                aria-pressed={scanMode === 'photo'}
+                onClick={() => handleModeSwitch('photo')}
+                className={`apple-button min-h-[38px] px-4 rounded-full font-label text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine ${
+                  scanMode === 'photo'
+                    ? 'bg-deep-teal text-cream shadow-sm'
+                    : 'text-muted-teal hover:text-deep-teal'
+                }`}
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
+                  <circle cx="12" cy="13" r="3" />
+                </svg>
+                <span>Label Photo</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={scanMode === 'barcode'}
+                onClick={() => handleModeSwitch('barcode')}
+                className={`apple-button min-h-[38px] px-4 rounded-full font-label text-[14px] font-semibold inline-flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine ${
+                  scanMode === 'barcode'
+                    ? 'bg-deep-teal text-cream shadow-sm'
+                    : 'text-muted-teal hover:text-deep-teal'
+                }`}
+              >
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                  <path d="M4 6v12M7.5 6v12M11 6v12M14 6v12M17.5 6v12M20 6v12" />
+                </svg>
+                <span>Barcode</span>
+              </button>
+            </div>
+          </div>
+
+          {scanMode === 'barcode' ? (
+            barcodeCameraOpen ? (
+              <div className="relative min-h-[260px] md:min-h-[320px] rounded-inner overflow-hidden bg-deep-teal flex items-center justify-center animate-spring-in">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-full max-h-[380px] object-cover"
+                />
+                {/* 4 Corner Registration Brackets */}
+                <span aria-hidden="true" className="pointer-events-none absolute top-4 left-4 w-6 h-6 border-t-2 border-l-2 border-cream rounded-tl-[6px]" />
+                <span aria-hidden="true" className="pointer-events-none absolute top-4 right-4 w-6 h-6 border-t-2 border-r-2 border-cream rounded-tr-[6px]" />
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-4 left-4 w-6 h-6 border-b-2 border-l-2 border-cream rounded-bl-[6px]" />
+                <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 w-6 h-6 border-b-2 border-r-2 border-cream rounded-br-[6px]" />
+                <div className="pointer-events-none absolute bottom-4 inset-x-0 flex justify-center">
+                  <span className="px-4 py-1.5 rounded-full bg-deep-teal/85 text-cream font-label text-[13px] font-medium border border-cream/20">
+                    Point camera at an EAN or UPC barcode…
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleBarcodeFormSubmit}
+                className="rounded-inner bg-cream border border-[rgba(11,59,60,0.08)] p-6 flex flex-col gap-5 animate-spring-in"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 rounded-inner bg-sand border border-[rgba(11,59,60,0.08)] flex items-center justify-center text-deep-teal shrink-0">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                      <path d="M4 6v12M7.5 6v12M11 6v12M14 6v12M17.5 6v12M20 6v12" />
+                    </svg>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <h2 className="font-display text-[17px] font-semibold text-deep-teal">
+                      Look up by barcode
+                    </h2>
+                    <p className="font-body text-[14px] text-muted-teal leading-relaxed">
+                      Enter an 8–14 digit EAN or UPC code to fetch ingredients from Open Food Facts.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2">
+                  <label
+                    htmlFor="nutriscan-barcode-input"
+                    className="font-label text-[13px] font-semibold text-deep-teal"
+                  >
+                    Barcode number
+                  </label>
+                  <input
+                    id="nutriscan-barcode-input"
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    maxLength={18}
+                    value={barcodeInput}
+                    onChange={(e) => {
+                      setBarcodeInput(e.target.value);
+                      if (barcodeValidationError) setBarcodeValidationError(null);
+                    }}
+                    placeholder="e.g. 3017620422003"
+                    className="w-full min-h-[48px] px-4 rounded-inner bg-sand/50 border border-[rgba(11,59,60,0.18)] font-label text-[16px] text-deep-teal placeholder:text-muted-teal/60 tabular-nums focus:outline-none focus:ring-2 focus:ring-tangerine"
+                  />
+                </div>
+
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                  <button
+                    type="submit"
+                    className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-tangerine text-cream font-label text-[16px] md:text-[18px] leading-6 font-semibold inline-flex items-center justify-center gap-2.5 hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-cream cursor-pointer shadow-sm"
+                  >
+                    <span>Look up Barcode</span>
+                  </button>
+
+                  {barcodeDetectorSupported && (
+                    <button
+                      type="button"
+                      disabled={cameraStarting}
+                      onClick={openBarcodeCamera}
+                      className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-sand border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] md:text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-sand/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-cream cursor-pointer disabled:opacity-60"
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
+                        <circle cx="12" cy="13" r="3.5" />
+                      </svg>
+                      <span>{cameraStarting ? 'Opening camera...' : 'Scan with Camera'}</span>
+                    </button>
+                  )}
+                </div>
+              </form>
+            )
+          ) : cameraOpen ? (
             <div className="relative min-h-[260px] md:min-h-[340px] rounded-inner overflow-hidden bg-deep-teal flex items-center justify-center">
               <video
                 ref={videoRef}
@@ -471,17 +744,37 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
             </Alert>
           )}
 
+          {barcodeValidationError && (
+            <Alert variant="tangerine">
+              {barcodeValidationError}
+            </Alert>
+          )}
+
           {errorMessage && (
             <Alert
               variant="tangerine"
               action={
-                <button
-                  type="button"
-                  onClick={onReset}
-                  className="apple-button min-h-[36px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[13px] font-semibold text-deep-teal hover:bg-sand cursor-pointer"
-                >
-                  Try again
-                </button>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {scanMode === 'barcode' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onReset();
+                        handleModeSwitch('photo');
+                      }}
+                      className="apple-button min-h-[36px] px-4 rounded-full bg-tangerine font-label text-[13px] font-semibold text-cream hover:opacity-95 cursor-pointer"
+                    >
+                      Scan label instead
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={onReset}
+                    className="apple-button min-h-[36px] px-4 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] font-label text-[13px] font-semibold text-deep-teal hover:bg-sand cursor-pointer"
+                  >
+                    Try again
+                  </button>
+                </div>
               }
             >
               {errorMessage}
@@ -489,7 +782,19 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
           )}
 
           {/* Action Buttons: Take Photo & Upload Image (or Capture & Cancel when camera is open) */}
-          {cameraOpen ? (
+          {scanMode === 'barcode' ? (
+            barcodeCameraOpen ? (
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <button
+                  type="button"
+                  onClick={stopCamera}
+                  className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-cream border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] md:text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-sand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-sand cursor-pointer"
+                >
+                  <span>Cancel</span>
+                </button>
+              </div>
+            ) : null
+          ) : cameraOpen ? (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <button
                 type="button"

@@ -1,7 +1,8 @@
 import asyncio
 import json
+import re
 from typing import AsyncGenerator, Optional
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
@@ -13,6 +14,7 @@ from backend.app.domain.scoring import ScoringEngine
 from backend.app.repositories.profile_repository import profile_repository
 from backend.app.repositories.scan_repository import scan_repository
 from backend.app.services.gemini import GeminiVisionClient
+from backend.app.services.open_food_facts import OpenFoodFactsClient, OpenFoodFactsError
 from backend.app.services.scan_store import ScanRecord, scan_store
 from backend.app.services.profile_store import profile_store
 from backend.app.services.pipeline import ScanPipeline
@@ -24,6 +26,7 @@ kb = default_knowledge_base
 parser = IngredientParser(kb)
 scoring_engine = ScoringEngine(kb)
 gemini_client = GeminiVisionClient()
+open_food_facts_client = OpenFoodFactsClient()
 scan_pipeline = ScanPipeline(
     scan_store=scan_store,
     gemini_client=gemini_client,
@@ -76,15 +79,66 @@ async def upload_scan(
     return {"scan_id": scan.id, "status": scan.status}
 
 
+class BarcodeScanRequest(BaseModel):
+    barcode: str
+
+
+@router.post("/barcode", status_code=status.HTTP_200_OK)
+async def create_barcode_scan(
+    payload: BarcodeScanRequest,
+    user: Optional[AuthenticatedUser] = Depends(get_optional_user),
+):
+    barcode = payload.barcode.strip()
+    if not re.fullmatch(r"\d{8,14}", barcode):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid barcode format. Must be 8 to 14 digits.",
+        )
+
+    try:
+        product = await open_food_facts_client.fetch_product(barcode)
+    except OpenFoodFactsError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=str(exc),
+        ) from exc
+
+    if not product or not product.ingredients_text:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Product or ingredients not found in Open Food Facts.",
+        )
+
+    scan = scan_store.create_scan(
+        image_bytes=b"",
+        mime_type="text/plain",
+        user_id=user.user_id if user else None,
+    )
+    scan.raw_text = product.ingredients_text
+    return {
+        "scan_id": scan.id,
+        "status": scan.status,
+        "product_name": product.product_name,
+    }
+
+
 @router.get("/{scan_id}/stream")
 async def stream_scan(
     scan_id: str,
+    allergies: Optional[str] = Query(default=None),
     user: Optional[AuthenticatedUser] = Depends(get_optional_user),
 ):
     user_id = user.user_id if user else None
     scan = _find_scan(scan_id, user_id)
 
     user_profile = profile_repository.get_profile(user_id) if user_id else DietaryProfile()
+    if allergies is not None:
+        parsed_allergies = [a.strip() for a in allergies.split(",") if a.strip()]
+        user_profile = DietaryProfile(
+            allergies=parsed_allergies,
+            is_diabetic=user_profile.is_diabetic,
+            is_vegan=user_profile.is_vegan,
+        )
 
     pipeline = ScanPipeline(
         scan_store=scan_store,
@@ -189,6 +243,51 @@ async def patch_ingredients(
         async def _persist_patch():
             scan_repository.save_completed_scan(scan, user_id=user_id)
         asyncio.create_task(_persist_patch())
+
+    return {
+        "scan_id": scan.id,
+        "result": scan.result.model_dump(),
+        "explanations": scan.explanations,
+    }
+
+
+class RescoreRequest(BaseModel):
+    allergies: list[str]
+    is_diabetic: Optional[bool] = None
+    is_vegan: Optional[bool] = None
+
+
+@router.post("/{scan_id}/rescore")
+async def rescore_scan(
+    scan_id: str,
+    payload: RescoreRequest,
+    user: Optional[AuthenticatedUser] = Depends(get_optional_user),
+):
+    user_id = user.user_id if user else None
+    scan = _find_scan(scan_id, user_id)
+
+    if not scan.result or not scan.result.items:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Scan has no ingredients to rescore.",
+        )
+
+    base_profile = profile_repository.get_profile(user_id) if user_id else DietaryProfile()
+    effective_profile = DietaryProfile(
+        allergies=[a.strip() for a in payload.allergies if a.strip()],
+        is_diabetic=payload.is_diabetic if payload.is_diabetic is not None else base_profile.is_diabetic,
+        is_vegan=payload.is_vegan if payload.is_vegan is not None else base_profile.is_vegan,
+    )
+
+    items = [parser.parse_item(item.raw_name) for item in scan.result.items]
+    new_result = scoring_engine.calculate_score(items, profile=effective_profile)
+    scan.result = new_result
+
+    if user_id and gemini_client.api_key != "test-key":
+        async def _persist_rescore():
+            scan_repository.save_completed_scan(scan, user_id=user_id)
+
+        asyncio.create_task(_persist_rescore())
 
     return {
         "scan_id": scan.id,

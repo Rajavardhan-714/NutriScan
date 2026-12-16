@@ -74,6 +74,12 @@ export interface HistoryDrawerContentProps {
   onSelectScan: (scanId: string) => void;
   onRequestDelete: (item: HistoryScanItem) => void;
   onSwipeDelete: (item: HistoryScanItem) => void;
+  compareMode?: boolean;
+  selectedCompareIds?: string[];
+  canCompare?: boolean;
+  onToggleCompareMode?: () => void;
+  onToggleCompareSelect?: (scanId: string) => void;
+  onConfirmCompare?: () => void;
 }
 
 export function HistoryDrawerContent({
@@ -88,16 +94,31 @@ export function HistoryDrawerContent({
   onSelectScan,
   onRequestDelete,
   onSwipeDelete,
+  compareMode = false,
+  selectedCompareIds = [],
+  canCompare = false,
+  onToggleCompareMode,
+  onToggleCompareSelect,
+  onConfirmCompare,
 }: HistoryDrawerContentProps) {
   const countLabel = `${items.length} ${items.length === 1 ? 'scan' : 'scans'}`;
   const groups = groupHistoryScans(items);
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <span className="font-label text-[13px] font-medium text-muted-teal tabular-nums">
-          {loading ? 'Loading...' : countLabel}
+          {loading ? 'Loading...' : compareMode ? 'Select 2 completed scans' : countLabel}
         </span>
+        {!loading && !error && (canCompare || compareMode) && onToggleCompareMode && (
+          <Button
+            variant={compareMode ? 'ghost' : 'outline'}
+            size="sm"
+            onClick={onToggleCompareMode}
+          >
+            {compareMode ? 'Cancel' : 'Compare'}
+          </Button>
+        )}
       </div>
 
       {deleteError && (
@@ -195,20 +216,46 @@ export function HistoryDrawerContent({
                 {group.label}
               </h3>
               <div className="flex flex-col gap-2.5">
-                {group.items.map((item) => (
-                  <HistoryRow
-                    key={item.scan_id}
-                    item={item}
-                    onSelect={onSelectScan}
-                    onRequestDelete={onRequestDelete}
-                    onSwipeDelete={onSwipeDelete}
-                    isSwipedOpen={swipedScanId === item.scan_id}
-                    onSwipeOpenChange={onSwipeOpenChange}
-                  />
-                ))}
+                {group.items.map((item) => {
+                  const isSelected = selectedCompareIds.includes(item.scan_id);
+                  const isEligible = item.status === 'completed' && item.score !== null;
+                  const selectionDisabled =
+                    compareMode &&
+                    (!isEligible || (selectedCompareIds.length >= 2 && !isSelected));
+
+                  return (
+                    <HistoryRow
+                      key={item.scan_id}
+                      item={item}
+                      onSelect={onSelectScan}
+                      onRequestDelete={onRequestDelete}
+                      onSwipeDelete={onSwipeDelete}
+                      isSwipedOpen={swipedScanId === item.scan_id}
+                      onSwipeOpenChange={onSwipeOpenChange}
+                      selectionMode={compareMode}
+                      isSelected={isSelected}
+                      selectionDisabled={selectionDisabled}
+                      onToggleSelect={onToggleCompareSelect}
+                    />
+                  );
+                })}
               </div>
             </section>
           ))}
+
+          {compareMode && (
+            <div className="sticky bottom-0 pt-3 pb-1 bg-gradient-to-t from-sand via-sand to-transparent">
+              <Button
+                variant="primary"
+                size="md"
+                className="w-full"
+                disabled={selectedCompareIds.length !== 2}
+                onClick={onConfirmCompare}
+              >
+                {`Compare Selected (${selectedCompareIds.length}/2)`}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -227,6 +274,7 @@ export interface HistoryDrawerProps {
   onSelectScan: (scanId: string) => void;
   activeScanId?: string | null;
   onActiveScanDeleted?: () => void;
+  onCompareScans?: (leftId: string, rightId: string) => void;
 }
 
 export function HistoryDrawer({
@@ -235,6 +283,7 @@ export function HistoryDrawer({
   onSelectScan,
   activeScanId = null,
   onActiveScanDeleted,
+  onCompareScans,
 }: HistoryDrawerProps) {
   const [items, setItems] = useState<HistoryScanItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -243,6 +292,8 @@ export function HistoryDrawer({
   const [confirmTarget, setConfirmTarget] = useState<HistoryScanItem | null>(null);
   const [swipedScanId, setSwipedScanId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [compareMode, setCompareMode] = useState(false);
+  const [selectedCompareIds, setSelectedCompareIds] = useState<string[]>([]);
 
   const pendingDeleteRef = useRef<PendingDeleteState | null>(null);
   const needsRefetchRef = useRef(false);
@@ -327,6 +378,8 @@ export function HistoryDrawer({
     const id = requestAnimationFrame(() => {
       setSwipedScanId(null);
       setConfirmTarget(null);
+      setCompareMode(false);
+      setSelectedCompareIds([]);
     });
     if (isOpen) {
       if (needsRefetchRef.current || true) {
@@ -414,6 +467,38 @@ export function HistoryDrawer({
     onClose();
   };
 
+  const completedCount = items.filter(
+    (item) => item.status === 'completed' && item.score !== null
+  ).length;
+  const canCompare = Boolean(onCompareScans) && completedCount >= 2;
+
+  const handleToggleCompareMode = () => {
+    setCompareMode((prev) => !prev);
+    setSelectedCompareIds([]);
+    setSwipedScanId(null);
+  };
+
+  const handleToggleCompareSelect = (scanId: string) => {
+    setSelectedCompareIds((prev) => {
+      if (prev.includes(scanId)) {
+        return prev.filter((id) => id !== scanId);
+      }
+      if (prev.length >= 2) {
+        return prev;
+      }
+      return [...prev, scanId];
+    });
+  };
+
+  const handleConfirmCompare = () => {
+    if (selectedCompareIds.length !== 2 || !onCompareScans) return;
+    const [leftId, rightId] = selectedCompareIds;
+    setCompareMode(false);
+    setSelectedCompareIds([]);
+    onCompareScans(leftId, rightId);
+    onClose();
+  };
+
   return (
     <>
       <DrawerSheet isOpen={isOpen} onClose={onClose} title="History" variant="drawer">
@@ -432,6 +517,12 @@ export function HistoryDrawer({
             onSwipeDelete={(item) => {
               void queueOptimisticDelete(item);
             }}
+            compareMode={compareMode}
+            selectedCompareIds={selectedCompareIds}
+            canCompare={canCompare}
+            onToggleCompareMode={handleToggleCompareMode}
+            onToggleCompareSelect={handleToggleCompareSelect}
+            onConfirmCompare={handleConfirmCompare}
           />
         </div>
       </DrawerSheet>

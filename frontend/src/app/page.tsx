@@ -5,14 +5,17 @@ import { Header } from './components/Header';
 import { ScannerCard } from './components/ScannerCard';
 import { LandingShowcase } from './components/LandingShowcase';
 import { ResultsView } from './components/ResultsView';
+import { AllergySelector } from './components/AllergySelector';
+import { CompareView } from './components/CompareView';
 import { ProfileDrawer, areProfilesEqual } from './components/ProfileDrawer';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { AuthSheet } from './components/AuthSheet';
 import { SiteFooter } from './components/SiteFooter';
 import { useAuth } from './providers/AuthProvider';
 import { useScanStream } from './useScanStream';
-import { DietaryProfile } from './types';
+import { CompareResponse, DietaryProfile } from './types';
 import { API_BASE_URL } from './config';
+import { apiFetch } from '../lib/apiFetch';
 
 let healthWarmed = false;
 let healthReady = false;
@@ -49,6 +52,13 @@ export default function Home() {
     result: NonNullable<typeof scanResult>;
     explanations: Record<string, string>;
   } | null>(null);
+  const [compareIds, setCompareIds] = useState<{ left: string; right: string } | null>(null);
+  const [compareData, setCompareData] = useState<CompareResponse | null>(null);
+  const [compareLoading, setCompareLoading] = useState(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
+  const [selectedAllergies, setSelectedAllergies] = useState<string[]>([]);
+  const [isRescoringAllergies, setIsRescoringAllergies] = useState(false);
+  const hasCustomizedAllergiesRef = useRef(false);
   const capturedInitialForScanRef = useRef<string | null>(null);
   const savedProfileRef = useRef<DietaryProfile | null>(null);
   const scanTimeProfileRef = useRef<DietaryProfile | null>(null);
@@ -74,7 +84,9 @@ export default function Home() {
     createdAt,
     isProcessing,
     startScan,
+    startBarcodeScan,
     patchIngredients,
+    rescoreAllergies,
     undoPatch,
     loadScanDetails,
     reset,
@@ -128,8 +140,15 @@ export default function Home() {
       setHasPendingFile(false);
       setProfileOpen(false);
       setHistoryOpen(false);
+      setCompareIds(null);
+      setCompareData(null);
+      setCompareLoading(false);
+      setCompareError(null);
       savedProfileRef.current = null;
       scanTimeProfileRef.current = null;
+      hasCustomizedAllergiesRef.current = false;
+      setSelectedAllergies([]);
+      setIsRescoringAllergies(false);
       setProfileChangedSinceScan(false);
       reset();
     };
@@ -146,11 +165,31 @@ export default function Home() {
     setIsLiveScan(true);
     setProfileChangedSinceScan(false);
     setSampleScan(null);
+    setCompareIds(null);
+    setCompareData(null);
+    setCompareError(null);
     scanTimeProfileRef.current = savedProfileRef.current;
     capturedInitialForScanRef.current = null;
     setInitialIngredients([]);
-    startScan(file);
-  }, [startScan]);
+    startScan(file, selectedAllergies);
+  }, [startScan, selectedAllergies]);
+
+  const handleBarcodeScan = useCallback((barcode: string) => {
+    pendingFileRef.current = null;
+    scanHad401Ref.current = false;
+    setHasPendingRetry(false);
+    setHasPendingFile(false);
+    setIsLiveScan(true);
+    setProfileChangedSinceScan(false);
+    setSampleScan(null);
+    setCompareIds(null);
+    setCompareData(null);
+    setCompareError(null);
+    scanTimeProfileRef.current = savedProfileRef.current;
+    capturedInitialForScanRef.current = null;
+    setInitialIngredients([]);
+    startBarcodeScan(barcode, selectedAllergies);
+  }, [startBarcodeScan, selectedAllergies]);
 
   const handleNewFileChosen = useCallback((file: File) => {
     pendingFileRef.current = file;
@@ -169,9 +208,9 @@ export default function Home() {
       scanTimeProfileRef.current = savedProfileRef.current;
       capturedInitialForScanRef.current = null;
       setInitialIngredients([]);
-      startScan(fileToRetry);
+      startScan(fileToRetry, selectedAllergies);
     }
-  }, [startScan]);
+  }, [startScan, selectedAllergies]);
 
   // Clear pending file and 401 flag when user cancels or resets
   const handleCancel = useCallback(() => {
@@ -182,6 +221,10 @@ export default function Home() {
     setIsLiveScan(false);
     setProfileChangedSinceScan(false);
     setSampleScan(null);
+    setCompareIds(null);
+    setCompareData(null);
+    setCompareLoading(false);
+    setCompareError(null);
     scanTimeProfileRef.current = null;
     capturedInitialForScanRef.current = null;
     setInitialIngredients([]);
@@ -193,6 +236,9 @@ export default function Home() {
       setIsLiveScan(false);
       setProfileChangedSinceScan(false);
       setSampleScan(null);
+      setCompareIds(null);
+      setCompareData(null);
+      setCompareError(null);
       scanTimeProfileRef.current = null;
       capturedInitialForScanRef.current = null;
       setInitialIngredients([]);
@@ -201,13 +247,51 @@ export default function Home() {
     [loadScanDetails]
   );
 
+  const handleCompareScans = useCallback(
+    async (leftId: string, rightId: string) => {
+      reset();
+      setSampleScan(null);
+      setIsLiveScan(false);
+      setProfileChangedSinceScan(false);
+      setCompareIds({ left: leftId, right: rightId });
+      setCompareData(null);
+      setCompareError(null);
+      setCompareLoading(true);
+
+      try {
+        const res = await apiFetch(
+          `${API_BASE_URL}/api/compare?left=${encodeURIComponent(leftId)}&right=${encodeURIComponent(rightId)}`
+        );
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          const msg =
+            (body && (typeof body.detail === 'string' ? body.detail : body.detail?.message)) ||
+            `Failed to compare scans (${res.status})`;
+          throw new Error(msg);
+        }
+        const data: CompareResponse = await res.json();
+        setCompareData(data);
+      } catch (err) {
+        setCompareError(err instanceof Error ? err.message : 'Unable to compare these scans right now.');
+      } finally {
+        setCompareLoading(false);
+      }
+    },
+    [reset]
+  );
+
   const handleProfileLoaded = useCallback((loaded: DietaryProfile) => {
     savedProfileRef.current = loaded;
+    if (!hasCustomizedAllergiesRef.current) {
+      setSelectedAllergies(loaded.allergies || []);
+    }
   }, []);
 
   const handleProfileSaved = useCallback(
     (saved: DietaryProfile) => {
       savedProfileRef.current = saved;
+      setSelectedAllergies(saved.allergies || []);
+      hasCustomizedAllergiesRef.current = false;
       if (scanResult || (isProcessing && stage === 'idle')) {
         if (!isLiveScan || !scanTimeProfileRef.current) {
           setProfileChangedSinceScan(true);
@@ -217,6 +301,26 @@ export default function Home() {
       }
     },
     [scanResult, isProcessing, stage, isLiveScan]
+  );
+
+  const handlePreScanAllergiesChange = useCallback((nextAllergies: string[]) => {
+    hasCustomizedAllergiesRef.current = true;
+    setSelectedAllergies(nextAllergies);
+  }, []);
+
+  const handlePostScanAllergiesChange = useCallback(
+    async (nextAllergies: string[]) => {
+      hasCustomizedAllergiesRef.current = true;
+      setSelectedAllergies(nextAllergies);
+      if (sampleScan || !scanId) return false;
+      setIsRescoringAllergies(true);
+      try {
+        return await rescoreAllergies(nextAllergies);
+      } finally {
+        setIsRescoringAllergies(false);
+      }
+    },
+    [sampleScan, scanId, rescoreAllergies]
   );
 
   const handleOpenHistory = () => {
@@ -248,8 +352,8 @@ export default function Home() {
 
       {/* Main Content Container (max-w-[1120px] per Stitch) */}
       <main className="flex-1 w-full max-w-[1120px] mx-auto px-4 md:px-8 py-8 md:py-12 flex flex-col gap-8">
-        {/* Section Title Header (When not showing results or loading details) */}
-        {!scanResult && !sampleScan && !(isProcessing && stage === 'idle') && (
+        {/* Section Title Header (When not showing results, compare, or loading details) */}
+        {!scanResult && !sampleScan && !compareIds && !(isProcessing && stage === 'idle') && (
           <section className="flex flex-col gap-2.5">
             <span className="inline-flex w-fit items-center gap-2 px-3 py-1 rounded-full bg-sand border border-[rgba(11,59,60,0.08)] font-label text-[12px] font-semibold text-deep-teal">
               <span className="w-2 h-2 rounded-full bg-tangerine" aria-hidden="true" />
@@ -265,24 +369,34 @@ export default function Home() {
         )}
 
         {/* 1. Scanner Card (Idle, uploading, or error) */}
-        {!scanResult && !sampleScan && !(isProcessing && stage === 'idle') && (
-          <ScannerCard
-            onScan={handleScan}
-            isProcessing={isProcessing}
-            stage={stage}
-            errorMessage={errorMessage}
-            retakeMessage={retakeMessage}
-            onCancel={handleCancel}
-            onReset={handleCancel}
-            hasPendingRetry={hasPendingRetry}
-            onRetryScan={handleRetryScan}
-            onFileSelected={handleNewFileChosen}
-            isBackendWaking={!backendReady}
-          />
+        {!scanResult && !sampleScan && !compareIds && !(isProcessing && stage === 'idle') && (
+          <div className="flex flex-col gap-5">
+            <ScannerCard
+              onScan={handleScan}
+              onBarcodeSubmit={handleBarcodeScan}
+              isProcessing={isProcessing}
+              stage={stage}
+              errorMessage={errorMessage}
+              retakeMessage={retakeMessage}
+              onCancel={handleCancel}
+              onReset={handleCancel}
+              hasPendingRetry={hasPendingRetry}
+              onRetryScan={handleRetryScan}
+              onFileSelected={handleNewFileChosen}
+              isBackendWaking={!backendReady}
+            />
+            <AllergySelector
+              selectedAllergies={selectedAllergies}
+              onChange={handlePreScanAllergiesChange}
+              disabled={isProcessing}
+              title="Select your allergies (optional)"
+              subtitle="Selected allergies are flagged and capped immediately when you scan."
+            />
+          </div>
         )}
 
         {/* 1b. Interactive Sample Explorer & Bento Principles (Idle only) */}
-        {!scanResult && !sampleScan && !isProcessing && stage === 'idle' && (
+        {!scanResult && !sampleScan && !compareIds && !isProcessing && stage === 'idle' && (
           <LandingShowcase
             onSelectSample={(result, sampleExplanations) => {
               setSampleScan({ result, explanations: sampleExplanations });
@@ -291,7 +405,7 @@ export default function Home() {
         )}
 
         {/* 2. Batch 4 Results View (Live, Saved, or Sample Preview) */}
-        {(scanResult || sampleScan || (isProcessing && stage === 'idle')) && (
+        {!compareIds && (scanResult || sampleScan || (isProcessing && stage === 'idle')) && (
           <ResultsView
             result={scanResult ?? sampleScan?.result ?? null}
             explanations={sampleScan ? sampleScan.explanations : explanations}
@@ -304,9 +418,24 @@ export default function Home() {
                 : initialIngredients
             }
             profileChangedSinceScan={profileChangedSinceScan}
+            selectedAllergies={selectedAllergies}
+            onAllergiesChange={sampleScan ? undefined : handlePostScanAllergiesChange}
+            isRescoringAllergies={isRescoringAllergies}
             onPatchIngredients={sampleScan ? async () => false : patchIngredients}
             onUndo={sampleScan ? async () => false : undoPatch}
             onScanAnother={handleCancel}
+          />
+        )}
+
+        {/* 3. Side-by-Side Comparison View */}
+        {compareIds && (
+          <CompareView
+            data={compareData}
+            loading={compareLoading}
+            error={compareError}
+            onBack={handleCancel}
+            onRetry={() => handleCompareScans(compareIds.left, compareIds.right)}
+            onSelectScan={handleSelectHistoryScan}
           />
         )}
       </main>
@@ -326,6 +455,7 @@ export default function Home() {
         onSelectScan={handleSelectHistoryScan}
         activeScanId={scanId}
         onActiveScanDeleted={handleCancel}
+        onCompareScans={handleCompareScans}
       />
 
       {/* Apple HIG Auth Sheet */}

@@ -1,4 +1,5 @@
 import asyncio
+import re
 from typing import AsyncGenerator, Dict, List, Optional
 from pydantic import BaseModel
 
@@ -48,6 +49,25 @@ class ScanPipeline:
             scan_repository if scan_repository is not None else default_scan_repository
         )
 
+    def _extract_from_raw_text(self, raw_text: str) -> List[dict]:
+        """Parse pre-populated raw ingredient text into the OCR-extracted item structure."""
+        cleaned = re.sub(r"^\s*ingredients\s*:\s*", "", raw_text.strip(), flags=re.IGNORECASE)
+        tokens = self.parser._split_top_level(cleaned)
+        extracted: List[dict] = []
+        for token in tokens:
+            token = token.strip()
+            if not token:
+                continue
+            match = re.match(r"^([^(]+)\((.+)\)$", token)
+            if match:
+                parent_name = match.group(1).strip()
+                sub_text = match.group(2).strip()
+                sub_tokens = [s.strip() for s in self.parser._split_top_level(sub_text) if s.strip()]
+                extracted.append({"raw_name": parent_name, "sub_ingredients": sub_tokens})
+            else:
+                extracted.append({"raw_name": token, "sub_ingredients": []})
+        return extracted
+
     async def stream_scan(
         self,
         scan_id: str,
@@ -68,10 +88,14 @@ class ScanPipeline:
             mime_type = scan.mime_type
             self.scan_store.discard_image(scan.id)
 
-            # Stage 2: Vision OCR extraction
-            ocr_data = await self.gemini_client.extract_ingredients(image_bytes, mime_type)
-            raw_text = ocr_data.get("raw_text", "")
-            extracted = ocr_data.get("extracted_ingredients", [])
+            # Stage 2: Vision OCR extraction (skipped if raw_text is already populated)
+            if scan.raw_text and scan.raw_text.strip():
+                raw_text = scan.raw_text
+                extracted = self._extract_from_raw_text(raw_text)
+            else:
+                ocr_data = await self.gemini_client.extract_ingredients(image_bytes, mime_type)
+                raw_text = ocr_data.get("raw_text", "")
+                extracted = ocr_data.get("extracted_ingredients", [])
 
             yield PipelineEvent(
                 event_type="ocr_extracted",

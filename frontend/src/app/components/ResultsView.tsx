@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ScanResult } from '../types';
 import { ScorePanel } from './ScorePanel';
 import { IngredientList } from './IngredientList';
+import { AllergySelector } from './AllergySelector';
 import { Toast } from './ui/Toast';
 
 export interface ResultsViewProps {
@@ -14,6 +15,9 @@ export interface ResultsViewProps {
   createdAt?: string | null;
   profileChangedSinceScan?: boolean;
   initialIngredients?: string[];
+  selectedAllergies?: string[];
+  onAllergiesChange?: (allergies: string[]) => Promise<boolean> | void;
+  isRescoringAllergies?: boolean;
   onPatchIngredients: (ingredients: string[]) => Promise<boolean>;
   onUndo: () => Promise<boolean>;
   onScanAnother: () => void;
@@ -42,6 +46,9 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   createdAt = null,
   profileChangedSinceScan = false,
   initialIngredients = [],
+  selectedAllergies = [],
+  onAllergiesChange,
+  isRescoringAllergies = false,
   onPatchIngredients,
   onUndo,
   onScanAnother,
@@ -422,7 +429,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
       <div className="flex flex-col lg:flex-row gap-5 md:gap-6 items-start">
         <aside
           aria-label="Safety Score"
-          className="w-full lg:w-[390px] shrink-0 lg:sticky lg:top-[96px]"
+          className="w-full lg:w-[390px] shrink-0 lg:sticky lg:top-[96px] flex flex-col gap-5"
         >
           <ScorePanel
             result={result}
@@ -431,6 +438,18 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             gaugeRef={gaugeRef}
             onScanAnother={onScanAnother}
           />
+          {onAllergiesChange && (
+            <AllergySelector
+              selectedAllergies={selectedAllergies}
+              onChange={(allergies) => {
+                void onAllergiesChange(allergies);
+              }}
+              disabled={isRescoringAllergies || isMutating}
+              title="Check for allergies"
+              subtitle="Toggle allergens to recalculate this score."
+              compact
+            />
+          )}
         </aside>
 
         <IngredientList

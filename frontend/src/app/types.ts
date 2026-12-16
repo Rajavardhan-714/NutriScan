@@ -48,3 +48,28 @@ export interface DietaryProfile {
   is_diabetic: boolean;
   is_vegan: boolean;
 }
+
+export interface CompareScanSide {
+  scan_id: string;
+  created_at: string;
+  score: number;
+  allergen_alerts: string[];
+  items: ParsedItem[];
+  explanations: Record<string, string>;
+}
+
+export interface CompareDiff {
+  score_delta: number;
+  winner: 'left' | 'right' | 'tie';
+  shared_ingredients: string[];
+  left_only_flagged: string[];
+  right_only_flagged: string[];
+  left_only_allergens: string[];
+  right_only_allergens: string[];
+}
+
+export interface CompareResponse {
+  left: CompareScanSide;
+  right: CompareScanSide;
+  diff: CompareDiff;
+}
