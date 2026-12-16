@@ -55,18 +55,29 @@ export function useScanStream(options?: UseScanStreamOptions) {
       targetScanId: string,
       report401Error: () => void,
       reportNon401Error: () => void,
-      allergies?: string[]
+      allergies?: string[],
+      profileFlags?: { is_diabetic?: boolean; is_vegan?: boolean }
     ) => {
       const controller = new AbortController();
       abortControllerRef.current = controller;
 
-      const query =
-        allergies !== undefined
-          ? `?allergies=${encodeURIComponent(allergies.join(','))}`
-          : '';
-      const response = await apiFetch(`${API_BASE}/api/scans/${targetScanId}/stream${query}`, {
-        signal: controller.signal,
-      });
+      const params = new URLSearchParams();
+      if (allergies !== undefined) {
+        params.set('allergies', allergies.join(','));
+      }
+      if (profileFlags?.is_diabetic !== undefined) {
+        params.set('is_diabetic', String(profileFlags.is_diabetic));
+      }
+      if (profileFlags?.is_vegan !== undefined) {
+        params.set('is_vegan', String(profileFlags.is_vegan));
+      }
+      const qs = params.toString();
+      const response = await apiFetch(
+        `${API_BASE}/api/scans/${targetScanId}/stream${qs ? `?${qs}` : ''}`,
+        {
+          signal: controller.signal,
+        }
+      );
 
       if (!response.ok || !response.body) {
         if (response.status === 401) {
@@ -149,7 +160,12 @@ export function useScanStream(options?: UseScanStreamOptions) {
     []
   );
 
-  const startScan = useCallback(async (file: File, allergies?: string[]) => {
+  const startScan = useCallback(
+    async (
+      file: File,
+      allergies?: string[],
+      profileFlags?: { is_diabetic?: boolean; is_vegan?: boolean }
+    ) => {
     reset();
     setIsProcessing(true);
     setStage('uploading');
@@ -207,7 +223,7 @@ export function useScanStream(options?: UseScanStreamOptions) {
       setScanId(scan_id);
 
       // 2. Consume SSE Stream with authorization
-      await consumeScanStream(scan_id, report401Error, reportNon401Error, allergies);
+      await consumeScanStream(scan_id, report401Error, reportNon401Error, allergies, profileFlags);
     } catch (err: unknown) {
       if ((err as Error).name !== 'AbortError') {
         setErrorMessage((err as Error).message || 'Failed to analyze label.');
@@ -218,7 +234,12 @@ export function useScanStream(options?: UseScanStreamOptions) {
     }
   }, [reset, consumeScanStream]);
 
-  const startBarcodeScan = useCallback(async (barcode: string, allergies?: string[]) => {
+  const startBarcodeScan = useCallback(
+    async (
+      barcode: string,
+      allergies?: string[],
+      profileFlags?: { is_diabetic?: boolean; is_vegan?: boolean }
+    ) => {
     reset();
     setIsProcessing(true);
     setStage('uploading');
@@ -277,7 +298,7 @@ export function useScanStream(options?: UseScanStreamOptions) {
       const { scan_id } = await res.json();
       setScanId(scan_id);
 
-      await consumeScanStream(scan_id, report401Error, reportNon401Error, allergies);
+      await consumeScanStream(scan_id, report401Error, reportNon401Error, allergies, profileFlags);
     } catch (err: unknown) {
       if ((err as Error).name !== 'AbortError') {
         setErrorMessage((err as Error).message || 'Failed to look up barcode.');

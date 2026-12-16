@@ -171,7 +171,10 @@ export default function Home() {
     scanTimeProfileRef.current = savedProfileRef.current;
     capturedInitialForScanRef.current = null;
     setInitialIngredients([]);
-    startScan(file, selectedAllergies);
+    startScan(file, selectedAllergies, {
+      is_diabetic: savedProfileRef.current?.is_diabetic ?? false,
+      is_vegan: savedProfileRef.current?.is_vegan ?? false,
+    });
   }, [startScan, selectedAllergies]);
 
   const handleBarcodeScan = useCallback((barcode: string) => {
@@ -188,7 +191,10 @@ export default function Home() {
     scanTimeProfileRef.current = savedProfileRef.current;
     capturedInitialForScanRef.current = null;
     setInitialIngredients([]);
-    startBarcodeScan(barcode, selectedAllergies);
+    startBarcodeScan(barcode, selectedAllergies, {
+      is_diabetic: savedProfileRef.current?.is_diabetic ?? false,
+      is_vegan: savedProfileRef.current?.is_vegan ?? false,
+    });
   }, [startBarcodeScan, selectedAllergies]);
 
   const handleNewFileChosen = useCallback((file: File) => {
@@ -208,7 +214,10 @@ export default function Home() {
       scanTimeProfileRef.current = savedProfileRef.current;
       capturedInitialForScanRef.current = null;
       setInitialIngredients([]);
-      startScan(fileToRetry, selectedAllergies);
+      startScan(fileToRetry, selectedAllergies, {
+        is_diabetic: savedProfileRef.current?.is_diabetic ?? false,
+        is_vegan: savedProfileRef.current?.is_vegan ?? false,
+      });
     }
   }, [startScan, selectedAllergies]);
 

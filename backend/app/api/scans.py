@@ -130,18 +130,28 @@ async def create_barcode_scan(
 async def stream_scan(
     scan_id: str,
     allergies: Optional[str] = Query(default=None),
+    is_diabetic: Optional[bool] = Query(default=None),
+    is_vegan: Optional[bool] = Query(default=None),
     user: Optional[AuthenticatedUser] = Depends(get_optional_user),
 ):
     user_id = user.user_id if user else None
     scan = _find_scan(scan_id, user_id)
 
-    user_profile = profile_repository.get_profile(user_id) if user_id else DietaryProfile()
-    if allergies is not None:
-        parsed_allergies = [a.strip() for a in allergies.split(",") if a.strip()]
+    if user_id and (allergies is None or is_diabetic is None or is_vegan is None):
+        user_profile = profile_repository.get_profile(user_id)
+    else:
+        user_profile = DietaryProfile()
+
+    if allergies is not None or is_diabetic is not None or is_vegan is not None:
+        parsed_allergies = (
+            [a.strip() for a in allergies.split(",") if a.strip()]
+            if allergies is not None
+            else user_profile.allergies
+        )
         user_profile = DietaryProfile(
             allergies=parsed_allergies,
-            is_diabetic=user_profile.is_diabetic,
-            is_vegan=user_profile.is_vegan,
+            is_diabetic=is_diabetic if is_diabetic is not None else user_profile.is_diabetic,
+            is_vegan=is_vegan if is_vegan is not None else user_profile.is_vegan,
         )
 
     pipeline = ScanPipeline(

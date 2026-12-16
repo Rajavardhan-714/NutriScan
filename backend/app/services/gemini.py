@@ -130,7 +130,7 @@ class GeminiVisionClient:
             },
         }
 
-        data = await self._post_generate(payload, timeout=25.0)
+        data = await self._post_generate(payload, timeout=12.0)
         text_response = data["candidates"][0]["content"]["parts"][0]["text"]
         return json.loads(text_response)
 
@@ -168,7 +168,7 @@ class GeminiVisionClient:
             },
         }
 
-        data = await self._post_generate(payload, timeout=25.0)
+        data = await self._post_generate(payload, timeout=12.0)
         text_response = data["candidates"][0]["content"]["parts"][0]["text"]
         return json.loads(text_response)
 
@@ -366,7 +366,7 @@ class GeminiVisionClient:
             },
         }
         try:
-            data = await asyncio.wait_for(self._post_generate(payload, timeout=7.0), timeout=15.0)
+            data = await asyncio.wait_for(self._post_generate(payload, timeout=5.0), timeout=6.0)
             parsed = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
             if isinstance(parsed, dict) and "items" in parsed:
                 parsed = parsed["items"]

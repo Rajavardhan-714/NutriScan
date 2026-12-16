@@ -246,7 +246,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
       return;
     }
 
-    const MAX_DIM = 1280;
+    const MAX_DIM = 1024;
     const scale = Math.min(1, MAX_DIM / Math.max(video.videoWidth, video.videoHeight));
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(video.videoWidth * scale);
@@ -285,7 +285,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
       const url = URL.createObjectURL(file);
       img.onload = () => {
         URL.revokeObjectURL(url);
-        const MAX_DIM = 1280;
+        const MAX_DIM = 1024;
         const maxSide = Math.max(img.width, img.height);
         if (maxSide <= MAX_DIM && file.size <= 500 * 1024) {
           resolve(file);
@@ -310,7 +310,7 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
             resolve(new File([blob], file.name.replace(/\.[^.]+$/, '.jpg'), { type: 'image/jpeg' }));
           },
           'image/jpeg',
-          0.82
+          0.78
         );
       };
       img.onerror = () => {
