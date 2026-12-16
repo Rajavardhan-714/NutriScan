@@ -91,12 +91,15 @@ class KnowledgeBase:
                 canonical_lower = r["canonical_name"].strip().lower()
 
                 seed_match = seed_curated_by_name.get(canonical_lower) or seed_curated_by_alias.get(canonical_lower)
-                # If Supabase has explicit tier, use it; otherwise check if curated in seed data
+                # If Supabase has explicit tier, use it; however, curated HARMLESS seed whole-foods
+                # should not be downgraded to Low by prior auto-classifications.
                 if raw_tier:
                     try:
                         tier_enum = SeverityTier(raw_tier)
                     except ValueError:
                         tier_enum = SeverityTier.UNCURATED
+                    if seed_match and seed_match.tier == SeverityTier.HARMLESS and tier_enum == SeverityTier.LOW:
+                        tier_enum = SeverityTier.HARMLESS
                 elif seed_match:
                     tier_enum = seed_match.tier
 
