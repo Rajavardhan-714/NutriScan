@@ -236,6 +236,72 @@ class GeminiVisionClient:
         except Exception:
             return _fallback()
 
+    async def explain_ingredients_batch(
+        self,
+        items: List[tuple],
+    ) -> Dict[str, str]:
+        """Explain multiple (ingredient_name, tier) pairs in a single Gemini JSON call."""
+        results: Dict[str, str] = {}
+        uncached: List[tuple] = []
+
+        for name, tier in items:
+            if tier.lower() == "harmless":
+                results[name] = f"{name} is a whole or neutral ingredient with no safety penalty."
+                continue
+            cache_key = (name.strip().lower(), tier)
+            if cache_key in self._explanation_cache:
+                results[name] = self._explanation_cache[cache_key]
+            else:
+                uncached.append((name, tier))
+
+        if not uncached:
+            return results
+
+        if not self.api_key or self.api_key == "test-key":
+            for name, tier in uncached:
+                results[name] = await self.explain_ingredient(name, tier)
+            return results
+
+        prompt_items = [{"name": n, "tier": t} for n, t in uncached]
+        prompt = (
+            "For each food ingredient below, write a concise 1-2 sentence (under 40 words) plain-English "
+            "explanation for a grocery shopper covering what it is and its safety/usage context. Never give medical advice.\n"
+            "Return a JSON array of objects with exact keys:\n"
+            '- "name": exact string from input\n'
+            '- "explanation": string\n\n'
+            f"Ingredients: {json.dumps(prompt_items)}"
+        )
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "response_mime_type": "application/json",
+                "thinkingConfig": {"thinkingBudget": 0},
+            },
+        }
+        try:
+            data = await asyncio.wait_for(self._post_generate(payload, timeout=10.0), timeout=14.0)
+            parsed = json.loads(data["candidates"][0]["content"]["parts"][0]["text"])
+            if isinstance(parsed, dict) and "items" in parsed:
+                parsed = parsed["items"]
+            if isinstance(parsed, list):
+                for entry in parsed:
+                    if isinstance(entry, dict):
+                        ename = str(entry.get("name", "")).strip()
+                        eexpl = str(entry.get("explanation", "")).strip()
+                        if ename and eexpl:
+                            results[ename] = eexpl
+                            for orig_name, orig_tier in uncached:
+                                if orig_name.strip().lower() == ename.lower():
+                                    self._explanation_cache[(orig_name.strip().lower(), orig_tier)] = eexpl
+                                    results[orig_name] = eexpl
+        except Exception:
+            pass
+
+        for name, tier in uncached:
+            if name not in results:
+                results[name] = await self.explain_ingredient(name, tier)
+        return results
+
     async def classify_ingredient(self, ingredient_name: str) -> Optional[Dict[str, Any]]:
         """Classify a single unreviewed/unknown ingredient into Low, Moderate, or High via Gemini."""
         if not self.api_key or self.api_key == "test-key":

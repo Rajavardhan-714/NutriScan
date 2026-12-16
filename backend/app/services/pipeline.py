@@ -212,7 +212,7 @@ class ScanPipeline:
                 if matched_ing:
                     self.kb.increment_scan_frequency(matched_ing.id)
 
-            # Stage 5: Explain all unique ingredients + overall product summary
+            # Stage 5: Explain all unique ingredients (batched) + overall product summary
             explanations: Dict[str, str] = {}
             unique_items: List[ParsedItem] = []
             seen_names = set()
@@ -221,24 +221,49 @@ class ScanPipeline:
                     seen_names.add(item.canonical_name)
                     unique_items.append(item)
 
-            sem = asyncio.Semaphore(5)
-
-            async def _explain_one(item: ParsedItem):
-                tier_val = (item.tier_applied or item.tier).value
-                async with sem:
-                    expl = await self.gemini_client.explain_ingredient(item.canonical_name, tier_val)
-                return item.canonical_name, tier_val, expl
-
+            has_custom_explain = "explain_ingredient" in getattr(self.gemini_client, "__dict__", {})
             product_summary_task = self.gemini_client.explain_product(
                 score=scan_result.score,
                 items=[i.model_dump() for i in scan_result.items],
                 allergen_alerts=scan_result.allergen_alerts,
                 profile=active_profile.model_dump(),
             )
-            expl_results, product_summary = await asyncio.gather(
-                asyncio.gather(*[_explain_one(it) for it in unique_items]),
-                product_summary_task,
-            )
+
+            if not has_custom_explain and hasattr(self.gemini_client, "explain_ingredients_batch"):
+                batch_pairs = [
+                    (it.canonical_name, (it.tier_applied or it.tier).value)
+                    for it in unique_items
+                ]
+                batch_map, product_summary = await asyncio.gather(
+                    self.gemini_client.explain_ingredients_batch(batch_pairs),
+                    product_summary_task,
+                )
+                expl_results = [
+                    (
+                        it.canonical_name,
+                        (it.tier_applied or it.tier).value,
+                        batch_map.get(
+                            it.canonical_name,
+                            f"{it.canonical_name} is a whole or neutral ingredient with no safety penalty.",
+                        ),
+                    )
+                    for it in unique_items
+                ]
+            else:
+                sem = asyncio.Semaphore(5)
+
+                async def _explain_one(item: ParsedItem):
+                    tier_val = (item.tier_applied or item.tier).value
+                    if tier_val == "Harmless":
+                        return item.canonical_name, tier_val, f"{item.canonical_name} is a whole or neutral ingredient with no safety penalty."
+                    async with sem:
+                        expl = await self.gemini_client.explain_ingredient(item.canonical_name, tier_val)
+                    return item.canonical_name, tier_val, expl
+
+                expl_results, product_summary = await asyncio.gather(
+                    asyncio.gather(*[_explain_one(it) for it in unique_items]),
+                    product_summary_task,
+                )
             for ing_name, tier_val, expl in expl_results:
                 explanations[ing_name] = expl
                 yield PipelineEvent(

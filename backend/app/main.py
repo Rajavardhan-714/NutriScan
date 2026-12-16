@@ -1,3 +1,4 @@
+import asyncio
 import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
@@ -23,10 +24,14 @@ from backend.app.domain.knowledge_base import default_knowledge_base
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Preload knowledge base from Supabase on startup
-    await default_knowledge_base.reload()
-    yield
-    await scans_gemini_client.aclose()
+    # Preload knowledge base from Supabase in background so startup/healthcheck is instant
+    reload_task = asyncio.create_task(default_knowledge_base.reload())
+    try:
+        yield
+    finally:
+        if not reload_task.done():
+            reload_task.cancel()
+        await scans_gemini_client.aclose()
 
 
 app = FastAPI(
