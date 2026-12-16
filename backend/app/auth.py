@@ -6,17 +6,22 @@ from typing import Optional
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jwt import PyJWKClient, PyJWKClientError
+from jwt import PyJWKClient, PyJWKClientConnectionError, PyJWKClientError
 from pydantic import BaseModel
 
 DEFAULT_DEV_JWT_SECRET = "nutriscan-development-jwt-secret-key-at-least-32-chars-long"
 ASYMMETRIC_ALGORITHMS = frozenset({"ES256", "RS256"})
 JWKS_CACHE_TTL_SECONDS = 600
 JWKS_TIMEOUT_SECONDS = 10
+# Supabase and the local machine clocks can drift by a few seconds. Without
+# leeway a freshly issued token whose "iat" is slightly ahead of local time is
+# rejected, which shows up as intermittent "session expired" or failed profile
+# and history loads right after sign-in or token refresh.
+JWT_LEEWAY_SECONDS = 60
 
 security = HTTPBearer(auto_error=False)
 
-_jwks_clients: dict[str, tuple[float, PyJWKClient]] = {}
+_jwks_clients: dict[str, PyJWKClient] = {}
 _jwks_lock = threading.Lock()
 
 
@@ -45,22 +50,23 @@ def get_jwks_url() -> Optional[str]:
 
 
 def _get_jwks_client(jwks_url: str) -> PyJWKClient:
-    """Return a cached JWKS client so signing keys are not re-fetched per request."""
-    now = time.monotonic()
-    with _jwks_lock:
-        cached = _jwks_clients.get(jwks_url)
-        if cached and now - cached[0] < JWKS_CACHE_TTL_SECONDS:
-            return cached[1]
+    """Return a cached JWKS client so signing keys are not re-fetched per request.
 
-    client = PyJWKClient(
-        jwks_url,
-        cache_keys=True,
-        lifespan=JWKS_CACHE_TTL_SECONDS,
-        timeout=JWKS_TIMEOUT_SECONDS,
-    )
+    The client is kept for the life of the process: it caches the JWK set and
+    resolved signing keys internally, so a transient JWKS outage does not turn
+    into a wave of authentication failures.
+    """
     with _jwks_lock:
-        _jwks_clients[jwks_url] = (now, client)
-    return client
+        client = _jwks_clients.get(jwks_url)
+        if client is None:
+            client = PyJWKClient(
+                jwks_url,
+                cache_keys=True,
+                lifespan=JWKS_CACHE_TTL_SECONDS,
+                timeout=JWKS_TIMEOUT_SECONDS,
+            )
+            _jwks_clients[jwks_url] = client
+        return client
 
 
 def create_access_token(
@@ -106,7 +112,13 @@ def _resolve_verification_key(algorithm: str, token: str) -> tuple[object, list[
             raise _unauthorized("Invalid token: asymmetric signing key is not configured")
         try:
             signing_key = _get_jwks_client(jwks_url).get_signing_key_from_jwt(token)
-        except PyJWKClientError as exc:
+        except PyJWKClientConnectionError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Authentication service temporarily unavailable",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+        except jwt.PyJWTError as exc:
             raise _unauthorized(f"Invalid token: {exc}") from exc
         return signing_key.key, [algorithm]
 
@@ -131,6 +143,7 @@ def _decode_user(token: str) -> AuthenticatedUser:
             key,
             algorithms=algorithms,
             options={"verify_aud": False},
+            leeway=JWT_LEEWAY_SECONDS,
         )
     except jwt.ExpiredSignatureError as exc:
         raise _unauthorized("Token has expired") from exc

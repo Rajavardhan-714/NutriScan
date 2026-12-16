@@ -42,7 +42,7 @@ async def test_auth_invalid_token_returns_401(clean_auth):
 async def test_auth_expired_token_returns_401(clean_auth):
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
-        expired_token = create_access_token(user_id="user-exp", expires_in=-10)
+        expired_token = create_access_token(user_id="user-exp", expires_in=-120)
         headers = {"Authorization": f"Bearer {expired_token}"}
         res = await ac.get("/api/profile", headers=headers)
         assert res.status_code == 401

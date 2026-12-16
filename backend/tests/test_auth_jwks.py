@@ -47,14 +47,20 @@ def jwks_configured(monkeypatch, es256_keys):
     monkeypatch.setattr(auth, "_get_jwks_client", lambda _url: _FakeJWKClient(public_key))
 
 
-def _es256_token(private_key, *, user_id: str = "es256-user", expires_in: int = 3600) -> str:
+def _es256_token(
+    private_key,
+    *,
+    user_id: str = "es256-user",
+    expires_in: int = 3600,
+    iat_offset: int = 0,
+) -> str:
     now = int(time.time())
     return jwt.encode(
         {
             "sub": user_id,
             "aud": "authenticated",
             "role": "authenticated",
-            "iat": now,
+            "iat": now + iat_offset,
             "exp": now + expires_in,
         },
         private_key,
@@ -81,7 +87,7 @@ async def test_es256_token_verified_via_jwks(clean_auth, jwks_configured, es256_
 @pytest.mark.anyio
 async def test_es256_expired_token_returns_401(clean_auth, jwks_configured, es256_keys):
     private_key, _ = es256_keys
-    token = _es256_token(private_key, expires_in=-10)
+    token = _es256_token(private_key, expires_in=-120)
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as ac:
@@ -92,6 +98,47 @@ async def test_es256_expired_token_returns_401(clean_auth, jwks_configured, es25
 
     assert res.status_code == 401
     assert "expired" in res.json()["detail"].lower()
+
+
+@pytest.mark.anyio
+async def test_es256_future_iat_within_leeway_is_accepted(
+    clean_auth, jwks_configured, es256_keys
+):
+    private_key, _ = es256_keys
+    # Simulates clock skew where Supabase issues the token slightly ahead of local time.
+    token = _es256_token(private_key, iat_offset=30)
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        res = await ac.get(
+            "/api/profile",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+    assert res.status_code == 200
+
+
+@pytest.mark.anyio
+async def test_jwks_connection_error_returns_503(clean_auth, monkeypatch, es256_keys):
+    private_key, _ = es256_keys
+    token = _es256_token(private_key)
+
+    class _FailingJWKClient:
+        def get_signing_key_from_jwt(self, _token: str):
+            raise jwt.PyJWKClientConnectionError("network down")
+
+    monkeypatch.setattr(auth, "get_supabase_url", lambda: "https://test.supabase.co")
+    monkeypatch.setattr(auth, "_get_jwks_client", lambda _url: _FailingJWKClient())
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        res = await ac.get(
+            "/api/profile",
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+    assert res.status_code == 503
+    assert "temporarily unavailable" in res.json()["detail"].lower()
 
 
 @pytest.mark.anyio
