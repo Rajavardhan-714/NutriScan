@@ -482,6 +482,9 @@ export default function Home() {
     }
   };
 
+  const handleCloseHistory = useCallback(() => setHistoryOpen(false), []);
+  const handleCloseProfile = useCallback(() => setProfileOpen(false), []);
+
   return (
     <div className="flex-1 flex flex-col min-h-screen bg-cream text-deep-teal font-body antialiased">
       {/* Top Header */}
@@ -603,7 +606,7 @@ export default function Home() {
       {/* Dietary Profile Drawer */}
       <ProfileDrawer
         isOpen={profileOpen}
-        onClose={() => setProfileOpen(false)}
+        onClose={handleCloseProfile}
         onProfileLoaded={handleProfileLoaded}
         onProfileSaved={handleProfileSaved}
       />
@@ -611,7 +614,7 @@ export default function Home() {
       {/* Scan History Drawer */}
       <HistoryDrawer
         isOpen={historyOpen}
-        onClose={() => setHistoryOpen(false)}
+        onClose={handleCloseHistory}
         onSelectScan={handleSelectHistoryScan}
         activeScanId={scanId}
         onActiveScanDeleted={handleCancel}

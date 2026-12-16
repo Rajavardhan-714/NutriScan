@@ -409,6 +409,16 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
 
   const isFetchingRef = useRef(false);
   const isMountedRef = useRef(true);
+  // Keep the latest callbacks in refs so fetchProfile stays referentially stable.
+  // Depending on inline parent callbacks here re-runs the load effect after every
+  // parent render and causes an endless loading -> content -> loading flicker.
+  const onCloseRef = useRef(onClose);
+  const onProfileLoadedRef = useRef(onProfileLoaded);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    onProfileLoadedRef.current = onProfileLoaded;
+  }, [onClose, onProfileLoaded]);
 
   useEffect(() => {
     isMountedRef.current = true;
@@ -433,11 +443,11 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
   useEffect(() => {
     const handleSignedOut = () => {
       resetAllProfileState();
-      onClose();
+      onCloseRef.current();
     };
     window.addEventListener('auth:signed-out', handleSignedOut);
     return () => window.removeEventListener('auth:signed-out', handleSignedOut);
-  }, [onClose, resetAllProfileState]);
+  }, [resetAllProfileState]);
 
   const fetchProfile = useCallback(async () => {
     if (isFetchingRef.current) return;
@@ -450,7 +460,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
       const res = await apiFetch(`${API_BASE}/api/profile`);
       if (res.status === 401) {
         if (isMountedRef.current) {
-          onClose();
+          onCloseRef.current();
         }
         return;
       }
@@ -462,7 +472,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
       if (isMountedRef.current) {
         setProfile(loaded);
         setSavedSnapshot(loaded);
-        onProfileLoaded?.(loaded);
+        onProfileLoadedRef.current?.(loaded);
       }
     } catch {
       if (isMountedRef.current) {
@@ -474,7 +484,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
         setIsLoading(false);
       }
     }
-  }, [onClose, onProfileLoaded]);
+  }, []);
 
   useEffect(() => {
     if (isOpen) {
