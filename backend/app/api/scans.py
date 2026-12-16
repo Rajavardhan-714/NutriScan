@@ -42,7 +42,11 @@ MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 def _find_scan(scan_id: str, user_id: Optional[str]) -> ScanRecord:
     """Helper to locate scan in scan_store or scan_repository and enforce user isolation."""
-    scan = scan_store.get_scan(scan_id) or scan_repository.get_scan(scan_id)
+    scan = scan_store.get_scan(scan_id)
+    if not scan:
+        scan = scan_repository.get_scan(scan_id)
+        if scan:
+            scan_store._scans[scan.id] = scan
     if not scan:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found")
     if scan.user_id and scan.user_id != user_id:
@@ -272,7 +276,10 @@ async def rescore_scan(
             detail="Scan has no ingredients to rescore.",
         )
 
-    base_profile = profile_repository.get_profile(user_id) if user_id else DietaryProfile()
+    if user_id and (payload.is_diabetic is None or payload.is_vegan is None):
+        base_profile = profile_repository.get_profile(user_id)
+    else:
+        base_profile = DietaryProfile()
     effective_profile = DietaryProfile(
         allergies=[a.strip() for a in payload.allergies if a.strip()],
         is_diabetic=payload.is_diabetic if payload.is_diabetic is not None else base_profile.is_diabetic,

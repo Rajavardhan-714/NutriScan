@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { ParsedItem, PipelineStage, ScanResult } from './types';
 import { API_BASE_URL as API_BASE } from './config';
 import { apiFetch } from '@/lib/apiFetch';
+import { normalizeAllergyToChipId } from './components/ProfileDrawer';
 
 export interface UseScanStreamOptions {
   onScan401?: () => void;
@@ -28,11 +29,15 @@ export function useScanStream(options?: UseScanStreamOptions) {
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
   const abortControllerRef = useRef<AbortController | null>(null);
+  const uncappedScoreRef = useRef<number | null>(null);
+  const rescoreSeqRef = useRef(0);
 
   const reset = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
+    uncappedScoreRef.current = null;
+    rescoreSeqRef.current += 1;
     setStage('idle');
     setScanId(null);
     setRawText('');
@@ -115,6 +120,9 @@ export function useScanStream(options?: UseScanStreamOptions) {
               setParsedItems(data.items || []);
               setStage('ingredients_parsed');
             } else if (eventName === 'score_computed') {
+              if (!data.cap_applied) {
+                uncappedScoreRef.current = data.score;
+              }
               setScanResult(data);
               setStage('score_computed');
             } else if (eventName === 'explanation_generated') {
@@ -320,26 +328,77 @@ export function useScanStream(options?: UseScanStreamOptions) {
     }
   }, [scanId]);
 
-  const rescoreAllergies = useCallback(async (allergies: string[]): Promise<boolean> => {
-    if (!scanId) return false;
-    try {
-      const res = await apiFetch(`${API_BASE}/api/scans/${scanId}/rescore`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ allergies }),
+  const rescoreAllergies = useCallback(
+    async (
+      allergies: string[],
+      profileFlags?: { is_diabetic?: boolean; is_vegan?: boolean }
+    ): Promise<boolean> => {
+      if (!scanId) return false;
+      const seq = ++rescoreSeqRef.current;
+
+      // Instant optimistic update so toggling allergies recalculates immediately (<1ms)
+      const normalizedSelected = new Set(allergies.map(normalizeAllergyToChipId).filter(Boolean));
+      const hasAnyAllergy = normalizedSelected.size > 0;
+      setScanResult((prev) => {
+        if (!prev) return prev;
+        if (!prev.cap_applied && uncappedScoreRef.current === null) {
+          uncappedScoreRef.current = prev.score;
+        }
+        const alertsSet = new Set<string>();
+        const updatedItems = prev.items.map((item) => {
+          const cleanFlags = item.flags.filter((f) => !f.startsWith('Allergen conflict: '));
+          const itemChip = item.allergen_tag ? normalizeAllergyToChipId(item.allergen_tag) : '';
+          const matched = Boolean(itemChip && normalizedSelected.has(itemChip));
+          if (matched && item.allergen_tag) {
+            alertsSet.add(item.allergen_tag);
+            cleanFlags.push(`Allergen conflict: ${item.allergen_tag}`);
+          }
+          const appliedTier = item.tier_applied || item.tier;
+          const mayContain = Boolean(
+            hasAnyAllergy && (appliedTier === 'Unreviewed' || appliedTier === 'Not in database')
+          );
+          return { ...item, flags: cleanFlags, may_contain_allergens: mayContain };
+        });
+
+        const baseScore = uncappedScoreRef.current ?? prev.score;
+        const capApplied = alertsSet.size > 0 && baseScore > 40;
+        const nextScore = capApplied ? 40 : uncappedScoreRef.current !== null ? baseScore : prev.score;
+        return {
+          ...prev,
+          score: nextScore,
+          cap_applied: capApplied,
+          allergen_alerts: Array.from(alertsSet).sort(),
+          items: updatedItems,
+        };
       });
-      if (res.ok) {
-        const data = await res.json();
-        setScanResult(data.result);
-        setExplanations(data.explanations || {});
-        return true;
+
+      try {
+        const res = await apiFetch(`${API_BASE}/api/scans/${scanId}/rescore`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            allergies,
+            is_diabetic: profileFlags?.is_diabetic ?? false,
+            is_vegan: profileFlags?.is_vegan ?? false,
+          }),
+        });
+        if (res.ok && seq === rescoreSeqRef.current) {
+          const data = await res.json();
+          if (data.result && !data.result.cap_applied) {
+            uncappedScoreRef.current = data.result.score;
+          }
+          setScanResult(data.result);
+          setExplanations(data.explanations || {});
+          return true;
+        }
+        return res.ok;
+      } catch (err) {
+        console.error('Rescore allergies failed:', err);
+        return false;
       }
-      return false;
-    } catch (err) {
-      console.error('Rescore allergies failed:', err);
-      return false;
-    }
-  }, [scanId]);
+    },
+    [scanId]
+  );
 
   const loadScanDetails = useCallback(async (id: string) => {
     reset();
@@ -350,6 +409,9 @@ export function useScanStream(options?: UseScanStreamOptions) {
         const data = await res.json();
         setScanId(data.scan_id);
         setRawText(data.raw_text || '');
+        if (data.result && !data.result.cap_applied) {
+          uncappedScoreRef.current = data.result.score;
+        }
         setScanResult(data.result);
         setExplanations(data.explanations || {});
         setCreatedAt(data.created_at || null);

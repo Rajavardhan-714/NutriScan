@@ -315,7 +315,10 @@ export default function Home() {
       if (sampleScan || !scanId) return false;
       setIsRescoringAllergies(true);
       try {
-        return await rescoreAllergies(nextAllergies);
+        return await rescoreAllergies(nextAllergies, {
+          is_diabetic: savedProfileRef.current?.is_diabetic ?? false,
+          is_vegan: savedProfileRef.current?.is_vegan ?? false,
+        });
       } finally {
         setIsRescoringAllergies(false);
       }
