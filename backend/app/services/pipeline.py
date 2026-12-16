@@ -62,8 +62,11 @@ class ScanPipeline:
             if match:
                 parent_name = match.group(1).strip()
                 sub_text = match.group(2).strip()
-                sub_tokens = [s.strip() for s in self.parser._split_top_level(sub_text) if s.strip()]
-                extracted.append({"raw_name": parent_name, "sub_ingredients": sub_tokens})
+                if re.fullmatch(r"\d+(?:[.,]\d+)?\s*%", sub_text):
+                    extracted.append({"raw_name": parent_name, "sub_ingredients": []})
+                else:
+                    sub_tokens = [s.strip() for s in self.parser._split_top_level(sub_text) if s.strip()]
+                    extracted.append({"raw_name": parent_name, "sub_ingredients": sub_tokens})
             else:
                 extracted.append({"raw_name": token, "sub_ingredients": []})
         return extracted
@@ -196,6 +199,8 @@ class ScanPipeline:
                     )
                     return
                 raise
+            scan.raw_text = raw_text
+            scan.result = scan_result
             yield PipelineEvent(
                 event_type="score_computed",
                 data=scan_result.model_dump(),

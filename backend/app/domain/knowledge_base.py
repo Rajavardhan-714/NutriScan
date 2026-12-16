@@ -250,6 +250,55 @@ class KnowledgeBase:
                 tier=SeverityTier.HARMLESS,
                 aliases=["enzyme (lactase)", "lactase enzyme"],
             ),
+            CanonicalIngredient(
+                id="ing-oats",
+                canonical_name="oats",
+                tier=SeverityTier.HARMLESS,
+                aliases=["instant oats", "rolled oats", "whole grain oats", "steel cut oats", "oatmeal", "whole oats"],
+            ),
+            CanonicalIngredient(
+                id="ing-almonds",
+                canonical_name="almonds",
+                tier=SeverityTier.HARMLESS,
+                allergen_tag="tree nut",
+                aliases=["almond", "roasted almonds", "california almonds"],
+            ),
+            CanonicalIngredient(
+                id="ing-pumpkin-seeds",
+                canonical_name="pumpkin seeds",
+                tier=SeverityTier.HARMLESS,
+                aliases=["pumpkin seed", "pepitas"],
+            ),
+            CanonicalIngredient(
+                id="ing-chia-seeds",
+                canonical_name="chia seeds",
+                tier=SeverityTier.HARMLESS,
+                aliases=["chia seed"],
+            ),
+            CanonicalIngredient(
+                id="ing-flax-seeds",
+                canonical_name="flax seeds",
+                tier=SeverityTier.HARMLESS,
+                aliases=["flax seed", "flaxseed", "linseed"],
+            ),
+            CanonicalIngredient(
+                id="ing-black-currant",
+                canonical_name="black currant",
+                tier=SeverityTier.HARMLESS,
+                aliases=["black currants", "blackcurrant", "blackcurrants"],
+            ),
+            CanonicalIngredient(
+                id="ing-strawberry-powder",
+                canonical_name="strawberry powder",
+                tier=SeverityTier.HARMLESS,
+                aliases=["strawberries", "strawberry", "dried strawberries", "freeze dried strawberries"],
+            ),
+            CanonicalIngredient(
+                id="ing-rosemary-extract",
+                canonical_name="rosemary extract",
+                tier=SeverityTier.HARMLESS,
+                aliases=["rosemary"],
+            ),
         ]
 
         for ing in seed_ingredients:

@@ -132,10 +132,14 @@ class ScoringEngine:
         else:
             base_score = max(0, min(100, 100 - total_penalties))
 
-        # Allergy cap: v1 caps at 40 when base_score > 40; v2/v3 treat allergens as a gate only.
+        # Allergy cap: v1 and v3 cap at 40 when base_score > 40; v2 treats allergens as a gate only.
         if has_range:
-            cap_applied = False
-            final_score = base_score
+            if is_v3:
+                cap_applied = bool(allergen_alerts and base_score > 40)
+                final_score = 40 if cap_applied else base_score
+            else:
+                cap_applied = False
+                final_score = base_score
             score_max: Optional[int] = final_score
             worst_case_penalty = total_penalties + (
                 unknown_count * TIER_PENALTIES[UNKNOWN_WORST_CASE_TIER]
@@ -149,6 +153,8 @@ class ScoringEngine:
                     if worst_case_max > 0
                     else 100
                 )
+                if cap_applied:
+                    score_min = min(score_min, final_score)
             else:
                 score_min = max(0, min(100, 100 - worst_case_penalty))
         else:

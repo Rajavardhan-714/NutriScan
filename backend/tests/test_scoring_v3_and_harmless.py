@@ -103,3 +103,39 @@ async def test_pipeline_preserves_cream_from_milk_qualifier():
 
     assert "Cream (From Milk)" in raw_names
     assert "From Milk" not in raw_names
+
+
+def test_v3_allergy_cap_applies_only_when_selected(monkeypatch):
+    monkeypatch.setenv("SCORING_VERSION", "v3")
+    kb = KnowledgeBase()
+    parser = IngredientParser(kb)
+    engine = ScoringEngine(kb)
+
+    items = [parser.parse_item(n) for n in ["water", "soy lecithin", "sugar"]]
+    res_none = engine.calculate_score(items, profile=DietaryProfile())
+    assert res_none.allergen_alerts == []
+    assert res_none.cap_applied is False
+    assert res_none.score > 40
+
+    res_soy = engine.calculate_score(items, profile=DietaryProfile(allergies=["soybeans"]))
+    assert res_soy.allergen_alerts == ["soy"]
+    assert res_soy.cap_applied is True
+    assert res_soy.score == 40
+    assert res_soy.score_max == 40
+    assert res_soy.score_min <= 40
+
+
+def test_whole_foods_oats_nuts_seeds_fruits_are_harmless():
+    kb = KnowledgeBase()
+    parser = IngredientParser(kb)
+    engine = ScoringEngine(kb)
+
+    items = [
+        parser.parse_item(n)
+        for n in ["Instant Oats (56%)", "almonds", "Pumpkin Seeds", "Chia Seeds", "Black Currant", "Strawberry Powder"]
+    ]
+    assert all(item.tier == SeverityTier.HARMLESS for item in items)
+
+    result = engine.calculate_score(items, profile=DietaryProfile())
+    assert result.score == 100
+    assert result.penalty_total == 0

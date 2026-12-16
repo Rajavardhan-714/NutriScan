@@ -245,8 +245,10 @@ class GeminiVisionClient:
             f"Classify the food ingredient '{ingredient_name}' for a nutrition safety app.\n"
             "Return JSON with exact keys:\n"
             '- "tier": one of "Harmless", "Low", "Moderate", or "High" '
-            '(Harmless = 0-penalty neutral essentials like water, live cultures, lactase, whole herbs/spices; '
-            'Low = whole foods, basic staples, safe natural additives; '
+            '(Harmless = 0-penalty neutral essentials and whole, minimally processed foods like water, oats, '
+            'whole grains, nuts, seeds, fruits, vegetables, whole herbs/spices, live cultures, lactase; '
+            'Low = minimally processed culinary staples and safe natural additives like plant oils, salt, '
+            'natural extracts, tocopherols, lecithin; '
             'Moderate = refined sugars, refined oils, common processed additives; '
             'High = artificial sweeteners, synthetic dyes, nitrites, trans fats, controversial preservatives)\n'
             '- "sugar_related": boolean\n'
@@ -279,8 +281,10 @@ class GeminiVisionClient:
             "Return a JSON array of objects, one per input ingredient, with exact keys:\n"
             '- "name": exact string from input list\n'
             '- "tier": one of "Harmless", "Low", "Moderate", or "High" '
-            '(Harmless = 0-penalty neutral essentials like water, live cultures, lactase, whole herbs/spices; '
-            'Low = whole foods, basic staples, safe natural additives; '
+            '(Harmless = 0-penalty neutral essentials and whole, minimally processed foods like water, oats, '
+            'whole grains, nuts, seeds, fruits, vegetables, whole herbs/spices, live cultures, lactase; '
+            'Low = minimally processed culinary staples and safe natural additives like plant oils, salt, '
+            'natural extracts, tocopherols, lecithin; '
             'Moderate = refined sugars, refined oils, common processed additives; '
             'High = artificial sweeteners, synthetic dyes, nitrites, trans fats, controversial preservatives)\n'
             '- "sugar_related": boolean\n'
