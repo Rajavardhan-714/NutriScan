@@ -11,6 +11,13 @@ export interface UseScanStreamOptions {
   onScanNon401Error?: () => void;
 }
 
+export interface ScanProfileFlags {
+  is_diabetic?: boolean;
+  is_vegan?: boolean;
+  avoid_ingredients?: string[];
+  avoid_strict?: boolean;
+}
+
 export function useScanStream(options?: UseScanStreamOptions) {
   const optionsRef = useRef(options);
   useEffect(() => {
@@ -56,7 +63,7 @@ export function useScanStream(options?: UseScanStreamOptions) {
       report401Error: () => void,
       reportNon401Error: () => void,
       allergies?: string[],
-      profileFlags?: { is_diabetic?: boolean; is_vegan?: boolean }
+      profileFlags?: ScanProfileFlags
     ) => {
       const controller = new AbortController();
       abortControllerRef.current = controller;
@@ -70,6 +77,12 @@ export function useScanStream(options?: UseScanStreamOptions) {
       }
       if (profileFlags?.is_vegan !== undefined) {
         params.set('is_vegan', String(profileFlags.is_vegan));
+      }
+      if (profileFlags?.avoid_ingredients !== undefined) {
+        params.set('avoid_ingredients', profileFlags.avoid_ingredients.join(','));
+      }
+      if (profileFlags?.avoid_strict !== undefined) {
+        params.set('avoid_strict', String(profileFlags.avoid_strict));
       }
       const qs = params.toString();
       const response = await apiFetch(
@@ -164,7 +177,7 @@ export function useScanStream(options?: UseScanStreamOptions) {
     async (
       file: File,
       allergies?: string[],
-      profileFlags?: { is_diabetic?: boolean; is_vegan?: boolean }
+      profileFlags?: ScanProfileFlags
     ) => {
     reset();
     setIsProcessing(true);
@@ -238,7 +251,7 @@ export function useScanStream(options?: UseScanStreamOptions) {
     async (
       barcode: string,
       allergies?: string[],
-      profileFlags?: { is_diabetic?: boolean; is_vegan?: boolean }
+      profileFlags?: ScanProfileFlags
     ) => {
     reset();
     setIsProcessing(true);
@@ -352,7 +365,7 @@ export function useScanStream(options?: UseScanStreamOptions) {
   const rescoreAllergies = useCallback(
     async (
       allergies: string[],
-      profileFlags?: { is_diabetic?: boolean; is_vegan?: boolean }
+      profileFlags?: ScanProfileFlags
     ): Promise<boolean> => {
       if (!scanId) return false;
       const seq = ++rescoreSeqRef.current;
@@ -401,6 +414,8 @@ export function useScanStream(options?: UseScanStreamOptions) {
             allergies,
             is_diabetic: profileFlags?.is_diabetic ?? false,
             is_vegan: profileFlags?.is_vegan ?? false,
+            avoid_ingredients: profileFlags?.avoid_ingredients,
+            avoid_strict: profileFlags?.avoid_strict,
           }),
         });
         if (res.ok && seq === rescoreSeqRef.current) {

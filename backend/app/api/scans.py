@@ -126,32 +126,58 @@ async def create_barcode_scan(
     }
 
 
+def _split_csv_param(value: Optional[str]) -> list[str]:
+    if value is None:
+        return []
+    return [part.strip() for part in value.split(",") if part.strip()]
+
+
 @router.get("/{scan_id}/stream")
 async def stream_scan(
     scan_id: str,
     allergies: Optional[str] = Query(default=None),
     is_diabetic: Optional[bool] = Query(default=None),
     is_vegan: Optional[bool] = Query(default=None),
+    avoid_ingredients: Optional[str] = Query(default=None),
+    avoid_strict: Optional[bool] = Query(default=None),
     user: Optional[AuthenticatedUser] = Depends(get_optional_user),
 ):
     user_id = user.user_id if user else None
     scan = _find_scan(scan_id, user_id)
 
-    if user_id and (allergies is None or is_diabetic is None or is_vegan is None):
+    has_any_override = any(
+        value is not None
+        for value in (allergies, is_diabetic, is_vegan, avoid_ingredients, avoid_strict)
+    )
+    if user_id and (
+        not has_any_override
+        or allergies is None
+        or is_diabetic is None
+        or is_vegan is None
+        or avoid_ingredients is None
+        or avoid_strict is None
+    ):
         user_profile = profile_repository.get_profile(user_id)
     else:
         user_profile = DietaryProfile()
 
-    if allergies is not None or is_diabetic is not None or is_vegan is not None:
+    if has_any_override:
         parsed_allergies = (
-            [a.strip() for a in allergies.split(",") if a.strip()]
+            _split_csv_param(allergies)
             if allergies is not None
             else user_profile.allergies
+        )
+        parsed_avoids = (
+            _split_csv_param(avoid_ingredients)
+            if avoid_ingredients is not None
+            else user_profile.avoid_ingredients
         )
         user_profile = DietaryProfile(
             allergies=parsed_allergies,
             is_diabetic=is_diabetic if is_diabetic is not None else user_profile.is_diabetic,
             is_vegan=is_vegan if is_vegan is not None else user_profile.is_vegan,
+            avoid_ingredients=parsed_avoids,
+            avoid_strict=avoid_strict if avoid_strict is not None else user_profile.avoid_strict,
         )
 
     pipeline = ScanPipeline(
@@ -269,6 +295,8 @@ class RescoreRequest(BaseModel):
     allergies: list[str]
     is_diabetic: Optional[bool] = None
     is_vegan: Optional[bool] = None
+    avoid_ingredients: Optional[list[str]] = None
+    avoid_strict: Optional[bool] = None
 
 
 @router.post("/{scan_id}/rescore")
@@ -286,7 +314,13 @@ async def rescore_scan(
             detail="Scan has no ingredients to rescore.",
         )
 
-    if user_id and (payload.is_diabetic is None or payload.is_vegan is None):
+    needs_base_profile = (
+        payload.is_diabetic is None
+        or payload.is_vegan is None
+        or payload.avoid_ingredients is None
+        or payload.avoid_strict is None
+    )
+    if user_id and needs_base_profile:
         base_profile = profile_repository.get_profile(user_id)
     else:
         base_profile = DietaryProfile()
@@ -294,6 +328,16 @@ async def rescore_scan(
         allergies=[a.strip() for a in payload.allergies if a.strip()],
         is_diabetic=payload.is_diabetic if payload.is_diabetic is not None else base_profile.is_diabetic,
         is_vegan=payload.is_vegan if payload.is_vegan is not None else base_profile.is_vegan,
+        avoid_ingredients=(
+            payload.avoid_ingredients
+            if payload.avoid_ingredients is not None
+            else base_profile.avoid_ingredients
+        ),
+        avoid_strict=(
+            payload.avoid_strict
+            if payload.avoid_strict is not None
+            else base_profile.avoid_strict
+        ),
     )
 
     items = [parser.parse_item(item.raw_name) for item in scan.result.items]

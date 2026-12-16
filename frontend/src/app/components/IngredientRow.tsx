@@ -86,6 +86,7 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
   const showRuleChip = item.penalty === basePenalty;
   const formattedPenalty = item.penalty > 0 ? `−${item.penalty}` : '0';
   const isAllergenConflict = item.flags.some((f) => f.startsWith('Allergen conflict: '));
+  const isOnAvoidList = item.flags.includes('On avoid list');
   const isDiabeticBumped = item.flags.some((f) => f.startsWith('Diabetic:'));
 
   if (isRechecking) {
@@ -185,7 +186,11 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
   return (
     <li
       className={`bg-cream border border-[rgba(11,59,60,0.08)] rounded-[18px] flex flex-col ${
-        isAllergenConflict ? 'border-l-4 border-l-tangerine' : ''
+        isAllergenConflict
+          ? 'border-l-4 border-l-tangerine'
+          : isOnAvoidList
+            ? 'border-l-4 border-l-honey-yellow'
+            : ''
       } ${
         isExpanded ? 'p-3.5 md:p-4 gap-3' : 'pl-3.5 md:pl-4 pr-1.5 md:pr-2 py-2.5 gap-2.5'
       }`}
@@ -210,6 +215,11 @@ export const IngredientRow: React.FC<IngredientRowProps> = ({
                   }`}
                 >
                   {item.allergen_tag.charAt(0).toUpperCase() + item.allergen_tag.slice(1)}
+                </span>
+              )}
+              {isOnAvoidList && (
+                <span className="inline-flex items-center px-2 md:px-2.5 py-0.5 rounded-full bg-honey-yellow/20 border border-honey-yellow font-label text-[11px] md:text-[12px] font-semibold text-deep-teal">
+                  On your avoid list
                 </span>
               )}
               {item.sugar_related && (

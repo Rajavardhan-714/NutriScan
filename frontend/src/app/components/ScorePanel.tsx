@@ -8,6 +8,7 @@ export interface ScorePanelProps {
   result: ScanResult | null;
   productSummary?: string | null;
   isEmptyList?: boolean;
+  avoidStrict?: boolean;
   gaugeRef?: React.RefObject<HTMLDivElement | null>;
   onScanAnother: () => void;
 }
@@ -19,6 +20,7 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
   result,
   productSummary = null,
   isEmptyList = false,
+  avoidStrict = false,
   gaugeRef,
   onScanAnother,
 }) => {
@@ -61,6 +63,11 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
   const isFloored = !isV3 && typeof penalty_total === 'number' && penalty_total > 100 && score === 0;
   const hasAllergenAlerts = allergen_alerts.length > 0;
   const isCappedAllergen = !isRangeModel && hasAllergenAlerts && cap_applied;
+  const isCapped = !isRangeModel && cap_applied;
+  const avoidMatchedItems = isEmptyList
+    ? []
+    : items.filter((item) => item.flags.includes('On avoid list'));
+  const hasAvoidMatches = avoidMatchedItems.length > 0;
   const hasRange =
     !isEmptyList &&
     typeof score_min === 'number' &&
@@ -80,7 +87,7 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
   if (!isEmptyList && result) {
     if (isV3) {
       equationChipText = `${score}% safe`;
-    } else if (isCappedAllergen) {
+    } else if (isCapped) {
       equationChipText = 'Capped at 40';
     } else if (isFloored) {
       equationChipText = `100 − ${penalty_total} → 0`;
@@ -378,6 +385,32 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
               ? 'Allergen alert. An ingredient matches your allergy tags, so the score is capped at 40.'
               : 'Allergen alert. An ingredient matches your allergy tags.'}
           </p>
+        </div>
+      )}
+
+      {/* Personal Avoid List Summary Card (amber preference alert) */}
+      {!isEmptyList && hasAvoidMatches && (
+        <div
+          role="status"
+          className="bg-cream border border-[rgba(11,59,60,0.08)] border-l-4 border-l-honey-yellow rounded-inner p-4 flex items-start gap-3"
+        >
+          <span
+            aria-hidden="true"
+            className="w-2.5 h-2.5 rounded-full bg-honey-yellow shrink-0 mt-1.5"
+          />
+          <div className="flex flex-col gap-1">
+            <p className="font-body text-[14px] leading-[1.45] text-deep-teal font-medium">
+              {avoidMatchedItems.length === 1
+                ? '1 ingredient matches your avoid list'
+                : `${avoidMatchedItems.length} ingredients match your avoid list`}
+              {`: ${avoidMatchedItems.map((item) => item.raw_name).join(', ')}.`}
+            </p>
+            <p className="font-body text-[13px] leading-5 text-muted-teal">
+              {avoidStrict
+                ? 'Strict mode is on: avoid-list matches cap the score at 40.'
+                : 'Avoid-list matches are preferences. Turn on strict mode to cap the score at 40.'}
+            </p>
+          </div>
         </div>
       )}
 

@@ -5,6 +5,7 @@ import { ScanResult } from '../types';
 import { ScorePanel } from './ScorePanel';
 import { IngredientList } from './IngredientList';
 import { AllergySelector } from './AllergySelector';
+import { AvoidListSelector } from './AvoidListSelector';
 import { Toast } from './ui/Toast';
 
 export interface ResultsViewProps {
@@ -18,6 +19,10 @@ export interface ResultsViewProps {
   selectedAllergies?: string[];
   onAllergiesChange?: (allergies: string[]) => Promise<boolean> | void;
   isRescoringAllergies?: boolean;
+  selectedAvoids?: string[];
+  avoidStrict?: boolean;
+  onAvoidsChange?: (avoidIngredients: string[], strict: boolean) => Promise<boolean> | void;
+  isRescoringAvoids?: boolean;
   onPatchIngredients: (ingredients: string[]) => Promise<boolean>;
   onUndo: () => Promise<boolean>;
   onScanAnother: () => void;
@@ -49,6 +54,10 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   selectedAllergies = [],
   onAllergiesChange,
   isRescoringAllergies = false,
+  selectedAvoids = [],
+  avoidStrict = false,
+  onAvoidsChange,
+  isRescoringAvoids = false,
   onPatchIngredients,
   onUndo,
   onScanAnother,
@@ -317,7 +326,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
   const clampedScore = Math.max(0, Math.min(100, result.score));
   const miniDashOffset = MINI_RING_CIRCUMFERENCE * (1 - clampedScore / 100);
   let stickySummaryText = '';
-  if (result.scoring_version !== 'v2' && result.allergen_alerts.length > 0 && result.cap_applied) {
+  if (result.scoring_version !== 'v2' && result.cap_applied) {
     stickySummaryText = 'Capped at 40';
   } else if (typeof result.penalty_total === 'number' && result.penalty_total > 100 && result.score === 0) {
     stickySummaryText = `100 − ${result.penalty_total} → 0`;
@@ -435,6 +444,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
             result={result}
             productSummary={explanations['__product_summary__'] ?? null}
             isEmptyList={isEmptyList}
+            avoidStrict={avoidStrict}
             gaugeRef={gaugeRef}
             onScanAnother={onScanAnother}
           />
@@ -447,6 +457,22 @@ export const ResultsView: React.FC<ResultsViewProps> = ({
               disabled={isRescoringAllergies || isMutating}
               title="Check for allergies"
               subtitle="Toggle allergens to recalculate this score."
+              compact
+            />
+          )}
+          {onAvoidsChange && (
+            <AvoidListSelector
+              selectedAvoids={selectedAvoids}
+              strict={avoidStrict}
+              onAvoidsChange={(nextAvoids) => {
+                void onAvoidsChange(nextAvoids, avoidStrict);
+              }}
+              onStrictChange={(nextStrict) => {
+                void onAvoidsChange(selectedAvoids, nextStrict);
+              }}
+              disabled={isRescoringAvoids || isMutating}
+              title="My Avoids"
+              subtitle="Toggle avoid-list items to recalculate this score."
               compact
             />
           )}

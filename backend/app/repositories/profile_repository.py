@@ -3,6 +3,7 @@ import logging
 import os
 from typing import Dict, Optional
 from backend.app.domain.allergens import canonicalize_allergens, normalize_profile_allergies
+from backend.app.domain.avoid_list import normalize_avoid_ingredients
 from backend.app.domain.models import DietaryProfile
 
 logger = logging.getLogger(__name__)
@@ -42,6 +43,8 @@ class SupabaseProfileRepository:
                         allergies=canonicalize_allergens(row.get("allergies") or []),
                         is_diabetic=row.get("is_diabetic", False),
                         is_vegan=row.get("is_vegan", False),
+                        avoid_ingredients=normalize_avoid_ingredients(row.get("avoid_ingredients") or []),
+                        avoid_strict=bool(row.get("avoid_strict", False)),
                     )
                     self._fallback[user_id] = profile
                     return profile
@@ -58,7 +61,13 @@ class SupabaseProfileRepository:
         # Validate that all requested allergies belong to the Major 9 taxonomy
         # and store the canonical tag (e.g. "peanuts" -> "peanut").
         canonical = normalize_profile_allergies(profile.allergies)
-        normalized = profile.model_copy(update={"allergies": canonical})
+        normalized = profile.model_copy(
+            update={
+                "allergies": canonical,
+                "avoid_ingredients": normalize_avoid_ingredients(profile.avoid_ingredients),
+                "avoid_strict": bool(profile.avoid_strict),
+            }
+        )
 
         self._fallback[user_id] = normalized
 
@@ -70,6 +79,8 @@ class SupabaseProfileRepository:
                     "allergies": normalized.allergies,
                     "is_diabetic": normalized.is_diabetic,
                     "is_vegan": normalized.is_vegan,
+                    "avoid_ingredients": normalized.avoid_ingredients,
+                    "avoid_strict": normalized.avoid_strict,
                     "updated_at": datetime.now(timezone.utc).isoformat(),
                 }
                 client.table("profiles").upsert(payload, on_conflict="user_id").execute()

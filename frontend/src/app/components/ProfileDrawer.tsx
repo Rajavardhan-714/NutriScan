@@ -13,6 +13,8 @@ import { Alert } from './ui/Alert';
 import { Skeleton } from './ui/Skeleton';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { Toast } from './ui/Toast';
+import { normalizeAvoidIngredients } from '../avoidList';
+import { AvoidListSelector } from './AvoidListSelector';
 
 export const MAJOR_9_ALLERGENS = [
   { id: 'milk', label: 'Milk' },
@@ -32,7 +34,19 @@ export const DEFAULT_PROFILE: DietaryProfile = {
   allergies: [],
   is_diabetic: false,
   is_vegan: false,
+  avoid_ingredients: [],
+  avoid_strict: false,
 };
+
+export function normalizeProfile(profile: Partial<DietaryProfile> | null | undefined): DietaryProfile {
+  return {
+    allergies: Array.isArray(profile?.allergies) ? profile!.allergies : [],
+    is_diabetic: Boolean(profile?.is_diabetic),
+    is_vegan: Boolean(profile?.is_vegan),
+    avoid_ingredients: normalizeAvoidIngredients(profile?.avoid_ingredients),
+    avoid_strict: Boolean(profile?.avoid_strict),
+  };
+}
 
 // Maps every accepted spelling (backend canonical tags, Open Food Facts tags,
 // and legacy values) onto the chip ids rendered in this drawer. Keep in sync
@@ -71,7 +85,11 @@ export function isAllergyChipSelected(allergies: string[], chipId: string): bool
 }
 
 export function areProfilesEqual(a: DietaryProfile, b: DietaryProfile): boolean {
-  if (a.is_diabetic !== b.is_diabetic || a.is_vegan !== b.is_vegan) {
+  if (
+    a.is_diabetic !== b.is_diabetic ||
+    a.is_vegan !== b.is_vegan ||
+    Boolean(a.avoid_strict) !== Boolean(b.avoid_strict)
+  ) {
     return false;
   }
   const setA = new Set(a.allergies.map(normalizeAllergyToChipId).filter(Boolean));
@@ -79,6 +97,12 @@ export function areProfilesEqual(a: DietaryProfile, b: DietaryProfile): boolean 
   if (setA.size !== setB.size) return false;
   for (const item of setA) {
     if (!setB.has(item)) return false;
+  }
+  const avoidA = new Set(normalizeAvoidIngredients(a.avoid_ingredients));
+  const avoidB = new Set(normalizeAvoidIngredients(b.avoid_ingredients));
+  if (avoidA.size !== avoidB.size) return false;
+  for (const item of avoidA) {
+    if (!avoidB.has(item)) return false;
   }
   return true;
 }
@@ -94,6 +118,8 @@ export interface ProfileDrawerContentProps {
   onToggleVegan: (checked: boolean) => void;
   onToggleAllergy: (chipId: string) => void;
   onRetryLoad: () => void;
+  onAvoidsChange?: (ingredients: string[]) => void;
+  onStrictChange?: (strict: boolean) => void;
 }
 
 export function ProfileDrawerContent({
@@ -106,6 +132,8 @@ export function ProfileDrawerContent({
   onToggleVegan,
   onToggleAllergy,
   onRetryLoad,
+  onAvoidsChange,
+  onStrictChange,
 }: ProfileDrawerContentProps) {
   if (isLoading) {
     return (
@@ -240,7 +268,19 @@ export function ProfileDrawerContent({
         )}
       </section>
 
-      {/* Section 3: Privacy line */}
+      {/* Section 3: Personal avoid list ("My Avoids") */}
+      <AvoidListSelector
+        selectedAvoids={profile.avoid_ingredients ?? []}
+        strict={Boolean(profile.avoid_strict)}
+        onAvoidsChange={onAvoidsChange ?? (() => {})}
+        onStrictChange={onStrictChange ?? (() => {})}
+        disabled={isSaving}
+        title="My Avoids"
+        subtitle="Flag ingredients or additives to watch for. Matches show an amber badge; strict mode also caps the score at 40."
+        compact
+      />
+
+      {/* Section 4: Privacy line */}
       <div className="pt-1 flex items-center gap-2 text-muted-teal">
         <svg
           aria-hidden="true"
@@ -418,11 +458,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
         throw new Error(`HTTP ${res.status}`);
       }
       const data: DietaryProfile = await res.json();
-      const loaded: DietaryProfile = {
-        allergies: Array.isArray(data.allergies) ? data.allergies : [],
-        is_diabetic: Boolean(data.is_diabetic),
-        is_vegan: Boolean(data.is_vegan),
-      };
+      const loaded: DietaryProfile = normalizeProfile(data);
       if (isMountedRef.current) {
         setProfile(loaded);
         setSavedSnapshot(loaded);
@@ -485,11 +521,7 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
         throw new Error(`HTTP ${res.status}`);
       }
       const saved: DietaryProfile = await res.json();
-      const normalizedSaved: DietaryProfile = {
-        allergies: Array.isArray(saved.allergies) ? saved.allergies : [],
-        is_diabetic: Boolean(saved.is_diabetic),
-        is_vegan: Boolean(saved.is_vegan),
-      };
+      const normalizedSaved: DietaryProfile = normalizeProfile(saved);
       if (isMountedRef.current) {
         setProfile(normalizedSaved);
         setSavedSnapshot(normalizedSaved);
@@ -568,6 +600,15 @@ export const ProfileDrawer: React.FC<ProfileDrawerProps> = ({
             setProfile((p) => ({ ...p, is_vegan: checked }))
           }
           onToggleAllergy={toggleAllergy}
+          onAvoidsChange={(ingredients) =>
+            setProfile((p) => ({
+              ...p,
+              avoid_ingredients: normalizeAvoidIngredients(ingredients),
+            }))
+          }
+          onStrictChange={(strict) =>
+            setProfile((p) => ({ ...p, avoid_strict: strict }))
+          }
           onRetryLoad={() => {
             void fetchProfile();
           }}

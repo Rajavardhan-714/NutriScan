@@ -20,6 +20,7 @@ export interface ScanResult {
   cap_applied?: boolean;
   items: ParsedItem[];
   allergen_alerts: string[];
+  avoid_matches?: string[];
   incomplete_analysis: boolean;
   scoring_version?: string;
   score_min?: number | null;
@@ -47,6 +48,13 @@ export interface DietaryProfile {
   allergies: string[];
   is_diabetic: boolean;
   is_vegan: boolean;
+  avoid_ingredients?: string[];
+  avoid_strict?: boolean;
+}
+
+export interface GuestAvoidList {
+  ingredients: string[];
+  strict: boolean;
 }
 
 export interface CompareScanSide {

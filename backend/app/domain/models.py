@@ -26,6 +26,8 @@ class DietaryProfile(BaseModel):
     allergies: List[str] = Field(default_factory=list)
     is_diabetic: bool = False
     is_vegan: bool = False
+    avoid_ingredients: List[str] = Field(default_factory=list)
+    avoid_strict: bool = False
 
 
 class CanonicalIngredient(BaseModel):
@@ -70,6 +72,7 @@ class ScanResult(BaseModel):
     cap_applied: bool = False
     items: List[ParsedItem]
     allergen_alerts: List[str] = Field(default_factory=list)
+    avoid_matches: List[str] = Field(default_factory=list)
     incomplete_analysis: bool = False
     scoring_version: str = "v1"
     score_min: Optional[int] = None

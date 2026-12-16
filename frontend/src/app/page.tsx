@@ -6,8 +6,14 @@ import { ScannerCard } from './components/ScannerCard';
 import { LandingShowcase } from './components/LandingShowcase';
 import { ResultsView } from './components/ResultsView';
 import { AllergySelector } from './components/AllergySelector';
+import { AvoidListSelector } from './components/AvoidListSelector';
 import { CompareView } from './components/CompareView';
-import { ProfileDrawer, areProfilesEqual } from './components/ProfileDrawer';
+import { ProfileDrawer, areProfilesEqual, normalizeProfile } from './components/ProfileDrawer';
+import {
+  loadGuestAvoidList,
+  normalizeAvoidIngredients,
+  saveGuestAvoidList,
+} from './avoidList';
 import { HistoryDrawer } from './components/HistoryDrawer';
 import { AuthSheet } from './components/AuthSheet';
 import { SiteFooter } from './components/SiteFooter';
@@ -58,7 +64,11 @@ export default function Home() {
   const [compareError, setCompareError] = useState<string | null>(null);
   const [selectedAllergies, setSelectedAllergies] = useState<string[]>([]);
   const [isRescoringAllergies, setIsRescoringAllergies] = useState(false);
+  const [selectedAvoids, setSelectedAvoids] = useState<string[]>([]);
+  const [avoidStrict, setAvoidStrict] = useState(false);
+  const [isRescoringAvoids, setIsRescoringAvoids] = useState(false);
   const hasCustomizedAllergiesRef = useRef(false);
+  const hasCustomizedAvoidsRef = useRef(false);
   const capturedInitialForScanRef = useRef<string | null>(null);
   const savedProfileRef = useRef<DietaryProfile | null>(null);
   const scanTimeProfileRef = useRef<DietaryProfile | null>(null);
@@ -149,6 +159,11 @@ export default function Home() {
       hasCustomizedAllergiesRef.current = false;
       setSelectedAllergies([]);
       setIsRescoringAllergies(false);
+      hasCustomizedAvoidsRef.current = false;
+      const guestAvoids = loadGuestAvoidList();
+      setSelectedAvoids(guestAvoids.ingredients);
+      setAvoidStrict(guestAvoids.strict);
+      setIsRescoringAvoids(false);
       setProfileChangedSinceScan(false);
       reset();
     };
@@ -174,8 +189,10 @@ export default function Home() {
     startScan(file, selectedAllergies, {
       is_diabetic: savedProfileRef.current?.is_diabetic ?? false,
       is_vegan: savedProfileRef.current?.is_vegan ?? false,
+      avoid_ingredients: selectedAvoids,
+      avoid_strict: avoidStrict,
     });
-  }, [startScan, selectedAllergies]);
+  }, [startScan, selectedAllergies, selectedAvoids, avoidStrict]);
 
   const handleBarcodeScan = useCallback((barcode: string) => {
     pendingFileRef.current = null;
@@ -194,8 +211,10 @@ export default function Home() {
     startBarcodeScan(barcode, selectedAllergies, {
       is_diabetic: savedProfileRef.current?.is_diabetic ?? false,
       is_vegan: savedProfileRef.current?.is_vegan ?? false,
+      avoid_ingredients: selectedAvoids,
+      avoid_strict: avoidStrict,
     });
-  }, [startBarcodeScan, selectedAllergies]);
+  }, [startBarcodeScan, selectedAllergies, selectedAvoids, avoidStrict]);
 
   const handleNewFileChosen = useCallback((file: File) => {
     pendingFileRef.current = file;
@@ -217,9 +236,11 @@ export default function Home() {
       startScan(fileToRetry, selectedAllergies, {
         is_diabetic: savedProfileRef.current?.is_diabetic ?? false,
         is_vegan: savedProfileRef.current?.is_vegan ?? false,
+        avoid_ingredients: selectedAvoids,
+        avoid_strict: avoidStrict,
       });
     }
-  }, [startScan, selectedAllergies]);
+  }, [startScan, selectedAllergies, selectedAvoids, avoidStrict]);
 
   // Clear pending file and 401 flag when user cancels or resets
   const handleCancel = useCallback(() => {
@@ -289,18 +310,27 @@ export default function Home() {
     [reset]
   );
 
-  const handleProfileLoaded = useCallback((loaded: DietaryProfile) => {
+  const handleProfileLoaded = useCallback((rawLoaded: DietaryProfile) => {
+    const loaded = normalizeProfile(rawLoaded);
     savedProfileRef.current = loaded;
     if (!hasCustomizedAllergiesRef.current) {
-      setSelectedAllergies(loaded.allergies || []);
+      setSelectedAllergies(loaded.allergies);
+    }
+    if (!hasCustomizedAvoidsRef.current) {
+      setSelectedAvoids(loaded.avoid_ingredients ?? []);
+      setAvoidStrict(Boolean(loaded.avoid_strict));
     }
   }, []);
 
   const handleProfileSaved = useCallback(
-    (saved: DietaryProfile) => {
+    (rawSaved: DietaryProfile) => {
+      const saved = normalizeProfile(rawSaved);
       savedProfileRef.current = saved;
-      setSelectedAllergies(saved.allergies || []);
+      setSelectedAllergies(saved.allergies);
+      setSelectedAvoids(saved.avoid_ingredients ?? []);
+      setAvoidStrict(Boolean(saved.avoid_strict));
       hasCustomizedAllergiesRef.current = false;
+      hasCustomizedAvoidsRef.current = false;
       if (scanResult || (isProcessing && stage === 'idle')) {
         if (!isLiveScan || !scanTimeProfileRef.current) {
           setProfileChangedSinceScan(true);
@@ -310,6 +340,63 @@ export default function Home() {
       }
     },
     [scanResult, isProcessing, stage, isLiveScan]
+  );
+
+  // Guests get their avoid list from localStorage; signed-in users load it from their profile.
+  useEffect(() => {
+    if (!user) {
+      const guestAvoids = loadGuestAvoidList();
+      const id = requestAnimationFrame(() => {
+        setSelectedAvoids(guestAvoids.ingredients);
+        setAvoidStrict(guestAvoids.strict);
+      });
+      return () => cancelAnimationFrame(id);
+    }
+    let cancelled = false;
+    apiFetch(`${API_BASE_URL}/api/profile`)
+      .then(async (res) => (res.ok ? res.json() : null))
+      .then((data: DietaryProfile | null) => {
+        if (cancelled || !data) return;
+        const loaded = normalizeProfile(data);
+        savedProfileRef.current = loaded;
+        if (!hasCustomizedAllergiesRef.current) {
+          setSelectedAllergies(loaded.allergies);
+        }
+        if (!hasCustomizedAvoidsRef.current) {
+          setSelectedAvoids(loaded.avoid_ingredients ?? []);
+          setAvoidStrict(Boolean(loaded.avoid_strict));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const persistProfileAvoids = useCallback(
+    async (nextAvoids: string[], nextStrict: boolean) => {
+      if (!user || !savedProfileRef.current) return;
+      const nextProfile: DietaryProfile = {
+        ...normalizeProfile(savedProfileRef.current),
+        avoid_ingredients: normalizeAvoidIngredients(nextAvoids),
+        avoid_strict: nextStrict,
+      };
+      savedProfileRef.current = nextProfile;
+      try {
+        const res = await apiFetch(`${API_BASE_URL}/api/profile`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextProfile),
+        });
+        if (res.ok) {
+          const saved: DietaryProfile = await res.json();
+          savedProfileRef.current = normalizeProfile(saved);
+        }
+      } catch {
+        // Keep the local selection; the next explicit profile save retries persistence.
+      }
+    },
+    [user]
   );
 
   const handlePreScanAllergiesChange = useCallback((nextAllergies: string[]) => {
@@ -327,12 +414,56 @@ export default function Home() {
         return await rescoreAllergies(nextAllergies, {
           is_diabetic: savedProfileRef.current?.is_diabetic ?? false,
           is_vegan: savedProfileRef.current?.is_vegan ?? false,
+          avoid_ingredients: selectedAvoids,
+          avoid_strict: avoidStrict,
         });
       } finally {
         setIsRescoringAllergies(false);
       }
     },
-    [sampleScan, scanId, rescoreAllergies]
+    [sampleScan, scanId, rescoreAllergies, selectedAvoids, avoidStrict]
+  );
+
+  const handlePreScanAvoidsChange = useCallback(
+    (nextAvoids: string[], nextStrict: boolean) => {
+      hasCustomizedAvoidsRef.current = true;
+      const normalized = normalizeAvoidIngredients(nextAvoids);
+      setSelectedAvoids(normalized);
+      setAvoidStrict(nextStrict);
+      if (user) {
+        void persistProfileAvoids(normalized, nextStrict);
+      } else {
+        saveGuestAvoidList({ ingredients: normalized, strict: nextStrict });
+      }
+    },
+    [user, persistProfileAvoids]
+  );
+
+  const handlePostScanAvoidsChange = useCallback(
+    async (nextAvoids: string[], nextStrict: boolean) => {
+      hasCustomizedAvoidsRef.current = true;
+      const normalized = normalizeAvoidIngredients(nextAvoids);
+      setSelectedAvoids(normalized);
+      setAvoidStrict(nextStrict);
+      if (user) {
+        void persistProfileAvoids(normalized, nextStrict);
+      } else {
+        saveGuestAvoidList({ ingredients: normalized, strict: nextStrict });
+      }
+      if (sampleScan || !scanId) return false;
+      setIsRescoringAvoids(true);
+      try {
+        return await rescoreAllergies(selectedAllergies, {
+          is_diabetic: savedProfileRef.current?.is_diabetic ?? false,
+          is_vegan: savedProfileRef.current?.is_vegan ?? false,
+          avoid_ingredients: normalized,
+          avoid_strict: nextStrict,
+        });
+      } finally {
+        setIsRescoringAvoids(false);
+      }
+    },
+    [sampleScan, scanId, rescoreAllergies, selectedAllergies, user, persistProfileAvoids]
   );
 
   const handleOpenHistory = () => {
@@ -404,6 +535,19 @@ export default function Home() {
               title="Select your allergies (optional)"
               subtitle="Selected allergies are flagged and capped immediately when you scan."
             />
+            <AvoidListSelector
+              selectedAvoids={selectedAvoids}
+              strict={avoidStrict}
+              onAvoidsChange={(nextAvoids) =>
+                handlePreScanAvoidsChange(nextAvoids, avoidStrict)
+              }
+              onStrictChange={(nextStrict) =>
+                handlePreScanAvoidsChange(selectedAvoids, nextStrict)
+              }
+              disabled={isProcessing}
+              title="My Avoids (optional)"
+              subtitle="Flag ingredients you would rather avoid. Works without signing in and saves on this device; signed-in users sync to their profile."
+            />
           </div>
         )}
 
@@ -433,6 +577,10 @@ export default function Home() {
             selectedAllergies={selectedAllergies}
             onAllergiesChange={sampleScan ? undefined : handlePostScanAllergiesChange}
             isRescoringAllergies={isRescoringAllergies}
+            selectedAvoids={selectedAvoids}
+            avoidStrict={avoidStrict}
+            onAvoidsChange={sampleScan ? undefined : handlePostScanAvoidsChange}
+            isRescoringAvoids={isRescoringAvoids}
             onPatchIngredients={sampleScan ? async () => false : patchIngredients}
             onUndo={sampleScan ? async () => false : undoPatch}
             onScanAnother={handleCancel}
