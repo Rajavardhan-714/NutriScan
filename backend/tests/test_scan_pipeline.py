@@ -162,6 +162,65 @@ async def test_scan_pipeline_direct_interface(mock_gemini):
 
 
 @pytest.mark.anyio
+async def test_pipeline_emits_provisional_score_before_unknown_classification():
+    """The first score must stream before waiting on Gemini classification of unknowns."""
+    from backend.app.domain.knowledge_base import KnowledgeBase
+    from backend.app.domain.parser import IngredientParser
+    from backend.app.domain.scoring import ScoringEngine
+    from backend.app.services.pipeline import ScanPipeline
+    from backend.app.services.scan_store import ScanStore
+
+    kb = KnowledgeBase()
+    kb.persist_ingredients_to_supabase = lambda *_args, **_kwargs: None
+    store = ScanStore()
+    scan = store.create_scan(b"direct_test_img", mime_type="image/jpeg")
+
+    client = GeminiVisionClient(api_key="test-key")
+    client.extract_ingredients = AsyncMock(return_value={
+        "raw_text": "sugar, palm oil, mystery powder",
+        "extracted_ingredients": [
+            {"raw_name": "sugar", "sub_ingredients": []},
+            {"raw_name": "palm oil", "sub_ingredients": []},
+            {"raw_name": "mystery powder", "sub_ingredients": []},
+        ],
+    })
+    client.classify_ingredients_batch = AsyncMock(return_value={
+        "mystery powder": {
+            "name": "mystery powder",
+            "tier": "High",
+            "sugar_related": False,
+            "animal_derived": False,
+            "allergen_tag": None,
+        }
+    })
+    client.explain_ingredient = AsyncMock(return_value="Plain explanation.")
+    client.explain_product = AsyncMock(return_value="Product summary.")
+
+    pipeline = ScanPipeline(
+        scan_store=store,
+        gemini_client=client,
+        parser=IngredientParser(kb),
+        scoring_engine=ScoringEngine(kb),
+        knowledge_base=kb,
+    )
+
+    events = [event async for event in pipeline.stream_scan(scan.id)]
+    score_events = [event for event in events if event.event_type == "score_computed"]
+
+    assert len(score_events) == 2
+    # v1: sugar -8, palm oil -2, unknown 0 => 90 before classification; High -20 => 70 after.
+    assert score_events[0].data["score"] == 90
+    assert score_events[0].data["provisional"] is True
+    assert score_events[1].data["score"] == 70
+    assert score_events[1].data["provisional"] is False
+
+    score_index = next(i for i, ev in enumerate(events) if ev.event_type == "score_computed")
+    explanation_index = next(i for i, ev in enumerate(events) if ev.event_type == "explanation_generated")
+    assert score_index < explanation_index
+    assert [ev.data["score"] for ev in score_events] == [90, 70]
+
+
+@pytest.mark.anyio
 async def test_sse_stream_zero_ingredients_emits_retake_prompt(mock_gemini, monkeypatch):
     """Zero extracted ingredients must produce retake_prompt, never 500 or score 100."""
     mock_gemini.extract_ingredients = AsyncMock(return_value={

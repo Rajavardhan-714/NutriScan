@@ -328,6 +328,16 @@ export const ScorePanel: React.FC<ScorePanelProps> = ({
           </div>
         </div>
 
+        {result?.provisional && (
+          <p
+            role="status"
+            className="font-body text-[13px] leading-5 text-muted-teal text-center mt-2 inline-flex items-center gap-1.5"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-tangerine animate-pulse" aria-hidden="true" />
+            Refining unreviewed ingredients…
+          </p>
+        )}
+
         {hasRange && (
           <p className="font-body text-[13px] leading-5 text-muted-teal text-center mt-2 max-w-[34ch] tabular-nums">
             Could be as low as {score_min} if {unknownCount} unreviewed or unknown ingredient(s) turn out to be High.

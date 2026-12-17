@@ -25,6 +25,7 @@ export interface ScanResult {
   scoring_version?: string;
   score_min?: number | null;
   score_max?: number | null;
+  provisional?: boolean;
 }
 
 export type PipelineStage = 

@@ -133,13 +133,45 @@ class ScanPipeline:
                 else:
                     parsed_items.append(self.parser.parse_item(raw_name))
 
-            # Stage 3b: Batch-classify any remaining Unreviewed/Unknown items via Gemini once,
-            # update in-memory KnowledgeBase immediately, and persist to Supabase in background.
+            # Emit parsed ingredients immediately and compute a deterministic score
+            # from the current knowledge base. Unreviewed ingredients are classified
+            # afterwards so the first score is never held hostage by a Gemini call.
+            yield PipelineEvent(
+                event_type="ingredients_parsed",
+                data={"items": [item.model_dump() for item in parsed_items]},
+            )
+
+            # Stage 4a: Immediate deterministic scoring (provisional if unknowns exist)
+            try:
+                scan_result = self.scoring_engine.calculate_score(parsed_items, profile=active_profile)
+            except ValueError as ve:
+                if str(ve) == "no_ingredients":
+                    yield PipelineEvent(
+                        event_type="retake_prompt",
+                        data={
+                            "message": "No ingredients were detected. Please retake a clearer photo of the ingredient list.",
+                            "raw_text": raw_text,
+                        },
+                    )
+                    return
+                raise
+            scan.raw_text = raw_text
+            scan.result = scan_result
+
             needs_review = [
                 it for it in parsed_items
                 if it.tier in (SeverityTier.UNCURATED, SeverityTier.UNKNOWN)
                 and "Precautionary / Traces" not in it.flags
             ]
+
+            yield PipelineEvent(
+                event_type="score_computed",
+                data={**scan_result.model_dump(), "provisional": bool(needs_review)},
+            )
+
+            # Stage 3b: Batch-classify any remaining Unreviewed/Unknown items via Gemini
+            # in the background after the provisional score is visible, update the
+            # in-memory KnowledgeBase, and persist new entries in the background.
             if needs_review:
                 unique_unknown_names = list({it.canonical_name for it in needs_review})
                 has_custom_single = "classify_ingredient" in getattr(self.gemini_client, "__dict__", {})
@@ -180,31 +212,13 @@ class ScanPipeline:
 
                     asyncio.create_task(_persist_all(to_persist))
 
-            yield PipelineEvent(
-                event_type="ingredients_parsed",
-                data={"items": [item.model_dump() for item in parsed_items]},
-            )
-
-            # Stage 4: Deterministic scoring
-            try:
+                # Re-score with the newly classified tiers and emit the final score.
                 scan_result = self.scoring_engine.calculate_score(parsed_items, profile=active_profile)
-            except ValueError as ve:
-                if str(ve) == "no_ingredients":
-                    yield PipelineEvent(
-                        event_type="retake_prompt",
-                        data={
-                            "message": "No ingredients were detected. Please retake a clearer photo of the ingredient list.",
-                            "raw_text": raw_text,
-                        },
-                    )
-                    return
-                raise
-            scan.raw_text = raw_text
-            scan.result = scan_result
-            yield PipelineEvent(
-                event_type="score_computed",
-                data=scan_result.model_dump(),
-            )
+                scan.result = scan_result
+                yield PipelineEvent(
+                    event_type="score_computed",
+                    data={**scan_result.model_dump(), "provisional": False},
+                )
 
             # Trigger background scan frequency tracking (0 shopper latency overhead)
             for item in scan_result.items:

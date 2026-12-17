@@ -308,9 +308,6 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
   };
 
   const downscaleImageIfNeeded = (file: File): Promise<File> => {
-    if (file.size <= 300 * 1024) {
-      return Promise.resolve(file);
-    }
     return new Promise((resolve) => {
       const img = new Image();
       const url = URL.createObjectURL(file);

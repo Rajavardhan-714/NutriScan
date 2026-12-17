@@ -1,3 +1,4 @@
+import asyncio
 import os
 import re
 from typing import Dict, List, Optional
@@ -15,7 +16,14 @@ class KnowledgeBase:
         self._sorted_aliases = sorted(self._alias_map.items(), key=lambda x: len(x[0]), reverse=True)
 
     async def reload(self) -> int:
-        """Asynchronously loads ingredients and aliases from Supabase into memory with fallback."""
+        """Asynchronously loads ingredients and aliases from Supabase with fallback.
+
+        The Supabase client is synchronous, so the blocking network work runs in a
+        worker thread to keep the event loop responsive during startup and/admin reloads.
+        """
+        return await asyncio.to_thread(self._reload_blocking)
+
+    def _reload_blocking(self) -> int:
         url = os.environ.get("SUPABASE_URL")
         key = os.environ.get("SUPABASE_SERVICE_KEY") or os.environ.get("SUPABASE_ANON_KEY")
         if not url or not key:
