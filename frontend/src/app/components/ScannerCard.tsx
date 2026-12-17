@@ -58,7 +58,6 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
   const [scanMode, setScanMode] = useState<'photo' | 'barcode'>('photo');
   const [barcodeInput, setBarcodeInput] = useState('');
   const [barcodeValidationError, setBarcodeValidationError] = useState<string | null>(null);
-  const [barcodeDetectorSupported, setBarcodeDetectorSupported] = useState(false);
   const [barcodeCameraOpen, setBarcodeCameraOpen] = useState(false);
 
   const stopCamera = () => {
@@ -79,12 +78,6 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
   };
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
-      setBarcodeDetectorSupported(true);
-    }
-  }, []);
-
-  useEffect(() => {
     if ((cameraOpen || barcodeCameraOpen) && videoRef.current && streamRef.current) {
       videoRef.current.srcObject = streamRef.current;
     }
@@ -93,57 +86,95 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
   useEffect(() => {
     if (!barcodeCameraOpen) return;
 
+    let active = true;
+
+    const acceptCode = (rawValue: string): boolean => {
+      const cleaned = rawValue.replace(/[\s-]+/g, '').trim();
+      if (!/^\d{8,14}$/.test(cleaned)) return false;
+      active = false;
+      stopCamera();
+      setBarcodeInput(cleaned);
+      setBarcodeValidationError(null);
+      onBarcodeSubmit?.(cleaned);
+      return true;
+    };
+
     const BarcodeDetectorCtor = (
       window as unknown as { BarcodeDetector?: BarcodeDetectorConstructor }
     ).BarcodeDetector;
 
-    if (!BarcodeDetectorCtor) return;
+    if (BarcodeDetectorCtor) {
+      let detector: BarcodeDetectorInstance;
+      try {
+        detector = new BarcodeDetectorCtor({
+          formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
+        });
+      } catch {
+        detector = new BarcodeDetectorCtor();
+      }
 
-    let detector: BarcodeDetectorInstance;
-    try {
-      detector = new BarcodeDetectorCtor({
-        formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
-      });
-    } catch {
-      detector = new BarcodeDetectorCtor();
+      let detecting = false;
+
+      barcodeIntervalRef.current = setInterval(async () => {
+        if (!active || detecting) return;
+        const video = videoRef.current;
+        if (!video || video.readyState < 2 || video.videoWidth === 0) return;
+
+        detecting = true;
+        try {
+          const codes = await detector.detect(video);
+          if (!active) return;
+          for (const code of codes) {
+            if (acceptCode(code.rawValue || '')) break;
+          }
+        } catch {
+          // Ignore single-frame detection errors while camera focuses
+        } finally {
+          detecting = false;
+        }
+      }, 220);
+
+      return () => {
+        active = false;
+        if (barcodeIntervalRef.current) {
+          clearInterval(barcodeIntervalRef.current);
+          barcodeIntervalRef.current = null;
+        }
+      };
     }
 
-    let active = true;
-    let detecting = false;
-
-    barcodeIntervalRef.current = setInterval(async () => {
-      if (!active || detecting) return;
-      const video = videoRef.current;
-      if (!video || video.readyState < 2 || video.videoWidth === 0) return;
-
-      detecting = true;
+    // Fallback decoder for desktop browsers without the native BarcodeDetector API.
+    let scannerControls: { stop: () => void } | null = null;
+    (async () => {
       try {
-        const codes = await detector.detect(video);
+        const { BrowserMultiFormatReader } = await import('@zxing/browser');
         if (!active) return;
-        for (const code of codes) {
-          const cleaned = (code.rawValue || '').replace(/[\s-]+/g, '').trim();
-          if (/^\d{8,14}$/.test(cleaned)) {
-            active = false;
-            stopCamera();
-            setBarcodeInput(cleaned);
-            setBarcodeValidationError(null);
-            onBarcodeSubmit?.(cleaned);
-            break;
+        const video = videoRef.current;
+        const stream = streamRef.current;
+        if (!video || !stream) return;
+
+        const reader = new BrowserMultiFormatReader(undefined, {
+          delayBetweenScanAttempts: 180,
+        });
+        scannerControls = await reader.decodeFromStream(stream, video, (result) => {
+          if (!active || !result) return;
+          if (acceptCode(result.getText())) {
+            scannerControls?.stop();
           }
-        }
+        });
+        if (!active) scannerControls.stop();
       } catch {
-        // Ignore single-frame detection errors while camera focuses
-      } finally {
-        detecting = false;
+        if (active) {
+          setBarcodeValidationError(
+            'Could not start the barcode camera. Check camera permissions and try again, or type the barcode digits below.'
+          );
+        }
       }
-    }, 220);
+    })();
 
     return () => {
       active = false;
-      if (barcodeIntervalRef.current) {
-        clearInterval(barcodeIntervalRef.current);
-        barcodeIntervalRef.current = null;
-      }
+      scannerControls?.stop();
     };
   }, [barcodeCameraOpen, onBarcodeSubmit]);
 
@@ -656,20 +687,18 @@ export const ScannerCard: React.FC<ScannerCardProps> = ({
                     <span>Look up Barcode</span>
                   </button>
 
-                  {barcodeDetectorSupported && (
-                    <button
-                      type="button"
-                      disabled={cameraStarting}
-                      onClick={openBarcodeCamera}
-                      className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-sand border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] md:text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-sand/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-cream cursor-pointer disabled:opacity-60"
-                    >
-                      <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
-                        <circle cx="12" cy="13" r="3.5" />
-                      </svg>
-                      <span>{cameraStarting ? 'Opening camera...' : 'Scan with Camera'}</span>
-                    </button>
-                  )}
+                  <button
+                    type="button"
+                    disabled={cameraStarting}
+                    onClick={openBarcodeCamera}
+                    className="apple-button w-full sm:w-auto min-h-[48px] px-7 rounded-full bg-sand border border-[rgba(11,59,60,0.2)] text-deep-teal font-label text-[15px] md:text-[16px] font-semibold inline-flex items-center justify-center gap-2.5 hover:bg-sand/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tangerine focus-visible:ring-offset-2 focus-visible:ring-offset-cream cursor-pointer disabled:opacity-60"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M4 8a2 2 0 0 1 2-2h2l1.5-2h5L16 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" />
+                      <circle cx="12" cy="13" r="3.5" />
+                    </svg>
+                    <span>{cameraStarting ? 'Opening camera...' : 'Scan with Camera'}</span>
+                  </button>
                 </div>
               </form>
             )
