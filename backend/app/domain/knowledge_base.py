@@ -192,6 +192,10 @@ class KnowledgeBase:
                 id="ing-cocoa-butter",
                 canonical_name="cocoa butter",
                 tier=SeverityTier.LOW,
+                # Cocoa butter is plant-derived (cocoa bean fat). Explicit False
+                # documents the correction of the known historical data error
+                # where the persisted row was flagged animal_derived=True.
+                animal_derived=False,
                 aliases=["cacao butter"],
             ),
             CanonicalIngredient(

@@ -125,6 +125,32 @@ def test_v3_allergy_cap_applies_only_when_selected(monkeypatch):
     assert res_soy.score_min <= 40
 
 
+def test_cocoa_butter_is_plant_derived_not_animal_derived():
+    """Cocoa butter is cocoa-bean fat; the old animal_derived=True flag was a data error."""
+    kb = KnowledgeBase()
+    matched = kb.find_ingredient("cocoa butter")
+    assert matched is not None
+    assert matched.canonical_name == "cocoa butter"
+    assert matched.animal_derived is False
+
+    parser = IngredientParser(kb)
+    item = parser.parse_item("cocoa butter")
+    assert item.animal_derived is False
+    assert "Animal derived" not in item.flags
+
+
+def test_v3_cocoa_butter_is_not_flagged_not_vegan(monkeypatch):
+    monkeypatch.setenv("SCORING_VERSION", "v3")
+    kb = KnowledgeBase()
+    parser = IngredientParser(kb)
+    engine = ScoringEngine(kb)
+
+    item = parser.parse_item("cocoa butter")
+    result = engine.calculate_score([item], profile=DietaryProfile(is_vegan=True))
+    assert result.items[0].animal_derived is False
+    assert "Not vegan" not in result.items[0].flags
+
+
 def test_whole_foods_oats_nuts_seeds_fruits_are_harmless():
     kb = KnowledgeBase()
     parser = IngredientParser(kb)
