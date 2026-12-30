@@ -2,11 +2,12 @@ import asyncio
 import json
 import re
 from typing import AsyncGenerator, Optional
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile, status
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.app.auth import AuthenticatedUser, get_current_user, get_optional_user
+from backend.app.rate_limit import enforce_rate_limit
 from backend.app.domain.knowledge_base import default_knowledge_base
 from backend.app.domain.models import DietaryProfile, ParsedItem, SeverityTier
 from backend.app.domain.parser import IngredientParser
@@ -46,7 +47,7 @@ def _find_scan(scan_id: str, user_id: Optional[str]) -> ScanRecord:
     if not scan:
         scan = scan_repository.get_scan(scan_id)
         if scan:
-            scan_store._scans[scan.id] = scan
+            scan_store.put_scan(scan)
     if not scan:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Scan not found")
     if scan.user_id and scan.user_id != user_id:
@@ -56,9 +57,11 @@ def _find_scan(scan_id: str, user_id: Optional[str]) -> ScanRecord:
 
 @router.post("", status_code=status.HTTP_200_OK)
 async def upload_scan(
+    request: Request,
     file: UploadFile = File(...),
     user: Optional[AuthenticatedUser] = Depends(get_optional_user),
 ):
+    enforce_rate_limit("scan_upload", request, user, "SCAN_RATE_LIMIT_PER_MIN", default_limit=20)
     # 1. Validate MIME type
     if file.content_type not in ALLOWED_MIME_TYPES:
         raise HTTPException(
@@ -89,9 +92,11 @@ class BarcodeScanRequest(BaseModel):
 
 @router.post("/barcode", status_code=status.HTTP_200_OK)
 async def create_barcode_scan(
+    request: Request,
     payload: BarcodeScanRequest,
     user: Optional[AuthenticatedUser] = Depends(get_optional_user),
 ):
+    enforce_rate_limit("scan_barcode", request, user, "SCAN_RATE_LIMIT_PER_MIN", default_limit=20)
     barcode = payload.barcode.strip()
     if not re.fullmatch(r"\d{8,14}", barcode):
         raise HTTPException(
@@ -134,6 +139,7 @@ def _split_csv_param(value: Optional[str]) -> list[str]:
 
 @router.get("/{scan_id}/stream")
 async def stream_scan(
+    request: Request,
     scan_id: str,
     allergies: Optional[str] = Query(default=None),
     is_diabetic: Optional[bool] = Query(default=None),
@@ -142,6 +148,7 @@ async def stream_scan(
     avoid_strict: Optional[bool] = Query(default=None),
     user: Optional[AuthenticatedUser] = Depends(get_optional_user),
 ):
+    enforce_rate_limit("scan_stream", request, user, "PATCH_RATE_LIMIT_PER_MIN", default_limit=40)
     user_id = user.user_id if user else None
     scan = _find_scan(scan_id, user_id)
 
@@ -209,15 +216,17 @@ async def stream_scan(
 
 
 class PatchIngredientsRequest(BaseModel):
-    ingredients: list[str]
+    ingredients: list[str] = Field(..., max_length=150)
 
 
 @router.patch("/{scan_id}/ingredients")
 async def patch_ingredients(
+    request: Request,
     scan_id: str,
     payload: PatchIngredientsRequest,
     user: Optional[AuthenticatedUser] = Depends(get_optional_user),
 ):
+    enforce_rate_limit("scan_patch", request, user, "PATCH_RATE_LIMIT_PER_MIN", default_limit=40)
     user_id = user.user_id if user else None
     scan = _find_scan(scan_id, user_id)
 
@@ -292,10 +301,10 @@ async def patch_ingredients(
 
 
 class RescoreRequest(BaseModel):
-    allergies: list[str]
+    allergies: list[str] = Field(..., max_length=30)
     is_diabetic: Optional[bool] = None
     is_vegan: Optional[bool] = None
-    avoid_ingredients: Optional[list[str]] = None
+    avoid_ingredients: Optional[list[str]] = Field(default=None, max_length=100)
     avoid_strict: Optional[bool] = None
 
 
