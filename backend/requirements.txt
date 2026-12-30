@@ -7,4 +7,5 @@ PyJWT>=2.10.0
 cryptography>=42.0.0
 python-multipart>=0.0.18
 anyio>=4.0.0
+duckdb>=1.4.5
 pytest>=8.0.0
