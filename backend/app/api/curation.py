@@ -1,3 +1,4 @@
+import hmac
 import os
 from typing import List, Optional
 from fastapi import APIRouter, Header, HTTPException, Query, status
@@ -13,8 +14,16 @@ curation_audit_store: List[CurationAuditRecord] = []
 
 
 def verify_admin_key(x_admin_key: Optional[str] = Header(None, alias="X-Admin-Key")):
-    expected_key = os.environ.get("ADMIN_API_KEY", "dev-curator-secret")
-    if not x_admin_key or x_admin_key.strip() != expected_key.strip():
+    is_prod = bool(os.environ.get("RENDER")) or os.environ.get("ENV", "").lower() == "production"
+    expected_key = os.environ.get("ADMIN_API_KEY")
+    if not expected_key:
+        if is_prod:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Admin API key is not configured.",
+            )
+        expected_key = "dev-curator-secret"
+    if not x_admin_key or not hmac.compare_digest(x_admin_key.strip(), expected_key.strip()):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing or invalid X-Admin-Key authorization header.",

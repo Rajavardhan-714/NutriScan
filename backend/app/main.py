@@ -1,7 +1,7 @@
 import asyncio
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 # Load .env before importing routers so services (e.g. GeminiVisionClient) see API keys
@@ -16,7 +16,7 @@ if os.path.exists(_env_path):
 
 from backend.app.api.scans import router as scans_router, gemini_client as scans_gemini_client
 from backend.app.api.profile import router as profile_router
-from backend.app.api.curation import router as curation_router
+from backend.app.api.curation import router as curation_router, verify_admin_key
 from backend.app.api.auth import router as auth_router
 from backend.app.api.compare import router as compare_router
 from backend.app.domain.knowledge_base import default_knowledge_base
@@ -41,9 +41,17 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+_default_origins = [
+    "https://nutri-scan-xi7.vercel.app",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+]
+_env_origins = os.environ.get("ALLOWED_ORIGINS", "").strip()
+ALLOWED_ORIGINS = [o.strip() for o in _env_origins.split(",") if o.strip()] if _env_origins else _default_origins
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -62,7 +70,7 @@ def health():
 
 
 @app.post("/api/admin/reload-knowledge-base")
-async def reload_knowledge_base():
+async def reload_knowledge_base(_: str = Depends(verify_admin_key)):
     """Administrative endpoint to refresh in-memory knowledge base from Supabase."""
     count = await default_knowledge_base.reload()
     return {

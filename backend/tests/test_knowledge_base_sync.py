@@ -96,7 +96,13 @@ async def test_admin_reload_endpoint(monkeypatch):
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
-        response = await client.post("/api/admin/reload-knowledge-base")
+        unauth_response = await client.post("/api/admin/reload-knowledge-base")
+        assert unauth_response.status_code == 401
+
+        response = await client.post(
+            "/api/admin/reload-knowledge-base",
+            headers={"X-Admin-Key": "dev-curator-secret"},
+        )
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "ok"

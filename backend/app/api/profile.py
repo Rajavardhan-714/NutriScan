@@ -19,7 +19,6 @@ def update_profile(
 ):
     try:
         saved = profile_repository.save_profile(user.user_id, profile)
-        profile_store._profile = saved
         return saved
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

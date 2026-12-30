@@ -31,8 +31,17 @@ class AuthenticatedUser(BaseModel):
     role: str = "authenticated"
 
 
+def _is_production() -> bool:
+    return bool(os.environ.get("RENDER")) or os.environ.get("ENV", "").lower() == "production"
+
+
 def get_jwt_secret() -> str:
-    return os.environ.get("SUPABASE_JWT_SECRET") or DEFAULT_DEV_JWT_SECRET
+    secret = os.environ.get("SUPABASE_JWT_SECRET")
+    if secret:
+        return secret
+    if _is_production():
+        return ""
+    return DEFAULT_DEV_JWT_SECRET
 
 
 def get_supabase_url() -> Optional[str]:
@@ -123,7 +132,10 @@ def _resolve_verification_key(algorithm: str, token: str) -> tuple[object, list[
         return signing_key.key, [algorithm]
 
     if algorithm == "HS256":
-        return get_jwt_secret(), ["HS256"]
+        secret = get_jwt_secret()
+        if not secret:
+            raise _unauthorized("Invalid token: symmetric signing key is not configured")
+        return secret, ["HS256"]
 
     raise _unauthorized(f"Invalid token: unsupported algorithm '{algorithm}'")
 
@@ -142,7 +154,7 @@ def _decode_user(token: str) -> AuthenticatedUser:
             token,
             key,
             algorithms=algorithms,
-            options={"verify_aud": False},
+            audience="authenticated",
             leeway=JWT_LEEWAY_SECONDS,
         )
     except jwt.ExpiredSignatureError as exc:
