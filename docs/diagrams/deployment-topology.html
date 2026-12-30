@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NutriScan Deployment Topology</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FFF8EC;
+      --color-ink: #0B3B3C;
+      --color-muted: #1E4A48;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2.1rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <h1>Deployment: Production runtime hosts, auth boundaries &amp; external APIs</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="deployment-topology-title deployment-topology-desc">
+        <title id="deployment-topology-title">NutriScan Deployment Topology</title>
+        <desc id="deployment-topology-desc">Production deployment across browser client, Next.js edge host, FastAPI Python container, Supabase Auth and Postgres, Gemini API, and Open Food Facts API.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1E4A48"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#C7421D"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1B5E7A"/></marker>
+        </defs>
+
+        <rect width="960" height="500" fill="#FFF8EC"/>
+
+        <!-- Zones -->
+        <rect x="24" y="24" width="248" height="360" rx="8" fill="rgba(11,59,60,0.02)" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="40" y="28" width="108" height="12" rx="2" fill="#FFF8EC"/>
+        <text x="94" y="37" fill="#3A615F" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.12em">EDGE / CLIENT</text>
+
+        <rect x="324" y="24" width="268" height="360" rx="8" fill="rgba(11,59,60,0.02)" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="340" y="28" width="132" height="12" rx="2" fill="#FFF8EC"/>
+        <text x="406" y="37" fill="#3A615F" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.12em">COMPUTE · RENDER</text>
+
+        <rect x="644" y="24" width="292" height="360" rx="8" fill="rgba(11,59,60,0.02)" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="660" y="28" width="152" height="12" rx="2" fill="#FFF8EC"/>
+        <text x="736" y="37" fill="#3A615F" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.12em">MANAGED &amp; 3RD-PARTY</text>
+
+        <!-- Connectors -->
+        <!-- Browser -> Next.js -->
+        <line x1="148" y1="152" x2="148" y2="248" stroke="#1B5E7A" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+        <rect x="160" y="192" width="60" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="190" y="202" fill="#1B5E7A" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">HTTPS</text>
+
+        <!-- Browser -> FastAPI (API + SSE) -->
+        <path d="M 248,112 H 292 Q 300,112 300,120 V 188 Q 300,196 308,196 H 348" fill="none" stroke="#C7421D" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <rect x="260" y="146" width="80" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="300" y="156" fill="#C7421D" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle">REST + SSE</text>
+
+        <!-- FastAPI -> Supabase -->
+        <path d="M 568,180 H 612 Q 620,180 620,172 V 120 Q 620,112 628,112 H 672" fill="none" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="580" y="138" width="80" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="620" y="148" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">JWT + SQL</text>
+
+        <!-- FastAPI -> Gemini -->
+        <line x1="568" y1="208" x2="672" y2="208" stroke="#1B5E7A" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="584" y="184" width="72" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="620" y="194" fill="#1B5E7A" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">HTTPS JSON</text>
+
+        <!-- FastAPI -> Open Food Facts -->
+        <path d="M 568,236 H 612 Q 620,236 620,244 V 292 Q 620,300 628,300 H 672" fill="none" stroke="#1B5E7A" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="584" y="260" width="72" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="620" y="270" fill="#1B5E7A" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">V2 API</text>
+
+        <!-- Nodes -->
+        <rect x="48" y="72" width="200" height="80" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="148" y="106" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Mobile / Desktop Browser</text>
+        <text x="148" y="124" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Camera · BarcodeDetector</text>
+
+        <rect x="48" y="248" width="200" height="80" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="148" y="282" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Next.js 16 (Vercel)</text>
+        <text x="148" y="300" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">App Router · @supabase/ssr</text>
+
+        <rect x="348" y="160" width="220" height="96" rx="6" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.8"/>
+        <text x="458" y="196" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">FastAPI Service</text>
+        <text x="458" y="216" fill="#C7421D" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle">Uvicorn :8000 · BG KB Preload</text>
+        <text x="458" y="234" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">PyJWT + ScoringEngine</text>
+
+        <rect x="672" y="72" width="240" height="80" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="792" y="106" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Supabase Cloud</text>
+        <text x="792" y="124" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Auth (JWT) + Postgres + RLS</text>
+
+        <rect x="672" y="168" width="240" height="80" rx="6" fill="#FFF8EC" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <text x="792" y="202" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Google Gemini API</text>
+        <text x="792" y="220" fill="#1B5E7A" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Flash Lite / 3-Flash Failover</text>
+
+        <rect x="672" y="264" width="240" height="80" rx="6" fill="#FFF8EC" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <text x="792" y="298" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Open Food Facts</text>
+        <text x="792" y="316" fill="#1B5E7A" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">world.openfoodfacts.org</text>
+
+        <!-- Legend -->
+        <line x1="24" y1="424" x2="936" y2="424" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="24" y="444" width="16" height="12" rx="2" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.5"/>
+        <text x="48" y="454" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Core API runtime</text>
+        <rect x="192" y="444" width="16" height="12" rx="2" fill="#FFF8EC" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="3,2"/>
+        <text x="216" y="454" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">External API dependency</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

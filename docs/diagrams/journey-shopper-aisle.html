@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NutriScan Shopper Aisle User Journey</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FFF8EC;
+      --color-ink: #0B3B3C;
+      --color-muted: #1E4A48;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2.1rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <h1>User Journey: Grocery aisle workflow from label check to side-by-side decision</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="journey-shopper-aisle-title journey-shopper-aisle-desc">
+        <title id="journey-shopper-aisle-title">NutriScan Shopper Aisle User Journey</title>
+        <desc id="journey-shopper-aisle-desc">Five-stage shopper journey covering pre-scan allergy selection, photo or barcode capture, progressive safety scoring, post-scan allergy toggling, and side-by-side product comparison.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1E4A48"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#C7421D"/></marker>
+        </defs>
+
+        <rect width="960" height="440" fill="#FFF8EC"/>
+
+        <!-- Step connectors -->
+        <line x1="196" y1="148" x2="224" y2="148" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <line x1="380" y1="148" x2="408" y2="148" stroke="#C7421D" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <line x1="564" y1="148" x2="592" y2="148" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <line x1="748" y1="148" x2="776" y2="148" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+        <!-- Stage 1 -->
+        <rect x="40" y="64" width="156" height="168" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="56" y="88" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="600">01 · PREPARE</text>
+        <text x="56" y="114" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Pick Allergies</text>
+        <text x="56" y="138" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">Tap Major 9 chips</text>
+        <text x="56" y="154" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">before scanning or</text>
+        <text x="56" y="170" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">load saved profile.</text>
+
+        <!-- Stage 2 -->
+        <rect x="224" y="64" width="156" height="168" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="240" y="88" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="600">02 · CAPTURE</text>
+        <text x="240" y="114" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Photo or EAN</text>
+        <text x="240" y="138" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">Snap ingredient list</text>
+        <text x="240" y="154" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">or enter/scan an</text>
+        <text x="240" y="170" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">8–14 digit barcode.</text>
+
+        <!-- Stage 3 (FOCAL) -->
+        <rect x="408" y="64" width="156" height="168" rx="6" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.8"/>
+        <text x="424" y="88" fill="#C7421D" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="600">03 · EVALUATE</text>
+        <text x="424" y="114" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">0–100 Score</text>
+        <text x="424" y="138" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">Deterministic rules</text>
+        <text x="424" y="154" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">flag additives, sugars,</text>
+        <text x="424" y="170" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">and 40-pt caps.</text>
+
+        <!-- Stage 4 -->
+        <rect x="592" y="64" width="156" height="168" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="608" y="88" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="600">04 · ADJUST</text>
+        <text x="608" y="114" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Toggle &amp; Edit</text>
+        <text x="608" y="138" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">Flip allergy chips live</text>
+        <text x="608" y="154" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">or patch misread</text>
+        <text x="608" y="170" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">items with undo.</text>
+
+        <!-- Stage 5 -->
+        <rect x="776" y="64" width="144" height="168" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="792" y="88" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="600">05 · DECIDE</text>
+        <text x="792" y="114" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Compare Two</text>
+        <text x="792" y="138" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">Select 2 scans in</text>
+        <text x="792" y="154" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">History to compare</text>
+        <text x="792" y="170" fill="#1E4A48" font-size="9.5" font-family="Geist, system-ui, sans-serif">scores &amp; additives.</text>
+
+        <!-- Outcome callout band -->
+        <rect x="40" y="268" width="880" height="72" rx="6" fill="rgba(11,59,60,0.03)" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <text x="60" y="296" fill="#0B3B3C" font-size="11.5" font-family="Geist, system-ui, sans-serif" font-weight="600">Trust &amp; Clarity Guarantees</text>
+        <text x="60" y="318" fill="#1E4A48" font-size="9.5" font-family="Geist Mono, ui-monospace, monospace">Non-medical-advice notice always visible · Photos discarded immediately · AI explains flags, never scores</text>
+
+        <!-- Legend -->
+        <line x1="40" y1="376" x2="920" y2="376" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="40" y="396" width="16" height="12" rx="2" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.5"/>
+        <text x="64" y="406" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Focal safety evaluation step</text>
+        <rect x="280" y="396" width="16" height="12" rx="2" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="304" y="406" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Entry / decision milestone</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

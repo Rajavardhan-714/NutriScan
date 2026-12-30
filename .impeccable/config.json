@@ -1,76 +1,149 @@
 {
-    "detector":  {
-                     "ignoreRules":  [
-
-                                     ],
-                     "ignoreFiles":  [
-                                         "frontend/src/app/dev-preview/page.tsx",
-                                         "http://localhost:3000/dev-preview"
-                                     ],
-                     "ignoreValues":  [
-                                          {
-                                              "rule":  "border-accent-on-rounded",
-                                              "value":  "*",
-                                              "files":  [
-                                                            "frontend/src/app/components/ScannerCard.tsx"
-                                                        ],
-                                              "createdAt":  "2026-11-27T07:57:26.496Z",
-                                              "reason":  "assistant triage: intentional camera viewfinder corner registration brackets (24x24px spans), not a card accent border"
-                                          },
-                                          {
-                                              "rule":  "nested-cards",
-                                              "value":  "*",
-                                              "files":  [
-                                                            "frontend/src/app/dev-preview/page.tsx"
-                                                        ],
-                                              "createdAt":  "2026-11-27T08:14:25.016Z",
-                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
-                                          },
-                                          {
-                                              "rule":  "icon-tile-stack",
-                                              "value":  "*",
-                                              "files":  [
-                                                            "frontend/src/app/dev-preview/page.tsx"
-                                                        ],
-                                              "createdAt":  "2026-11-27T08:14:25.589Z",
-                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
-                                          },
-                                          {
-                                              "rule":  "flat-type-hierarchy",
-                                              "value":  "*",
-                                              "files":  [
-                                                            "frontend/src/app/dev-preview/page.tsx"
-                                                        ],
-                                              "createdAt":  "2026-11-27T08:14:25.840Z",
-                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
-                                          },
-                                          {
-                                              "rule":  "overused-font",
-                                              "value":  "*",
-                                              "files":  [
-                                                            "frontend/src/app/dev-preview/page.tsx"
-                                                        ],
-                                              "createdAt":  "2026-11-27T08:14:26.051Z",
-                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
-                                          },
-                                          {
-                                              "rule":  "pulsing-dot",
-                                              "value":  "*",
-                                              "files":  [
-                                                            "frontend/src/app/dev-preview/page.tsx"
-                                                        ],
-                                              "createdAt":  "2026-11-27T08:14:26.277Z",
-                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
-                                          },
-                                          {
-                                              "rule":  "straggler",
-                                              "value":  "*",
-                                              "files":  [
-                                                            "frontend/src/app/dev-preview/page.tsx"
-                                                        ],
-                                              "createdAt":  "2026-11-27T08:14:26.477Z",
-                                              "reason":  "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
-                                          }
-                                      ]
-                 }
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [
+      "frontend/src/app/dev-preview/page.tsx",
+      "http://localhost:3000/dev-preview"
+    ],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "frontend/src/app/components/ScannerCard.tsx"
+        ],
+        "createdAt": "2026-11-27T07:57:26.496Z",
+        "reason": "assistant triage: intentional camera viewfinder corner registration brackets (24x24px spans), not a card accent border"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "frontend/src/app/dev-preview/page.tsx"
+        ],
+        "createdAt": "2026-11-27T08:14:25.016Z",
+        "reason": "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+      },
+      {
+        "rule": "icon-tile-stack",
+        "value": "*",
+        "files": [
+          "frontend/src/app/dev-preview/page.tsx"
+        ],
+        "createdAt": "2026-11-27T08:14:25.589Z",
+        "reason": "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "frontend/src/app/dev-preview/page.tsx"
+        ],
+        "createdAt": "2026-11-27T08:14:25.840Z",
+        "reason": "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "frontend/src/app/dev-preview/page.tsx"
+        ],
+        "createdAt": "2026-11-27T08:14:26.051Z",
+        "reason": "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+      },
+      {
+        "rule": "pulsing-dot",
+        "value": "*",
+        "files": [
+          "frontend/src/app/dev-preview/page.tsx"
+        ],
+        "createdAt": "2026-11-27T08:14:26.277Z",
+        "reason": "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+      },
+      {
+        "rule": "straggler",
+        "value": "*",
+        "files": [
+          "frontend/src/app/dev-preview/page.tsx"
+        ],
+        "createdAt": "2026-11-27T08:14:26.477Z",
+        "reason": "dev-only preview fixture — intentional demo scaffold rendering all UI states side-by-side"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist mono",
+        "createdAt": "2026-12-30T03:02:30.093Z",
+        "reason": "diagram-design skill spec: Geist Mono is required for technical sublabels"
+      },
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "createdAt": "2026-12-30T03:02:32.551Z",
+        "reason": "diagram-design skill spec: Instrument Serif is required for diagram headings"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/diagrams/dataflow-zero-storage.html"
+        ],
+        "createdAt": "2026-12-30T03:02:35.039Z",
+        "reason": "user confirmed: NutriScan Cream, Deep Teal, and Tangerine palette"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/diagrams/deployment-topology.html"
+        ],
+        "createdAt": "2026-12-30T03:02:37.945Z",
+        "reason": "user confirmed: NutriScan Cream, Deep Teal, and Tangerine palette"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/diagrams/flowchart-scoring-engine.html"
+        ],
+        "createdAt": "2026-12-30T03:02:40.630Z",
+        "reason": "user confirmed: NutriScan Cream, Deep Teal, and Tangerine palette"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/diagrams/journey-shopper-aisle.html"
+        ],
+        "createdAt": "2026-12-30T03:02:41.737Z",
+        "reason": "user confirmed: NutriScan Cream, Deep Teal, and Tangerine palette"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/diagrams/schema-supabase.html"
+        ],
+        "createdAt": "2026-12-30T03:02:43.628Z",
+        "reason": "user confirmed: NutriScan Cream, Deep Teal, and Tangerine palette"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/diagrams/sequence-scan-pipeline.html"
+        ],
+        "createdAt": "2026-12-30T03:02:47.193Z",
+        "reason": "user confirmed: NutriScan Cream, Deep Teal, and Tangerine palette"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "docs/diagrams/state-scan-lifecycle.html"
+        ],
+        "createdAt": "2026-12-30T03:02:47.930Z",
+        "reason": "user confirmed: NutriScan Cream, Deep Teal, and Tangerine palette"
+      }
+    ]
+  }
 }

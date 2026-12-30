@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NutriScan System Architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #FFF8EC;
+      --color-paper-2: #F3E9D2;
+      --color-ink:     #0B3B3C;
+      --color-muted:   #1E4A48;
+      --color-soft:    #3A615F;
+      --color-accent:  #C7421D;
+      --color-link:    #1B5E7A;
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', Georgia, serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2.1rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 960px; display: block; }
+
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · NutriScan</p>
+    <h1>Privacy-first label analysis with deterministic scoring</h1>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="nutriscan-arch-title nutriscan-arch-desc">
+        <title id="nutriscan-arch-title">NutriScan System Architecture</title>
+        <desc id="nutriscan-arch-desc">Three-tier architecture connecting Next.js client views, FastAPI deterministic scoring and SSE streaming, and external OCR, Open Food Facts, and Supabase persistence.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1E4A48"/>
+          </marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#C7421D"/>
+          </marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" fill="#1B5E7A"/>
+          </marker>
+        </defs>
+
+        <!-- Background -->
+        <rect width="960" height="560" fill="#FFF8EC"/>
+
+        <!-- ZONES (drawn before arrows and nodes) -->
+        <!-- Zone 1: Client -->
+        <rect x="24" y="24" width="264" height="436" rx="8" fill="rgba(11,59,60,0.02)" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="40" y="28" width="128" height="12" rx="2" fill="#FFF8EC"/>
+        <text x="104" y="37" fill="#3A615F" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.14em">CLIENT · NEXT.JS 16</text>
+
+        <!-- Zone 2: Backend -->
+        <rect x="340" y="24" width="280" height="436" rx="8" fill="rgba(11,59,60,0.02)" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="356" y="28" width="124" height="12" rx="2" fill="#FFF8EC"/>
+        <text x="418" y="37" fill="#3A615F" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.14em">API · FASTAPI</text>
+
+        <!-- Zone 3: Data & External -->
+        <rect x="672" y="24" width="264" height="436" rx="8" fill="rgba(11,59,60,0.02)" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="688" y="28" width="132" height="12" rx="2" fill="#FFF8EC"/>
+        <text x="754" y="37" fill="#3A615F" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.14em">DATA &amp; EXTERNAL</text>
+
+        <!-- CONNECTORS (drawn before nodes) -->
+        <!-- 1. Scanner & Barcode -> Scan & Compare API -->
+        <line x1="264" y1="100" x2="364" y2="100" stroke="#1B5E7A" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+        <rect x="276" y="76" width="76" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="314" y="86" fill="#1B5E7A" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.06em">SCAN / EAN</text>
+
+        <!-- 2. Allergy & Profile -> Scan & Compare API (2-bend elbow) -->
+        <path d="M 264,236 H 306 Q 314,236 314,228 V 136 Q 314,128 322,128 H 364" fill="none" stroke="#1B5E7A" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+        <rect x="272" y="176" width="84" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="314" y="186" fill="#1B5E7A" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.06em">RESCORE / AUTH</text>
+
+        <!-- 3. Scan & Compare API -> Deterministic Scoring -->
+        <line x1="480" y1="152" x2="480" y2="196" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="492" y="166" width="84" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="534" y="176" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.06em">PARSE &amp; SCORE</text>
+
+        <!-- 4. Deterministic Scoring -> SSE Pipeline -->
+        <line x1="480" y1="276" x2="480" y2="320" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="492" y="290" width="84" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="534" y="300" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.06em">0-100 RESULT</text>
+
+        <!-- 5. SSE Pipeline -> Results & Compare (FOCAL ACCENT ARROW) -->
+        <line x1="364" y1="360" x2="264" y2="360" stroke="#C7421D" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <rect x="276" y="336" width="76" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="314" y="346" fill="#C7421D" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.06em">5-STAGE SSE</text>
+
+        <!-- 6. Scan & Compare API -> Gemini Vision & Batch -->
+        <line x1="596" y1="100" x2="696" y2="100" stroke="#1B5E7A" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="608" y="76" width="76" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="646" y="86" fill="#1B5E7A" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.06em">OCR &amp; EXPLAIN</text>
+
+        <!-- 7. Scan & Compare API -> Open Food Facts (2-bend elbow) -->
+        <path d="M 596,128 H 638 Q 646,128 646,136 V 220 Q 646,228 654,228 H 696" fill="none" stroke="#1B5E7A" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="608" y="172" width="76" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="646" y="182" fill="#1B5E7A" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.06em">BARCODE API</text>
+
+        <!-- 8. Supabase + Memory -> Deterministic Scoring (2-bend elbow) -->
+        <path d="M 696,336 H 654 Q 646,336 646,328 V 256 Q 646,248 638,248 H 596" fill="none" stroke="#1E4A48" stroke-width="1.1" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="608" y="284" width="76" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="646" y="294" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.06em">KB PRELOAD</text>
+
+        <!-- 9. SSE Pipeline -> Supabase + Memory -->
+        <line x1="596" y1="364" x2="696" y2="364" stroke="#1E4A48" stroke-width="1.3" marker-end="url(#arrow)"/>
+        <rect x="608" y="376" width="76" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="646" y="386" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.06em">RLS PERSIST</text>
+
+        <!-- NODES (drawn after connectors) -->
+        <!-- Node 1: Scanner & Barcode UI -->
+        <rect x="48" y="72" width="216" height="80" rx="6" fill="#FFF8EC"/>
+        <rect x="48" y="72" width="216" height="80" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <rect x="60" y="84" width="44" height="14" rx="2" fill="rgba(11,59,60,0.08)"/>
+        <text x="82" y="94" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.08em">INPUT</text>
+        <text x="60" y="118" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Scanner &amp; Barcode UI</text>
+        <text x="60" y="136" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace">Camera · Upload · EAN-UPC</text>
+
+        <!-- Node 2: Allergy & Profile UI -->
+        <rect x="48" y="196" width="216" height="80" rx="6" fill="#FFF8EC"/>
+        <rect x="48" y="196" width="216" height="80" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <rect x="60" y="208" width="56" height="14" rx="2" fill="rgba(11,59,60,0.08)"/>
+        <text x="88" y="218" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.08em">PROFILE</text>
+        <text x="60" y="242" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Allergy &amp; Profile UI</text>
+        <text x="60" y="260" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace">Major 9 Chips · Auth</text>
+
+        <!-- Node 3: Results & Compare -->
+        <rect x="48" y="320" width="216" height="80" rx="6" fill="#FFF8EC"/>
+        <rect x="48" y="320" width="216" height="80" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <rect x="60" y="332" width="48" height="14" rx="2" fill="rgba(11,59,60,0.08)"/>
+        <text x="84" y="342" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.08em">VIEW</text>
+        <text x="60" y="366" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Results &amp; Compare</text>
+        <text x="60" y="384" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace">Patch · Undo · History Diff</text>
+
+        <!-- Node 4: Scan & Compare API -->
+        <rect x="364" y="72" width="232" height="80" rx="6" fill="#FFF8EC"/>
+        <rect x="364" y="72" width="232" height="80" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <rect x="376" y="84" width="60" height="14" rx="2" fill="rgba(11,59,60,0.08)"/>
+        <text x="406" y="94" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.08em">ROUTER</text>
+        <text x="376" y="118" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Scan &amp; Compare API</text>
+        <text x="376" y="136" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace">/scans · /barcode · /rescore</text>
+
+        <!-- Node 5: Deterministic Scoring (FOCAL ACCENT) -->
+        <rect x="364" y="196" width="232" height="80" rx="6" fill="#FFF8EC"/>
+        <rect x="364" y="196" width="232" height="80" rx="6" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.8"/>
+        <rect x="376" y="208" width="80" height="14" rx="2" fill="rgba(199,66,29,0.14)"/>
+        <text x="416" y="218" fill="#C7421D" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.08em">RULE ENGINE</text>
+        <text x="376" y="242" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Deterministic Scoring</text>
+        <text x="376" y="260" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace">Parser · KB · 40-Pt Cap</text>
+
+        <!-- Node 6: SSE Pipeline -->
+        <rect x="364" y="320" width="232" height="80" rx="6" fill="#FFF8EC"/>
+        <rect x="364" y="320" width="232" height="80" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <rect x="376" y="332" width="68" height="14" rx="2" fill="rgba(11,59,60,0.08)"/>
+        <text x="410" y="342" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.08em">PIPELINE</text>
+        <text x="376" y="366" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">SSE Stream &amp; Privacy</text>
+        <text x="376" y="384" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace">Zero Img Storage · 5 Stages</text>
+
+        <!-- Node 7: Gemini Vision & Batch -->
+        <rect x="696" y="72" width="216" height="80" rx="6" fill="#FFF8EC"/>
+        <rect x="696" y="72" width="216" height="80" rx="6" fill="#FFF8EC" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <rect x="708" y="84" width="68" height="14" rx="2" fill="rgba(27,94,122,0.10)"/>
+        <text x="742" y="94" fill="#1B5E7A" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.08em">AI / OCR</text>
+        <text x="708" y="118" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Gemini Vision &amp; Batch</text>
+        <text x="708" y="136" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace">OCR · Explain (Never Scores)</text>
+
+        <!-- Node 8: Open Food Facts -->
+        <rect x="696" y="196" width="216" height="80" rx="6" fill="#FFF8EC"/>
+        <rect x="696" y="196" width="216" height="80" rx="6" fill="#FFF8EC" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <rect x="708" y="208" width="72" height="14" rx="2" fill="rgba(27,94,122,0.10)"/>
+        <text x="744" y="218" fill="#1B5E7A" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.08em">EXTERNAL</text>
+        <text x="708" y="242" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Open Food Facts</text>
+        <text x="708" y="260" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace">EAN/UPC Product Lookup</text>
+
+        <!-- Node 9: Supabase + Memory -->
+        <rect x="696" y="320" width="216" height="80" rx="6" fill="#FFF8EC"/>
+        <rect x="696" y="320" width="216" height="80" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <rect x="708" y="332" width="52" height="14" rx="2" fill="rgba(11,59,60,0.08)"/>
+        <text x="734" y="342" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.08em">STORE</text>
+        <text x="708" y="366" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600">Supabase + ScanStore</text>
+        <text x="708" y="384" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace">JWT · RLS · KB · Undo Stack</text>
+
+        <!-- LEGEND (horizontal bottom strip) -->
+        <line x1="24" y1="484" x2="936" y2="484" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="24" y="504" width="16" height="12" rx="2" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.5"/>
+        <text x="48" y="514" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Focal rule engine / SSE stream</text>
+
+        <rect x="236" y="504" width="16" height="12" rx="2" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="260" y="514" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">UI / persistent store</text>
+
+        <rect x="404" y="504" width="16" height="12" rx="2" fill="#FFF8EC" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="3,2"/>
+        <text x="428" y="514" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">External service (async)</text>
+
+        <line x1="596" y1="510" x2="624" y2="510" stroke="#1B5E7A" stroke-width="1.4"/>
+        <text x="632" y="514" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">HTTP / API call</text>
+
+        <line x1="744" y1="510" x2="772" y2="510" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <text x="780" y="514" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Optional / background flow</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

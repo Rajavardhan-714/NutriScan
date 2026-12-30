@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NutriScan Scan Lifecycle State Machine</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FFF8EC;
+      --color-ink: #0B3B3C;
+      --color-muted: #1E4A48;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2.1rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <h1>State Machine: Client scan stream, retake guard &amp; live mutation states</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 540" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="state-scan-lifecycle-title state-scan-lifecycle-desc">
+        <title id="state-scan-lifecycle-title">NutriScan Scan Lifecycle State Machine</title>
+        <desc id="state-scan-lifecycle-desc">State transitions from idle through uploading, OCR extraction, parsing, score computation, completion, retake prompt, error, and post-scan rescore or patch/undo.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1E4A48"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#C7421D"/></marker>
+        </defs>
+
+        <rect width="960" height="540" fill="#FFF8EC"/>
+
+        <!-- Connectors -->
+        <!-- idle -> uploading -->
+        <line x1="184" y1="120" x2="256" y2="120" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="192" y="96" width="56" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="220" y="106" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">START</text>
+
+        <!-- uploading -> ocr_extracted -->
+        <line x1="408" y1="120" x2="480" y2="120" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+        <!-- ocr_extracted -> ingredients_parsed -->
+        <line x1="640" y1="120" x2="712" y2="120" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+        <!-- ocr_extracted -> retake_prompt (<2 items) -->
+        <line x1="560" y1="152" x2="560" y2="232" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="572" y="184" width="76" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="610" y="194" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">&lt;2 ITEMS</text>
+
+        <!-- ingredients_parsed -> score_computed -->
+        <line x1="792" y1="152" x2="792" y2="232" stroke="#C7421D" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+
+        <!-- score_computed -> completed -->
+        <line x1="792" y1="304" x2="792" y2="376" stroke="#C7421D" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <rect x="804" y="332" width="84" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="846" y="342" fill="#C7421D" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle">EXPLANATIONS</text>
+
+        <!-- uploading -> error -->
+        <line x1="332" y1="152" x2="332" y2="232" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+        <rect x="248" y="184" width="72" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="284" y="194" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">400/401/404</text>
+
+        <!-- completed -> idle (reset) -->
+        <path d="M 712,412 H 124 Q 116,412 116,404 V 152" fill="none" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="340" y="392" width="96" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="388" y="402" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">SCAN ANOTHER</text>
+
+        <!-- Self-loop on completed: patch / undo / rescore -->
+        <path d="M 872,396 H 908 Q 916,396 916,404 V 420 Q 916,428 908,428 H 872" fill="none" stroke="#C7421D" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+        <rect x="820" y="444" width="120" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="880" y="454" fill="#C7421D" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle">RESCORE / PATCH / UNDO</text>
+
+        <!-- States -->
+        <rect x="48" y="88" width="136" height="64" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="116" y="124" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">idle</text>
+
+        <rect x="256" y="88" width="152" height="64" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="332" y="116" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">uploading</text>
+        <text x="332" y="134" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Photo or Barcode</text>
+
+        <rect x="480" y="88" width="160" height="64" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="560" y="116" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">ocr_extracted</text>
+        <text x="560" y="134" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Raw text ready</text>
+
+        <rect x="712" y="88" width="160" height="64" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="792" y="116" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">ingredients_parsed</text>
+        <text x="792" y="134" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">KB matched</text>
+
+        <rect x="712" y="232" width="160" height="72" rx="6" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.8"/>
+        <text x="792" y="264" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">score_computed</text>
+        <text x="792" y="282" fill="#C7421D" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle">0–100 visible</text>
+
+        <rect x="712" y="376" width="160" height="64" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.4"/>
+        <text x="792" y="404" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">completed</text>
+        <text x="792" y="422" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Interactive results</text>
+
+        <rect x="480" y="232" width="160" height="64" rx="6" fill="#FFF8EC" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <text x="560" y="260" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">retake_prompt</text>
+        <text x="560" y="278" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">No score emitted</text>
+
+        <rect x="256" y="232" width="152" height="64" rx="6" fill="#FFF8EC" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <text x="332" y="260" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">error</text>
+        <text x="332" y="278" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Auth / lookup guard</text>
+
+        <!-- Legend -->
+        <line x1="48" y1="476" x2="912" y2="476" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="48" y="496" width="16" height="12" rx="2" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.5"/>
+        <text x="72" y="506" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Focal scoring &amp; post-scan mutation loop</text>
+        <rect x="376" y="496" width="16" height="12" rx="2" fill="#FFF8EC" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="3,2"/>
+        <text x="400" y="506" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Guard / terminal fallback state</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

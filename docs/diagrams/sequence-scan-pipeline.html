@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NutriScan Scan &amp; Barcode Sequence</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FFF8EC;
+      --color-ink: #0B3B3C;
+      --color-muted: #1E4A48;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2.1rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <h1>Sequence: Photo &amp; barcode scan through 5-stage SSE</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="sequence-scan-pipeline-title sequence-scan-pipeline-desc">
+        <title id="sequence-scan-pipeline-title">NutriScan Scan and Barcode Sequence</title>
+        <desc id="sequence-scan-pipeline-desc">Time-ordered messages across Next.js client, FastAPI pipeline, Gemini Vision, Open Food Facts, and deterministic ScoringEngine.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1E4A48"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#C7421D"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1B5E7A"/></marker>
+        </defs>
+
+        <rect width="960" height="600" fill="#FFF8EC"/>
+
+        <!-- Lifelines -->
+        <line x1="120" y1="76" x2="120" y2="508" stroke="rgba(11,59,60,0.22)" stroke-width="1.2" stroke-dasharray="4,4"/>
+        <line x1="340" y1="76" x2="340" y2="508" stroke="rgba(11,59,60,0.22)" stroke-width="1.2" stroke-dasharray="4,4"/>
+        <line x1="580" y1="76" x2="580" y2="508" stroke="rgba(11,59,60,0.22)" stroke-width="1.2" stroke-dasharray="4,4"/>
+        <line x1="820" y1="76" x2="820" y2="508" stroke="rgba(11,59,60,0.22)" stroke-width="1.2" stroke-dasharray="4,4"/>
+
+        <!-- Optional alt frame -->
+        <rect x="44" y="100" width="872" height="128" rx="6" fill="rgba(11,59,60,0.02)" stroke="rgba(11,59,60,0.14)" stroke-width="1" stroke-dasharray="4,3"/>
+        <rect x="56" y="104" width="120" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="116" y="114" fill="#3A615F" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.08em">ALT: PHOTO OR EAN</text>
+
+        <!-- Messages (drawn before actor boxes) -->
+        <!-- 1. Client -> API: POST /scans or /barcode -->
+        <line x1="120" y1="140" x2="340" y2="140" stroke="#1B5E7A" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+        <rect x="164" y="120" width="132" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="230" y="130" fill="#1B5E7A" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle">POST /SCANS | /BARCODE</text>
+
+        <!-- 2. API -> External: Vision OCR or OFF -->
+        <line x1="340" y1="168" x2="820" y2="168" stroke="#1B5E7A" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="504" y="148" width="152" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="580" y="158" fill="#1B5E7A" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle">OCR EXTRACT | OFF LOOKUP</text>
+
+        <!-- 3. External -> API: raw_text -->
+        <line x1="820" y1="204" x2="340" y2="204" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="524" y="184" width="112" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="580" y="194" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle">RAW INGREDIENTS</text>
+
+        <!-- 4. Client -> API: GET /stream?allergies -->
+        <line x1="120" y1="256" x2="340" y2="256" stroke="#1B5E7A" stroke-width="1.4" marker-end="url(#arrow-link)"/>
+        <rect x="164" y="236" width="132" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="230" y="246" fill="#1B5E7A" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle">GET /STREAM?ALLERGIES</text>
+
+        <!-- 5. API -> Client: ocr_extracted + parsed -->
+        <line x1="340" y1="292" x2="120" y2="292" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="164" y="272" width="132" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="230" y="282" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle">SSE: OCR &amp; PARSED</text>
+
+        <!-- 6. API -> ScoringEngine: calculate_score -->
+        <line x1="340" y1="332" x2="580" y2="332" stroke="#C7421D" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <rect x="396" y="312" width="128" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="460" y="322" fill="#C7421D" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle">CALCULATE_SCORE()</text>
+
+        <!-- 7. ScoringEngine -> API: 0-100 ScanResult -->
+        <line x1="580" y1="368" x2="340" y2="368" stroke="#1E4A48" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="400" y="348" width="120" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="460" y="358" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle">0-100 + ALERTS</text>
+
+        <!-- 8. API -> Client: SSE score_computed (FOCAL) -->
+        <line x1="340" y1="404" x2="120" y2="404" stroke="#C7421D" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <rect x="164" y="384" width="132" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="230" y="394" fill="#C7421D" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle">SSE: SCORE_COMPUTED</text>
+
+        <!-- 9. API -> External: explain_ingredients_batch -->
+        <line x1="340" y1="440" x2="820" y2="440" stroke="#1B5E7A" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow-link)"/>
+        <rect x="504" y="420" width="152" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="580" y="430" fill="#1B5E7A" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle">EXPLAIN_BATCH + SUMMARY</text>
+
+        <!-- 10. API -> Client: SSE completed -->
+        <line x1="340" y1="476" x2="120" y2="476" stroke="#1E4A48" stroke-width="1.3" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="164" y="456" width="132" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="230" y="466" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle">SSE: EXPLAIN + DONE</text>
+
+        <!-- Actor Header Boxes -->
+        <rect x="44" y="28" width="152" height="48" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="120" y="50" fill="#0B3B3C" font-size="12" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Next.js Client</text>
+        <text x="120" y="64" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">useScanStream</text>
+
+        <rect x="260" y="28" width="160" height="48" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="340" y="50" fill="#0B3B3C" font-size="12" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">FastAPI Pipeline</text>
+        <text x="340" y="64" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">scans.py · pipeline.py</text>
+
+        <rect x="496" y="28" width="168" height="48" rx="6" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.6"/>
+        <text x="580" y="50" fill="#0B3B3C" font-size="12" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">ScoringEngine</text>
+        <text x="580" y="64" fill="#C7421D" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Deterministic Rules</text>
+
+        <rect x="736" y="28" width="168" height="48" rx="6" fill="#FFF8EC" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <text x="820" y="50" fill="#0B3B3C" font-size="12" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Gemini &amp; OFF</text>
+        <text x="820" y="64" fill="#1B5E7A" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">OCR · Barcode · Explain</text>
+
+        <!-- Legend -->
+        <line x1="44" y1="532" x2="916" y2="532" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <line x1="44" y1="556" x2="72" y2="556" stroke="#C7421D" stroke-width="1.6"/>
+        <text x="80" y="560" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Focal deterministic scoring &amp; score event</text>
+        <line x1="360" y1="556" x2="388" y2="556" stroke="#1B5E7A" stroke-width="1.4"/>
+        <text x="396" y="560" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Client / external HTTP call</text>
+        <line x1="600" y1="556" x2="628" y2="556" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="5,4"/>
+        <text x="636" y="560" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Async return / SSE stream chunk</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

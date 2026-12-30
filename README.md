@@ -23,6 +23,26 @@ NutriScan parses packaged food ingredient lists using Gemini Vision OCR extracti
 
 ---
 
+## 🏗️ Architecture & Diagrams
+
+### System Architecture
+![NutriScan System Architecture](images/architecture-diagram.png)
+
+### Deterministic Scoring & Allergy Cap
+![NutriScan Deterministic Scoring Flowchart](images/flowchart-scoring-engine.png)
+
+### Supabase Database Schema & RLS
+![NutriScan Supabase Database Schema](images/schema-supabase.png)
+
+Interactive HTML/SVG versions and additional diagrams live in [`docs/architecture-diagram.html`](docs/architecture-diagram.html) and [`docs/diagrams/`](docs/diagrams/):
+- **Sequence:** [`sequence-scan-pipeline.html`](docs/diagrams/sequence-scan-pipeline.html) ([PNG](images/sequence-scan-pipeline.png))
+- **State Machine:** [`state-scan-lifecycle.html`](docs/diagrams/state-scan-lifecycle.html) ([PNG](images/state-scan-lifecycle.png))
+- **Zero-Storage Data Flow:** [`dataflow-zero-storage.html`](docs/diagrams/dataflow-zero-storage.html) ([PNG](images/dataflow-zero-storage.png))
+- **Deployment Topology:** [`deployment-topology.html`](docs/diagrams/deployment-topology.html) ([PNG](images/deployment-topology.png))
+- **Shopper Aisle Journey:** [`journey-shopper-aisle.html`](docs/diagrams/journey-shopper-aisle.html) ([PNG](images/journey-shopper-aisle.png))
+
+---
+
 ## 🏗️ Project Structure
 
 ```text

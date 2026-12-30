@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NutriScan Zero-Storage Data Flow</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FFF8EC;
+      --color-ink: #0B3B3C;
+      --color-muted: #1E4A48;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2.1rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <h1>Data Flow: Zero-storage privacy boundary from image bytes to saved history</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 500" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dataflow-zero-storage-title dataflow-zero-storage-desc">
+        <title id="dataflow-zero-storage-title">NutriScan Zero-Storage Data Flow</title>
+        <desc id="dataflow-zero-storage-desc">Data flow showing raw image bytes discarded immediately in memory while only extracted text, deterministic scores, and explanations reach persistent storage.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1E4A48"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#C7421D"/></marker>
+        </defs>
+
+        <rect width="960" height="500" fill="#FFF8EC"/>
+
+        <!-- Zones -->
+        <rect x="24" y="24" width="436" height="360" rx="8" fill="rgba(199,66,29,0.03)" stroke="#C7421D" stroke-width="1" stroke-dasharray="5,4"/>
+        <rect x="40" y="28" width="188" height="12" rx="2" fill="#FFF8EC"/>
+        <text x="134" y="37" fill="#C7421D" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle" letter-spacing="0.12em">EPHEMERAL IN-MEMORY ONLY</text>
+
+        <rect x="496" y="24" width="440" height="360" rx="8" fill="rgba(11,59,60,0.02)" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="512" y="28" width="188" height="12" rx="2" fill="#FFF8EC"/>
+        <text x="606" y="37" fill="#3A615F" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="500" text-anchor="middle" letter-spacing="0.12em">TEXT &amp; SCORE PERSISTENCE</text>
+
+        <!-- Connectors -->
+        <!-- 1. Photo -> RAM ScanStore -->
+        <line x1="208" y1="112" x2="260" y2="112" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+        <!-- 2. RAM ScanStore -> Discard Bytes -->
+        <line x1="348" y1="152" x2="348" y2="256" stroke="#C7421D" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <rect x="360" y="196" width="84" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="402" y="206" fill="#C7421D" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle">DISCARD BYTES</text>
+
+        <!-- 3. RAM ScanStore -> Parser & Scoring -->
+        <line x1="436" y1="112" x2="520" y2="112" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="444" y="88" width="68" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="478" y="98" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">RAW TEXT</text>
+
+        <!-- 4. Barcode -> Parser & Scoring (2-bend elbow) -->
+        <path d="M 208,296 H 244 Q 252,296 252,288 V 188 Q 252,180 260,180 H 612 Q 620,180 620,172 V 152" fill="none" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+        <rect x="364" y="168" width="84" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="406" y="178" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">OFF TEXT (NO IMG)</text>
+
+        <!-- 5. Parser & Scoring -> Batch Explain -->
+        <line x1="704" y1="112" x2="740" y2="112" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+        <!-- 6. Parser & Scoring -> Supabase History -->
+        <path d="M 612,152 V 288 Q 612,296 620,296 H 660" fill="none" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="556" y="216" width="112" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="612" y="226" fill="#1E4A48" font-size="7.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">SCORE + ITEMS</text>
+
+        <!-- 7. Batch Explain -> Supabase History -->
+        <path d="M 824,152 V 288 Q 824,296 816,296 H 804" fill="none" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+
+        <!-- Nodes -->
+        <rect x="44" y="72" width="164" height="80" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="126" y="106" fill="#0B3B3C" font-size="12.5" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Camera / Upload</text>
+        <text x="126" y="124" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">≤1024px JPEG Bytes</text>
+
+        <rect x="260" y="72" width="176" height="80" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="348" y="106" fill="#0B3B3C" font-size="12.5" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">ScanStore + OCR</text>
+        <text x="348" y="124" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">In-Memory Transient</text>
+
+        <rect x="260" y="256" width="176" height="80" rx="6" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.8"/>
+        <text x="348" y="290" fill="#0B3B3C" font-size="12.5" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Image Purged</text>
+        <text x="348" y="308" fill="#C7421D" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle">discard_image() = b""</text>
+
+        <rect x="44" y="256" width="164" height="80" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="126" y="290" fill="#0B3B3C" font-size="12.5" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Barcode Input</text>
+        <text x="126" y="308" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">EAN/UPC Digits Only</text>
+
+        <rect x="520" y="72" width="184" height="80" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="612" y="106" fill="#0B3B3C" font-size="12.5" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Parser &amp; Scoring</text>
+        <text x="612" y="124" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Tiers · Penalties · Cap</text>
+
+        <rect x="740" y="72" width="176" height="80" rx="6" fill="#FFF8EC" stroke="#1E4A48" stroke-width="1.2" stroke-dasharray="4,3"/>
+        <text x="828" y="106" fill="#0B3B3C" font-size="12.5" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Batch Explain</text>
+        <text x="828" y="124" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Plain-English Text</text>
+
+        <rect x="660" y="256" width="184" height="80" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="752" y="290" fill="#0B3B3C" font-size="12.5" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Supabase Postgres</text>
+        <text x="752" y="308" fill="#1E4A48" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Text + Score Only (RLS)</text>
+
+        <!-- Legend -->
+        <line x1="24" y1="424" x2="936" y2="424" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="24" y="444" width="16" height="12" rx="2" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.5"/>
+        <text x="48" y="454" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Zero-storage purge invariant</text>
+        <rect x="280" y="444" width="16" height="12" rx="2" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="304" y="454" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Client input / persisted text store</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

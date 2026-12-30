@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NutriScan Deterministic Scoring Flowchart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper: #FFF8EC;
+      --color-ink: #0B3B3C;
+      --color-muted: #1E4A48;
+      --font-sans: 'Geist', system-ui, sans-serif;
+      --font-serif: 'Instrument Serif', Georgia, serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+    }
+    body { font-family: var(--font-sans); background: var(--color-paper); color: var(--color-ink); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--color-muted); margin-bottom: 0.5rem; }
+    h1 { font-family: var(--font-serif); font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2.1rem); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; color: var(--color-ink); margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <h1>Flowchart: Deterministic scoring &amp; non-inflating 40-point allergy cap</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="flowchart-scoring-engine-title flowchart-scoring-engine-desc">
+        <title id="flowchart-scoring-engine-title">NutriScan Deterministic Scoring Flowchart</title>
+        <desc id="flowchart-scoring-engine-desc">Decision flow for parsing ingredients, applying diabetic and vegan profile modifiers, computing base scores, and enforcing the 40-point allergy cap.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1E4A48"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#C7421D"/></marker>
+        </defs>
+
+        <rect width="960" height="560" fill="#FFF8EC"/>
+
+        <!-- Connectors (drawn before nodes) -->
+        <!-- 1. Parsed Items -> Diabetic Check -->
+        <line x1="224" y1="100" x2="292" y2="100" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+        <!-- 2. Diabetic Check -> Vegan Check -->
+        <line x1="484" y1="100" x2="552" y2="100" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="492" y="76" width="52" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="518" y="86" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">+1 TIER</text>
+
+        <!-- 3. Vegan Check -> Base Score -->
+        <line x1="744" y1="100" x2="776" y2="100" stroke="#1E4A48" stroke-width="1.4"/>
+        <path d="M 776,100 H 844 Q 852,100 852,108 V 196 Q 852,204 844,204 H 788" fill="none" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="788" y="140" width="84" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="830" y="150" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">SUM PENALTIES</text>
+
+        <!-- 4. Base Score -> Allergy Decision -->
+        <line x1="596" y1="228" x2="528" y2="228" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="536" y="204" width="52" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="562" y="214" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">BASE SCORE</text>
+
+        <!-- 5. Allergy Decision (YES) -> Cap 40 (FOCAL) -->
+        <path d="M 388,268 V 332 Q 388,340 380,340 H 264" fill="none" stroke="#C7421D" stroke-width="1.6" marker-end="url(#arrow-accent)"/>
+        <rect x="284" y="296" width="88" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="328" y="306" fill="#C7421D" font-size="8" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle">YES: MATCH</text>
+
+        <!-- 6. Allergy Decision (NO) -> Uncapped Result -->
+        <path d="M 448,268 V 332 Q 448,340 456,340 H 596" fill="none" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+        <rect x="480" y="296" width="84" height="14" rx="2" fill="#FFF8EC"/>
+        <text x="522" y="306" fill="#1E4A48" font-size="8" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">NO ALLERGEN</text>
+
+        <!-- 7. Cap 40 -> Emit ScanResult -->
+        <path d="M 152,380 V 420 Q 152,428 160,428 H 336" fill="none" stroke="#C7421D" stroke-width="1.5" marker-end="url(#arrow-accent)"/>
+
+        <!-- 8. Uncapped Result -> Emit ScanResult -->
+        <path d="M 708,380 V 420 Q 708,428 700,428 H 524" fill="none" stroke="#1E4A48" stroke-width="1.4" marker-end="url(#arrow)"/>
+
+        <!-- Nodes -->
+        <!-- Node 1: Parsed Items -->
+        <rect x="40" y="64" width="184" height="72" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="132" y="92" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Parsed Ingredients</text>
+        <text x="132" y="112" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Harmless 0 · L 2 · M 8 · H 20</text>
+
+        <!-- Node 2: Diabetic Check -->
+        <rect x="292" y="64" width="192" height="72" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="388" y="92" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Diabetic Modifier</text>
+        <text x="388" y="112" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">sugar_related: Low→Mod→High</text>
+
+        <!-- Node 3: Vegan Check -->
+        <rect x="552" y="64" width="192" height="72" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="648" y="92" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Vegan Modifier</text>
+        <text x="648" y="112" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">animal_derived: Flag (+15 v1)</text>
+
+        <!-- Node 4: Base Score -->
+        <rect x="596" y="192" width="192" height="72" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="692" y="220" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Base Score (v1/v2/v3)</text>
+        <text x="692" y="240" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Position weights (v3) · 0–100</text>
+
+        <!-- Node 5: Allergy Decision Diamond -->
+        <polygon points="418,180 528,228 418,276 308,228" fill="#FFF8EC" stroke="#C7421D" stroke-width="1.6"/>
+        <text x="418" y="224" fill="#0B3B3C" font-size="12" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Selected Allergy</text>
+        <text x="418" y="240" fill="#C7421D" font-size="8.5" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">Matches item?</text>
+
+        <!-- Node 6: Non-Inflating Cap (FOCAL) -->
+        <rect x="40" y="308" width="224" height="72" rx="6" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.8"/>
+        <text x="152" y="336" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Non-Inflating 40 Cap</text>
+        <text x="152" y="356" fill="#C7421D" font-size="9" font-family="Geist Mono, ui-monospace, monospace" font-weight="600" text-anchor="middle">min(40, base_score) + Alert</text>
+
+        <!-- Node 7: Uncapped Score -->
+        <rect x="596" y="308" width="224" height="72" rx="6" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="708" y="336" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Keep Base Score</text>
+        <text x="708" y="356" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">cap_applied = false</text>
+
+        <!-- Node 8: Final ScanResult -->
+        <rect x="336" y="396" width="188" height="64" rx="6" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="430" y="424" fill="#0B3B3C" font-size="13" font-family="Geist, system-ui, sans-serif" font-weight="600" text-anchor="middle">Emit ScanResult</text>
+        <text x="430" y="442" fill="#1E4A48" font-size="9" font-family="Geist Mono, ui-monospace, monospace" text-anchor="middle">score · range · alerts</text>
+
+        <!-- Legend -->
+        <line x1="40" y1="492" x2="920" y2="492" stroke="rgba(11,59,60,0.14)" stroke-width="1"/>
+        <rect x="40" y="512" width="16" height="12" rx="2" fill="rgba(199,66,29,0.08)" stroke="#C7421D" stroke-width="1.5"/>
+        <text x="64" y="522" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Allergy conflict &amp; 40-point cap path</text>
+        <rect x="332" y="512" width="16" height="12" rx="2" fill="#F3E9D2" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="356" y="522" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Input / output state</text>
+        <rect x="520" y="512" width="16" height="12" rx="2" fill="#FFF8EC" stroke="#0B3B3C" stroke-width="1.2"/>
+        <text x="544" y="522" fill="#0B3B3C" font-size="9.5" font-family="Geist, system-ui, sans-serif">Deterministic rule step</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
