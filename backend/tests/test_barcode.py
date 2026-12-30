@@ -171,6 +171,15 @@ async def test_barcode_scan_returns_404_when_product_not_found(monkeypatch):
 
 
 @pytest.mark.anyio
+async def test_open_food_facts_client_rejects_invalid_barcode():
+    off_client = OpenFoodFactsClient(
+        transport=httpx.MockTransport(lambda _req: httpx.Response(200, json={"status": 1}))
+    )
+    with pytest.raises(ValueError, match="Invalid barcode"):
+        await off_client.fetch_product("../admin")
+
+
+@pytest.mark.anyio
 async def test_barcode_scan_returns_404_when_ingredients_missing(monkeypatch):
     def off_handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(

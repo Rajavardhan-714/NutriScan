@@ -142,3 +142,24 @@ async def test_guest_upload_scan_without_auth_returns_200(clean_auth):
         assert (await ac.get("/api/scans")).status_code == 401
         assert (await ac.get("/api/profile")).status_code == 401
 
+
+@pytest.mark.anyio
+async def test_auto_confirm_and_signup_disabled_in_production(monkeypatch):
+    from backend.app.rate_limit import rate_limiter
+
+    rate_limiter.clear()
+    monkeypatch.setenv("ENV", "production")
+    monkeypatch.delenv("ALLOW_AUTO_CONFIRM", raising=False)
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+        confirm_res = await ac.post("/api/auth/confirm", json={"email": "user@example.com"})
+        assert confirm_res.status_code == 403
+
+        signup_res = await ac.post(
+            "/api/auth/signup",
+            json={"email": "user@example.com", "password": "strongpassword123"},
+        )
+        assert signup_res.status_code == 403
+    rate_limiter.clear()
+

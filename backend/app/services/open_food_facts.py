@@ -1,6 +1,9 @@
+import re
 from typing import Optional
 import httpx
 from pydantic import BaseModel
+
+BARCODE_PATTERN = re.compile(r"^\d{8,14}$")
 
 
 class OpenFoodFactsError(Exception):
@@ -34,7 +37,10 @@ class OpenFoodFactsClient:
 
         Returns None when the product does not exist (HTTP 404 or status != 1).
         """
-        url = f"{self.base_url}/{barcode}.json"
+        cleaned_barcode = barcode.strip()
+        if not BARCODE_PATTERN.fullmatch(cleaned_barcode):
+            raise ValueError("Invalid barcode format. Must be 8 to 14 digits.")
+        url = f"{self.base_url}/{cleaned_barcode}.json"
         client_kwargs = {
             "timeout": self.timeout,
             "headers": {"User-Agent": self.user_agent},
@@ -69,7 +75,7 @@ class OpenFoodFactsClient:
         ).strip() or None
 
         return OpenFoodFactsProduct(
-            barcode=barcode,
+            barcode=cleaned_barcode,
             product_name=product_name,
             brands=brands,
             ingredients_text=ingredients_text,
